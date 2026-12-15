@@ -16,4 +16,7 @@ public class LookupsController(ILookupRepository repository) : ControllerBase
 
     [HttpGet("publish-statuses")]
     public Task<IEnumerable<PublishStatusLookup>> GetPublishStatuses() => repository.GetPublishStatusesAsync();
+
+    [HttpGet("partners")]
+    public Task<IEnumerable<PartnerLookup>> GetPartners() => repository.GetPartnersAsync();
 }

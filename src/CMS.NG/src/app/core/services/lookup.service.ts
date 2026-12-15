@@ -4,6 +4,7 @@ import { environment } from '@env/environment';
 import { Observable } from 'rxjs';
 
 import { AppUserLookup } from '../models/app-role';
+import { PartnerLookup } from '../models/partner';
 import { PublishStatusLookup } from '../models/publish-status';
 
 @Injectable({ providedIn: 'root' })
@@ -17,5 +18,9 @@ export class LookupService {
 
   getPublishStatuses(): Observable<PublishStatusLookup[]> {
     return this.http.get<PublishStatusLookup[]>(`${this.url}/publish-statuses`);
+  }
+
+  getPartners(): Observable<PartnerLookup[]> {
+    return this.http.get<PartnerLookup[]>(`${this.url}/partners`);
   }
 }

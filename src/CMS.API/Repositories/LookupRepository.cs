@@ -9,6 +9,7 @@ public interface ILookupRepository
     Task<IEnumerable<AppRoleLookup>> GetAppRolesAsync();
     Task<IEnumerable<AppUserLookup>> GetAppUsersAsync();
     Task<IEnumerable<PublishStatusLookup>> GetPublishStatusesAsync();
+    Task<IEnumerable<PartnerLookup>> GetPartnersAsync();
 }
 
 public class LookupRepository(IDbConnectionFactory db) : ILookupRepository
@@ -32,5 +33,12 @@ public class LookupRepository(IDbConnectionFactory db) : ILookupRepository
         await using var connection = await db.OpenAsync();
         return await connection.QueryAsync<PublishStatusLookup>(
             "SELECT pkid, Description FROM PublishStatus ORDER BY pkid");
+    }
+
+    public async Task<IEnumerable<PartnerLookup>> GetPartnersAsync()
+    {
+        await using var connection = await db.OpenAsync();
+        return await connection.QueryAsync<PartnerLookup>(
+            "SELECT pkid, Name FROM Partner ORDER BY DisplayOrder, pkid");
     }
 }

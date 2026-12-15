@@ -18,3 +18,9 @@ public class PublishStatusLookup
     public byte Pkid { get; set; }
     public string Description { get; set; } = "";
 }
+
+public class PartnerLookup
+{
+    public short Pkid { get; set; }
+    public string Name { get; set; } = "";
+}

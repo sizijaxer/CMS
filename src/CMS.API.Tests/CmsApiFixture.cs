@@ -9,8 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CMS.API.Tests;
 
 /// <summary>
-/// Hosts the API against a throwaway database built from database/admin.sql, so the tests run the
-/// real SQL without touching the CMS database. Set CMS_TEST_SERVER to use another SQL Server.
+/// Hosts the API against a throwaway database built from database/admin.sql and course.sql, so the
+/// tests run the real SQL without touching the CMS database. Set CMS_TEST_SERVER to use another SQL Server.
 /// </summary>
 public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -37,13 +37,27 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
         await using var connection = Connect();
         await connection.OpenAsync();
-        var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "admin.sql"));
+        foreach (var file in new[] { "admin.sql", "course.sql" })
+            await RunScriptAsync(connection, file);
+    }
+
+    private static async Task RunScriptAsync(SqlConnection connection, string file)
+    {
+        var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, file));
         foreach (var batch in Regex.Split(script, @"^\s*GO\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase))
         {
             // The script starts with USE [CMS]; stay in the test database.
             var sql = Regex.Replace(batch, @"^\s*USE\s+\S+\s*$", "", RegexOptions.Multiline | RegexOptions.IgnoreCase);
-            if (!string.IsNullOrWhiteSpace(sql))
-                await connection.ExecuteAsync(sql);
+            if (string.IsNullOrWhiteSpace(sql))
+                continue;
+
+            // Each script is a standalone export, so tables such as PublishStatus appear in more than one.
+            var table = Regex.Match(sql, @"CREATE\s+TABLE\s+\[dbo\]\.\[(\w+)\]", RegexOptions.IgnoreCase);
+            if (table.Success && await connection.ExecuteScalarAsync<int?>(
+                    "SELECT OBJECT_ID(@name, 'U')", new { name = table.Groups[1].Value }) is not null)
+                continue;
+
+            await connection.ExecuteAsync(sql);
         }
     }
 
@@ -52,6 +66,11 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await using var connection = Connect();
         await connection.ExecuteAsync("""
+            DELETE FROM Course;
+            DELETE FROM Certification;
+            DELETE FROM PartnerCourseGroup;
+            DELETE FROM CourseGroup;
+            DELETE FROM Partner;
             DELETE FROM AppUserRole;
             DELETE FROM AppUser;
             DELETE FROM AppRole;
@@ -68,6 +87,13 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
                 (3, N'已下架', 0, 0, 1),
                 (1, N'草稿', 1, 0, 0),
                 (2, N'上架中_100%', 0, 1, 0);
+            SET IDENTITY_INSERT Partner ON;
+            INSERT INTO Partner (pkid, Name, AppKey, NameOnPartnerMenu, NameOnCourseDetailPage, DisplayOrder, ImageFilename) VALUES
+                (1, N'CompTIA', 'CompTIA', N'CompTIA 認證', N'CompTIA', 3, 'CompTIA.png'),
+                (2, N'恆逸Office商業應用', 'Office', N'恆逸Office商業應用', N'Office商業應用', 1, NULL),
+                (3, N'100%_轉職', '轉職培訓', N'轉職培訓系列', N'轉職', 1, 'career.svg');
+            SET IDENTITY_INSERT Partner OFF;
+            DBCC CHECKIDENT ('Partner', RESEED, 3) WITH NO_INFOMSGS;
             """);
     }
 

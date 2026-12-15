@@ -1,0 +1,125 @@
+<header class="page-header">
+  <h1>合作廠商 Partner</h1>
+  <span class="subtitle">課程的合作廠商與課程系列</span>
+  <div class="actions">
+    <p-button
+      label="搜尋條件"
+      icon="pi pi-filter"
+      severity="secondary"
+      [badge]="filterCount() ? filterCount().toString() : undefined"
+      (onClick)="openFilters()"
+    />
+    <p-button label="新增" icon="pi pi-plus" routerLink="/partners/new" />
+  </div>
+</header>
+
+<p-table
+  [value]="partners()"
+  [loading]="loading()"
+  dataKey="pkid"
+  showGridlines
+  stripedRows
+  size="small"
+  [sortField]="sort.sortField"
+  [sortOrder]="sort.sortOrder"
+  (onSort)="saveSort($event)"
+  paginator
+  paginatorPosition="top"
+  [first]="page().first"
+  [rows]="page().rows"
+  [rowsPerPageOptions]="[10, 20, 50, 100]"
+  (onPage)="setPage($event)"
+  showCurrentPageReport
+  currentPageReportTemplate="{first}–{last} 筆，共 {totalRecords} 筆"
+  [tableStyle]="{ 'min-width': '70rem' }"
+>
+  <ng-template #header>
+    <tr>
+      <th pSortableColumn="pkid" class="narrow">主代碼 <p-sortIcon field="pkid" /></th>
+      <th pSortableColumn="name">廠商名稱 <p-sortIcon field="name" /></th>
+      <th pSortableColumn="appKey">關鍵字 <p-sortIcon field="appKey" /></th>
+      <th pSortableColumn="nameOnPartnerMenu">
+        選單顯示名稱 <p-sortIcon field="nameOnPartnerMenu" />
+      </th>
+      <th pSortableColumn="nameOnCourseDetailPage">
+        課程頁顯示名稱 <p-sortIcon field="nameOnCourseDetailPage" />
+      </th>
+      <th pSortableColumn="displayOrder" class="narrow center">
+        顯示順序 <p-sortIcon field="displayOrder" />
+      </th>
+      <th pSortableColumn="imageFilename">圖片檔名 <p-sortIcon field="imageFilename" /></th>
+      <th class="narrow center">操作</th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-partner>
+    <tr>
+      <td>{{ partner.pkid }}</td>
+      <td>{{ partner.name }}</td>
+      <td>{{ partner.appKey }}</td>
+      <td>{{ partner.nameOnPartnerMenu }}</td>
+      <td>{{ partner.nameOnCourseDetailPage }}</td>
+      <td class="center">{{ partner.displayOrder }}</td>
+      <td>{{ partner.imageFilename }}</td>
+      <td class="center row-actions">
+        <p-button
+          icon="pi pi-eye"
+          severity="secondary"
+          text
+          rounded
+          [ariaLabel]="'檢視 ' + partner.name"
+          [routerLink]="['/partners', partner.pkid]"
+        />
+        <p-button
+          icon="pi pi-pencil"
+          severity="info"
+          text
+          rounded
+          [ariaLabel]="'編輯 ' + partner.name"
+          [routerLink]="['/partners', partner.pkid, 'edit']"
+        />
+        <p-button
+          icon="pi pi-trash"
+          severity="danger"
+          text
+          rounded
+          [ariaLabel]="'刪除 ' + partner.name"
+          (onClick)="confirmDelete(partner)"
+        />
+      </td>
+    </tr>
+  </ng-template>
+  <ng-template #emptymessage>
+    <tr>
+      <td colspan="8" class="center">查無資料</td>
+    </tr>
+  </ng-template>
+</p-table>
+
+<p-drawer header="搜尋條件" position="right" [(visible)]="drawerVisible">
+  <form (ngSubmit)="search()">
+    <div class="field">
+      <label for="keyword">關鍵字</label>
+      <input
+        pInputText
+        id="keyword"
+        name="keyword"
+        placeholder="名稱、關鍵字、顯示名稱、圖片檔名"
+        [(ngModel)]="draft.keyword"
+      />
+    </div>
+    <div class="drawer-actions">
+      <p-button type="button" label="清除" severity="secondary" (onClick)="clearFilters()" />
+      <p-button type="submit" label="搜尋" icon="pi pi-search" />
+    </div>
+  </form>
+</p-drawer>
+
+<p-confirmDialog>
+  <!-- A template rather than a message string, which PrimeNG would render as HTML. -->
+  <ng-template #message>
+    <i class="pi pi-exclamation-triangle"></i>
+    <span>
+      確定要刪除主代碼 <b>{{ deleteTarget()?.pkid }}</b>「{{ deleteTarget()?.name }}」？
+    </span>
+  </ng-template>
+</p-confirmDialog>

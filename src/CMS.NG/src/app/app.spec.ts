@@ -27,11 +27,19 @@ describe('App', () => {
     expect(link.getAttribute('href')).toBe('/app-roles');
   });
 
-  it('shows 發布狀態 PublishStatus after it in the same group', () => {
-    expect(element.querySelectorAll('.nav-heading').length).toBe(1);
-    const link = element.querySelectorAll('.nav-item')[1];
-    expect(link.textContent).toContain('發布狀態 PublishStatus');
-    expect(link.getAttribute('href')).toBe('/publish-statuses');
+  it('lists every page under its group', () => {
+    const texts = (selector: string) =>
+      Array.from(element.querySelectorAll(selector)).map((item) => item.textContent!.trim());
+    expect(texts('.nav-heading')).toEqual(['系統管理 Admin', '課程管理 Course']);
+    expect(texts('.nav-item')).toEqual([
+      '角色 AppRole',
+      '發布狀態 PublishStatus',
+      '合作廠商 Partner',
+    ]);
+    const links = Array.from(element.querySelectorAll('.nav-item')).map((a) =>
+      a.getAttribute('href'),
+    );
+    expect(links).toEqual(['/app-roles', '/publish-statuses', '/partners']);
   });
 
   it('hides the menu and brings it back', () => {

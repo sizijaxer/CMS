@@ -24,7 +24,7 @@ Setup details, one-time context and feature background moved out of `CLAUDE.md`.
 
 ## Test database
 
-- `CmsApiFixture` creates a `CMS_Test_{guid}` database from `database/admin.sql` (with `USE` removed) and drops it
+- `CmsApiFixture` creates a `CMS_Test_{guid}` database from `database/admin.sql` and `course.sql` (with `USE` removed; a table already created by an earlier script is skipped) and drops it
   afterwards. It needs permission to create databases. `CMS_TEST_SERVER` selects another server.
 
 ## Package versions

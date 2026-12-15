@@ -1,0 +1,39 @@
+<header class="page-header">
+  <h1>檢視合作廠商</h1>
+  <div class="actions">
+    <p-button label="返回" icon="pi pi-arrow-left" severity="secondary" routerLink="/partners" />
+    @if (partner(); as partner) {
+      <p-button
+        label="編輯"
+        icon="pi pi-pencil"
+        [routerLink]="['/partners', partner.pkid, 'edit']"
+      />
+    }
+  </div>
+</header>
+
+@if (partner(); as partner) {
+  <section class="card">
+    <h2>合作廠商資料</h2>
+    <dl>
+      <dt>主代碼</dt>
+      <dd>{{ partner.pkid }}</dd>
+      <dt>廠商名稱</dt>
+      <dd>{{ partner.name }}</dd>
+      <dt>關鍵字</dt>
+      <dd>{{ partner.appKey }}</dd>
+      <dt>選單顯示名稱</dt>
+      <dd>{{ partner.nameOnPartnerMenu }}</dd>
+      <dt>課程頁顯示名稱</dt>
+      <dd>{{ partner.nameOnCourseDetailPage }}</dd>
+      <dt>顯示順序</dt>
+      <dd>{{ partner.displayOrder }}</dd>
+      <dt>圖片檔名</dt>
+      <dd>{{ partner.imageFilename || '—' }}</dd>
+    </dl>
+  </section>
+} @else if (error()) {
+  <section class="card" role="alert">{{ error() }}</section>
+} @else {
+  <section class="card">載入中…</section>
+}

@@ -1,0 +1,91 @@
+<form [formGroup]="form" (ngSubmit)="save()">
+  <header class="page-header">
+    <h1>{{ id() === undefined ? '新增合作廠商' : '編輯合作廠商' }}</h1>
+    <div class="actions">
+      <p-button
+        type="button"
+        label="取消"
+        icon="pi pi-times"
+        severity="secondary"
+        routerLink="/partners"
+      />
+      <p-button
+        type="submit"
+        label="儲存"
+        icon="pi pi-check"
+        [disabled]="!ready()"
+        [loading]="saving()"
+      />
+    </div>
+  </header>
+
+  @if (loadError()) {
+    <section class="card" role="alert">{{ loadError() }}</section>
+  } @else if (!ready()) {
+    <section class="card">載入中…</section>
+  } @else {
+    <section class="card">
+      <h2>合作廠商資料</h2>
+      @if (id() !== undefined) {
+        <div class="field">
+          <label for="pkid">主代碼</label>
+          <input pInputText id="pkid" [value]="id()" disabled />
+        </div>
+      }
+      <div class="field">
+        <label for="name">廠商名稱 <span class="required">*</span></label>
+        <input pInputText id="name" formControlName="name" />
+        @if (showError('name')) {
+          <small class="error">必填，最多 50 字</small>
+        }
+      </div>
+      <div class="field">
+        <label for="appKey">關鍵字 <span class="required">*</span></label>
+        <input pInputText id="appKey" formControlName="appKey" />
+        @if (showError('appKey')) {
+          <small class="error">必填，最多 10 位元組（英數字算 1，中文字算 2）</small>
+        }
+      </div>
+      <div class="field">
+        <label for="nameOnPartnerMenu">選單顯示名稱 <span class="required">*</span></label>
+        <input pInputText id="nameOnPartnerMenu" formControlName="nameOnPartnerMenu" />
+        @if (showError('nameOnPartnerMenu')) {
+          <small class="error">必填，最多 200 字</small>
+        }
+      </div>
+      <div class="field">
+        <label for="nameOnCourseDetailPage">課程頁顯示名稱 <span class="required">*</span></label>
+        <input pInputText id="nameOnCourseDetailPage" formControlName="nameOnCourseDetailPage" />
+        @if (showError('nameOnCourseDetailPage')) {
+          <small class="error">必填，最多 50 字</small>
+        }
+      </div>
+      <div class="field">
+        <label for="displayOrder">顯示順序 <span class="required">*</span></label>
+        <p-inputNumber
+          inputId="displayOrder"
+          formControlName="displayOrder"
+          fluid
+          [useGrouping]="false"
+          [min]="-2147483648"
+          [max]="2147483647"
+        />
+        @if (showError('displayOrder')) {
+          <small class="error">必填</small>
+        }
+      </div>
+      <div class="field">
+        <label for="imageFilename">圖片檔名</label>
+        <input
+          pInputText
+          id="imageFilename"
+          formControlName="imageFilename"
+          placeholder="例如 Office.svg"
+        />
+        @if (showError('imageFilename')) {
+          <small class="error">最多 50 位元組（英數字算 1，中文字算 2）</small>
+        }
+      </div>
+    </section>
+  }
+</form>

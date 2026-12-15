@@ -22,6 +22,10 @@ export class App {
         { label: '發布狀態 PublishStatus', icon: 'pi pi-flag', link: '/publish-statuses' },
       ],
     },
+    {
+      label: '課程管理 Course',
+      items: [{ label: '合作廠商 Partner', icon: 'pi pi-building', link: '/partners' }],
+    },
   ];
 
   protected readonly menuHidden = signal(false);
