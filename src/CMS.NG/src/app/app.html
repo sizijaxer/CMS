@@ -1,0 +1,42 @@
+<div class="layout" [class.menu-hidden]="menuHidden()">
+  <button
+    type="button"
+    class="menu-toggle"
+    aria-controls="sidebar"
+    [attr.aria-label]="menuHidden() ? '展開選單' : '收合選單'"
+    [attr.aria-expanded]="!menuHidden()"
+    (click)="menuHidden.set(!menuHidden())"
+  >
+    <i class="pi pi-chevron-left"></i>
+  </button>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">CMS</div>
+    <nav aria-label="主選單">
+      @for (group of navGroups; track group.label) {
+        <h2 class="nav-heading">{{ group.label }}</h2>
+        <ul>
+          @for (item of group.items; track item.link) {
+            <li>
+              <a
+                class="nav-item"
+                [routerLink]="item.link"
+                routerLinkActive="active"
+                ariaCurrentWhenActive="page"
+              >
+                <i class="pi-fw" [class]="item.icon"></i>
+                <span>{{ item.label }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </nav>
+  </aside>
+
+  <main>
+    <router-outlet />
+  </main>
+</div>
+
+<p-toast />

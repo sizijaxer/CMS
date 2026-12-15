@@ -1,0 +1,132 @@
+<header class="page-header">
+  <h1>角色 AppRole</h1>
+  <span class="subtitle">使用者角色</span>
+  <div class="actions">
+    <p-button
+      label="搜尋條件"
+      icon="pi pi-filter"
+      severity="secondary"
+      [badge]="filterCount() ? filterCount().toString() : undefined"
+      (onClick)="openFilters()"
+    />
+    <p-button label="新增" icon="pi pi-plus" routerLink="/app-roles/new" />
+  </div>
+</header>
+
+<p-table
+  [value]="roles()"
+  [loading]="loading()"
+  dataKey="roleId"
+  showGridlines
+  stripedRows
+  size="small"
+  [sortField]="sort.sortField"
+  [sortOrder]="sort.sortOrder"
+  (onSort)="saveSort($event)"
+  paginator
+  paginatorPosition="top"
+  [first]="page().first"
+  [rows]="page().rows"
+  [rowsPerPageOptions]="[10, 20, 50, 100]"
+  (onPage)="setPage($event)"
+  showCurrentPageReport
+  currentPageReportTemplate="{first}–{last} 筆，共 {totalRecords} 筆"
+  [tableStyle]="{ 'min-width': '60rem' }"
+>
+  <ng-template #header>
+    <tr>
+      <th pSortableColumn="pkid" class="narrow">主代碼 <p-sortIcon field="pkid" /></th>
+      <th pSortableColumn="roleId">角色代碼 <p-sortIcon field="roleId" /></th>
+      <th pSortableColumn="roleName">角色名稱 <p-sortIcon field="roleName" /></th>
+      <th pSortableColumn="permissionLevel" class="narrow center">
+        權限等級 <p-sortIcon field="permissionLevel" />
+      </th>
+      <th pSortableColumn="description" class="wide">描述 <p-sortIcon field="description" /></th>
+      <th pSortableColumn="userCount" class="narrow center">
+        使用者數 <p-sortIcon field="userCount" />
+      </th>
+      <th class="narrow center">操作</th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-role>
+    <tr>
+      <td>{{ role.pkid }}</td>
+      <td>{{ role.roleId }}</td>
+      <td>{{ role.roleName }}</td>
+      <td class="center">{{ role.permissionLevel }}</td>
+      <td>{{ role.description }}</td>
+      <td class="center">{{ role.userCount }}</td>
+      <td class="center row-actions">
+        <p-button
+          icon="pi pi-eye"
+          severity="secondary"
+          text
+          rounded
+          [ariaLabel]="'檢視 ' + role.roleId"
+          [routerLink]="['/app-roles', role.roleId]"
+        />
+        <p-button
+          icon="pi pi-pencil"
+          severity="info"
+          text
+          rounded
+          [ariaLabel]="'編輯 ' + role.roleId"
+          [routerLink]="['/app-roles', role.roleId, 'edit']"
+        />
+        <p-button
+          icon="pi pi-trash"
+          severity="danger"
+          text
+          rounded
+          [ariaLabel]="'刪除 ' + role.roleId"
+          (onClick)="confirmDelete(role)"
+        />
+      </td>
+    </tr>
+  </ng-template>
+  <ng-template #emptymessage>
+    <tr>
+      <td colspan="7" class="center">查無資料</td>
+    </tr>
+  </ng-template>
+</p-table>
+
+<p-drawer header="搜尋條件" position="right" [(visible)]="drawerVisible">
+  <form (ngSubmit)="search()">
+    <div class="field">
+      <label for="keyword">關鍵字</label>
+      <input
+        pInputText
+        id="keyword"
+        name="keyword"
+        placeholder="角色代碼、角色名稱、描述"
+        [(ngModel)]="draft.keyword"
+      />
+    </div>
+    <div class="field">
+      <label for="permissionLevel">權限等級</label>
+      <p-inputNumber
+        inputId="permissionLevel"
+        name="permissionLevel"
+        fluid
+        [useGrouping]="false"
+        [max]="2147483647"
+        [(ngModel)]="draft.permissionLevel"
+      />
+    </div>
+    <div class="drawer-actions">
+      <p-button type="button" label="清除" severity="secondary" (onClick)="clearFilters()" />
+      <p-button type="submit" label="搜尋" icon="pi pi-search" />
+    </div>
+  </form>
+</p-drawer>
+
+<p-confirmDialog>
+  <!-- A template rather than a message string, which PrimeNG would render as HTML. -->
+  <ng-template #message>
+    <i class="pi pi-exclamation-triangle"></i>
+    <span>
+      確定要刪除主代碼 <b>{{ deleteTarget()?.pkid }}</b>「{{ deleteTarget()?.roleId }}」？
+    </span>
+  </ng-template>
+</p-confirmDialog>

@@ -1,0 +1,82 @@
+using System.Text.RegularExpressions;
+using Dapper;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CMS.API.Tests;
+
+/// <summary>
+/// Hosts the API against a throwaway database built from database/auth.sql, so the tests run the
+/// real SQL without touching the CMS database. Set CMS_TEST_SERVER to use another SQL Server.
+/// </summary>
+public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    private readonly string _databaseName = $"CMS_Test_{Guid.NewGuid():N}";
+    private readonly string _server = Environment.GetEnvironmentVariable("CMS_TEST_SERVER") ?? @".\SQLEXPRESS";
+
+    private string ConnectionString(string database) =>
+        $"Server={_server};Database={database};Trusted_Connection=True;TrustServerCertificate=True;Encrypt=False";
+
+    public SqlConnection Connect() => new(ConnectionString(_databaseName));
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+        builder.UseSetting("ConnectionStrings:CMS", ConnectionString(_databaseName));
+
+    public async Task InitializeAsync()
+    {
+        // Fail before any request if the override ever stops applying: the tests delete all rows.
+        Assert.Equal(
+            ConnectionString(_databaseName),
+            Services.GetRequiredService<IConfiguration>().GetConnectionString("CMS"));
+
+        await using (var master = new SqlConnection(ConnectionString("master")))
+            await master.ExecuteAsync($"CREATE DATABASE [{_databaseName}]");
+
+        await using var connection = Connect();
+        await connection.OpenAsync();
+        var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "auth.sql"));
+        foreach (var batch in Regex.Split(script, @"^\s*GO\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase))
+        {
+            // The script starts with USE [CMS]; stay in the test database.
+            var sql = Regex.Replace(batch, @"^\s*USE\s+\S+\s*$", "", RegexOptions.Multiline | RegexOptions.IgnoreCase);
+            if (!string.IsNullOrWhiteSpace(sql))
+                await connection.ExecuteAsync(sql);
+        }
+    }
+
+    /// <summary>Restores the rows every test starts from.</summary>
+    public async Task ResetDataAsync()
+    {
+        await using var connection = Connect();
+        await connection.ExecuteAsync("""
+            DELETE FROM AppUserRole;
+            DELETE FROM AppUser;
+            DELETE FROM AppRole;
+            INSERT INTO AppRole (RoleId, RoleName, PermissionLevel, Description) VALUES
+                (N'User', N'User', 100, N'一般使用者'),
+                (N'Admin', N'Administrator', 1, N'系統管理員'),
+                (N'Guest_1', N'100% Guest', 100, NULL);
+            INSERT INTO AppUser (UserId, UserName, IsActive, PasswordHash) VALUES
+                (N'helen', N'Helen', 1, N'secret-hash'),
+                (N'miles@example.com', N'Miles', 0, N'secret-hash');
+            INSERT INTO AppUserRole (UserId, RoleId) VALUES (N'helen', N'Admin');
+            """);
+    }
+
+    async Task IAsyncLifetime.DisposeAsync()
+    {
+        await base.DisposeAsync();
+        SqlConnection.ClearAllPools();
+        await using var master = new SqlConnection(ConnectionString("master"));
+        await master.ExecuteAsync($"""
+            IF DB_ID('{_databaseName}') IS NOT NULL
+            BEGIN
+                ALTER DATABASE [{_databaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+                DROP DATABASE [{_databaseName}];
+            END
+            """);
+    }
+}

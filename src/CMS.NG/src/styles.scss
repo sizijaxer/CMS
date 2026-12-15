@@ -1,0 +1,73 @@
+@use 'primeicons/primeicons.css';
+
+html {
+  font-size: 14px;
+}
+
+body {
+  margin: 0;
+  background: #f8fafc;
+  color: #334155;
+  font-family: 'Segoe UI', 'Microsoft JhengHei', 'PingFang TC', 'Noto Sans TC', sans-serif;
+}
+
+/* Shared page layout: title bar + white cards. */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.85rem;
+  margin-bottom: 1rem;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+
+  h1 {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 600;
+  }
+
+  .subtitle {
+    color: #64748b;
+    font-size: 1.1rem;
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-left: auto;
+  }
+}
+
+.card {
+  padding: 1.4rem;
+  margin-bottom: 1rem;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.4rem;
+    font-weight: 500;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 1.1rem;
+
+  label {
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .required,
+  .error {
+    color: #dc2626;
+  }
+}

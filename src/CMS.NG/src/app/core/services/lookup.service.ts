@@ -1,0 +1,16 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { environment } from '@env/environment';
+import { Observable } from 'rxjs';
+
+import { AppUserLookup } from '../models/app-role';
+
+@Injectable({ providedIn: 'root' })
+export class LookupService {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${environment.apiUrl}/lookups`;
+
+  getAppUsers(): Observable<AppUserLookup[]> {
+    return this.http.get<AppUserLookup[]>(`${this.url}/app-users`);
+  }
+}
