@@ -24,3 +24,9 @@ public class PartnerLookup
     public short Pkid { get; set; }
     public string Name { get; set; } = "";
 }
+
+public class CourseGroupLookup
+{
+    public short Pkid { get; set; }
+    public string Description { get; set; } = "";
+}

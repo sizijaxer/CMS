@@ -1,0 +1,38 @@
+<header class="page-header">
+  <h1>檢視課程群組</h1>
+  <div class="actions">
+    <p-button
+      label="返回"
+      icon="pi pi-arrow-left"
+      severity="secondary"
+      routerLink="/course-groups"
+    />
+    @if (group(); as group) {
+      <p-button
+        label="編輯"
+        icon="pi pi-pencil"
+        [routerLink]="['/course-groups', group.pkid, 'edit']"
+      />
+    }
+  </div>
+</header>
+
+@if (group(); as group) {
+  <section class="card">
+    <h2>課程群組資料</h2>
+    <dl>
+      <dt>主代碼</dt>
+      <dd>{{ group.pkid }}</dd>
+      <dt>群組名稱</dt>
+      <dd>{{ group.description }}</dd>
+      <dt>課程數</dt>
+      <dd>{{ group.courseCount }}</dd>
+      <dt>合作廠商課程群組數</dt>
+      <dd>{{ group.partnerCourseGroupCount }}</dd>
+    </dl>
+  </section>
+} @else if (error()) {
+  <section class="card" role="alert">{{ error() }}</section>
+} @else {
+  <section class="card">載入中…</section>
+}

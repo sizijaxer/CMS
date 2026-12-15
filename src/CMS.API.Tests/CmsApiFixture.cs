@@ -94,6 +94,13 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
                 (3, N'100%_轉職', '轉職培訓', N'轉職培訓系列', N'轉職', 1, 'career.svg');
             SET IDENTITY_INSERT Partner OFF;
             DBCC CHECKIDENT ('Partner', RESEED, 3) WITH NO_INFOMSGS;
+            SET IDENTITY_INSERT CourseGroup ON;
+            INSERT INTO CourseGroup (pkid, Description) VALUES
+                (1, N'轉職培訓'),
+                (2, N'Oracle SQL/DB系列'),
+                (3, N'100%_空群組');
+            SET IDENTITY_INSERT CourseGroup OFF;
+            DBCC CHECKIDENT ('CourseGroup', RESEED, 3) WITH NO_INFOMSGS;
             """);
     }
 

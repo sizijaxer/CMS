@@ -4,6 +4,7 @@ import { environment } from '@env/environment';
 import { Observable } from 'rxjs';
 
 import { AppUserLookup } from '../models/app-role';
+import { CourseGroupLookup } from '../models/course-group';
 import { PartnerLookup } from '../models/partner';
 import { PublishStatusLookup } from '../models/publish-status';
 
@@ -22,5 +23,9 @@ export class LookupService {
 
   getPartners(): Observable<PartnerLookup[]> {
     return this.http.get<PartnerLookup[]>(`${this.url}/partners`);
+  }
+
+  getCourseGroups(): Observable<CourseGroupLookup[]> {
+    return this.http.get<CourseGroupLookup[]>(`${this.url}/course-groups`);
   }
 }

@@ -1,0 +1,15 @@
+dl {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  gap: 0.9rem 1rem;
+  margin: 0;
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,117 @@
+<header class="page-header">
+  <h1>課程群組 CourseGroup</h1>
+  <span class="subtitle">課程所屬的系列群組</span>
+  <div class="actions">
+    <p-button
+      label="搜尋條件"
+      icon="pi pi-filter"
+      severity="secondary"
+      [badge]="filterCount() ? filterCount().toString() : undefined"
+      (onClick)="openFilters()"
+    />
+    <p-button label="新增" icon="pi pi-plus" routerLink="/course-groups/new" />
+  </div>
+</header>
+
+<p-table
+  [value]="groups()"
+  [loading]="loading()"
+  dataKey="pkid"
+  showGridlines
+  stripedRows
+  size="small"
+  [sortField]="sort.sortField"
+  [sortOrder]="sort.sortOrder"
+  (onSort)="saveSort($event)"
+  paginator
+  paginatorPosition="top"
+  [first]="page().first"
+  [rows]="page().rows"
+  [rowsPerPageOptions]="[10, 20, 50, 100]"
+  (onPage)="setPage($event)"
+  showCurrentPageReport
+  currentPageReportTemplate="{first}–{last} 筆，共 {totalRecords} 筆"
+  [tableStyle]="{ 'min-width': '50rem' }"
+>
+  <ng-template #header>
+    <tr>
+      <th pSortableColumn="pkid" class="narrow">主代碼 <p-sortIcon field="pkid" /></th>
+      <th pSortableColumn="description">群組名稱 <p-sortIcon field="description" /></th>
+      <th pSortableColumn="courseCount" class="narrow center">
+        課程數 <p-sortIcon field="courseCount" />
+      </th>
+      <th pSortableColumn="partnerCourseGroupCount" class="wide center">
+        合作廠商課程群組數 <p-sortIcon field="partnerCourseGroupCount" />
+      </th>
+      <th class="narrow center">操作</th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-group>
+    <tr>
+      <td>{{ group.pkid }}</td>
+      <td>{{ group.description }}</td>
+      <td class="center">{{ group.courseCount }}</td>
+      <td class="center">{{ group.partnerCourseGroupCount }}</td>
+      <td class="center row-actions">
+        <p-button
+          icon="pi pi-eye"
+          severity="secondary"
+          text
+          rounded
+          [ariaLabel]="'檢視 ' + group.description"
+          [routerLink]="['/course-groups', group.pkid]"
+        />
+        <p-button
+          icon="pi pi-pencil"
+          severity="info"
+          text
+          rounded
+          [ariaLabel]="'編輯 ' + group.description"
+          [routerLink]="['/course-groups', group.pkid, 'edit']"
+        />
+        <p-button
+          icon="pi pi-trash"
+          severity="danger"
+          text
+          rounded
+          [ariaLabel]="'刪除 ' + group.description"
+          (onClick)="confirmDelete(group)"
+        />
+      </td>
+    </tr>
+  </ng-template>
+  <ng-template #emptymessage>
+    <tr>
+      <td colspan="5" class="center">查無資料</td>
+    </tr>
+  </ng-template>
+</p-table>
+
+<p-drawer header="搜尋條件" position="right" [(visible)]="drawerVisible">
+  <form (ngSubmit)="search()">
+    <div class="field">
+      <label for="keyword">關鍵字</label>
+      <input
+        pInputText
+        id="keyword"
+        name="keyword"
+        placeholder="群組名稱"
+        [(ngModel)]="draft.keyword"
+      />
+    </div>
+    <div class="drawer-actions">
+      <p-button type="button" label="清除" severity="secondary" (onClick)="clearFilters()" />
+      <p-button type="submit" label="搜尋" icon="pi pi-search" />
+    </div>
+  </form>
+</p-drawer>
+
+<p-confirmDialog>
+  <!-- A template rather than a message string, which PrimeNG would render as HTML. -->
+  <ng-template #message>
+    <i class="pi pi-exclamation-triangle"></i>
+    <span>
+      確定要刪除主代碼 <b>{{ deleteTarget()?.pkid }}</b>「{{ deleteTarget()?.description }}」？
+    </span>
+  </ng-template>
+</p-confirmDialog>
