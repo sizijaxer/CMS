@@ -124,9 +124,9 @@ describe('CourseList', () => {
   };
   const type = async (id: string, value: string) => {
     const input = document.querySelector<HTMLInputElement>(`#${id}`)!;
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: '0' })); // the date picker parses typed text only after a key press
     input.value = value;
     input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('change', { bubbles: true })); // sent by the browser on leaving the field
     await settle();
   };
   const saved = (key: string) => JSON.parse(sessionStorage.getItem(`course-list-${key}`)!);

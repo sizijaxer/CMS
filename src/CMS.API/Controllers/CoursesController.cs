@@ -95,7 +95,7 @@ public class CoursesController(ICourseRepository repository) : ControllerBase
             if (course?.HotCourseCount > 0) parts.Add($"{course.HotCourseCount} 個熱門課程設定");
             var name = course is null ? id.ToString() : $"{course.CourseId} {course.Title}";
             return Problem(
-                detail: $"課程「{name}」仍有{(parts.Count > 0 ? string.Join("、", parts) : "其他資料")}，無法刪除",
+                detail: $"課程「{name}」仍有{(parts.Count > 0 ? " " + string.Join("、", parts) : "其他資料")}，無法刪除",
                 statusCode: StatusCodes.Status409Conflict);
         }
     }

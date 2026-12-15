@@ -503,7 +503,7 @@ public class CoursesApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixtur
         await Execute(insert, new { pkid = course.Pkid });
 
         await AssertProblem(await _client.DeleteAsync($"{Url}/{course.Pkid}"), HttpStatusCode.Conflict, "BUSY 課程A");
-        await AssertProblem(await _client.DeleteAsync($"{Url}/{course.Pkid}"), HttpStatusCode.Conflict, counted);
+        await AssertProblem(await _client.DeleteAsync($"{Url}/{course.Pkid}"), HttpStatusCode.Conflict, $"」仍有 {counted}");
 
         Assert.Equal((1, 1, 1), (await Count("Course"), await Count("CourseInCertification"), await Count("CourseJobCategories")));
     }

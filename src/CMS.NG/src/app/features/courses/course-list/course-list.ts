@@ -12,6 +12,7 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { Subscription, forkJoin } from 'rxjs';
 
+import { DateInput } from '../../../core/directives/date-input.directive';
 import { CourseListItem, CourseQuery } from '../../../core/models/course';
 import { CourseGroupLookup } from '../../../core/models/course-group';
 import { PartnerLookup } from '../../../core/models/partner';
@@ -70,6 +71,7 @@ const isoOrNull = (date: Date | null) => (date ? toIsoDate(date) : null);
     RouterLink,
     ButtonModule,
     ConfirmDialogModule,
+    DateInput,
     DatePickerModule,
     DrawerModule,
     InputTextModule,

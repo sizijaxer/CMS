@@ -19,6 +19,7 @@ import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { Observable, forkJoin, map, of } from 'rxjs';
 
+import { DateInput } from '../../../core/directives/date-input.directive';
 import {
   CertificationLookup,
   Course,
@@ -85,6 +86,7 @@ type FieldName =
     RouterLink,
     ButtonModule,
     CheckboxModule,
+    DateInput,
     DatePickerModule,
     InputNumberModule,
     InputTextModule,
