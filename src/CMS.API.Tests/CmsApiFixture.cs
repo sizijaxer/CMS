@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CMS.API.Tests;
 
 /// <summary>
-/// Hosts the API against a throwaway database built from database/auth.sql, so the tests run the
+/// Hosts the API against a throwaway database built from database/admin.sql, so the tests run the
 /// real SQL without touching the CMS database. Set CMS_TEST_SERVER to use another SQL Server.
 /// </summary>
 public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
@@ -37,7 +37,7 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
         await using var connection = Connect();
         await connection.OpenAsync();
-        var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "auth.sql"));
+        var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "admin.sql"));
         foreach (var batch in Regex.Split(script, @"^\s*GO\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase))
         {
             // The script starts with USE [CMS]; stay in the test database.
@@ -55,6 +55,7 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
             DELETE FROM AppUserRole;
             DELETE FROM AppUser;
             DELETE FROM AppRole;
+            DELETE FROM PublishStatus;
             INSERT INTO AppRole (RoleId, RoleName, PermissionLevel, Description) VALUES
                 (N'User', N'User', 100, N'一般使用者'),
                 (N'Admin', N'Administrator', 1, N'系統管理員'),
@@ -63,6 +64,10 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
                 (N'helen', N'Helen', 1, N'secret-hash'),
                 (N'miles@example.com', N'Miles', 0, N'secret-hash');
             INSERT INTO AppUserRole (UserId, RoleId) VALUES (N'helen', N'Admin');
+            INSERT INTO PublishStatus (pkid, Description, IsDraft, IsPublished, IsDiscontinued) VALUES
+                (3, N'已下架', 0, 0, 1),
+                (1, N'草稿', 1, 0, 0),
+                (2, N'上架中_100%', 0, 1, 0);
             """);
     }
 

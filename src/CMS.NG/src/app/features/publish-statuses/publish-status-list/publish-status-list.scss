@@ -1,0 +1,17 @@
+.narrow {
+  width: 9rem;
+}
+
+.center {
+  text-align: center;
+}
+
+.row-actions {
+  white-space: nowrap;
+}
+
+.drawer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

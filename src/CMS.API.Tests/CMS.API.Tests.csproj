@@ -24,7 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\..\database\auth.sql" Link="auth.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\database\admin.sql" Link="admin.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

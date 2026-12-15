@@ -1,0 +1,11 @@
+.flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+}
+
+.flag {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}

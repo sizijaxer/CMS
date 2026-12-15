@@ -12,3 +12,9 @@ public class AppUserLookup
     public string UserName { get; set; } = "";
     public bool IsActive { get; set; }
 }
+
+public class PublishStatusLookup
+{
+    public byte Pkid { get; set; }
+    public string Description { get; set; } = "";
+}

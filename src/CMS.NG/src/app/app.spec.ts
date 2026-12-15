@@ -27,6 +27,13 @@ describe('App', () => {
     expect(link.getAttribute('href')).toBe('/app-roles');
   });
 
+  it('shows 發布狀態 PublishStatus after it in the same group', () => {
+    expect(element.querySelectorAll('.nav-heading').length).toBe(1);
+    const link = element.querySelectorAll('.nav-item')[1];
+    expect(link.textContent).toContain('發布狀態 PublishStatus');
+    expect(link.getAttribute('href')).toBe('/publish-statuses');
+  });
+
   it('hides the menu and brings it back', () => {
     const toggle = element.querySelector<HTMLButtonElement>('.menu-toggle')!;
     const visibility = () => getComputedStyle(element.querySelector('.sidebar')!).visibility;

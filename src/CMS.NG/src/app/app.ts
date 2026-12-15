@@ -17,7 +17,10 @@ export class App {
   protected readonly navGroups: NavGroup[] = [
     {
       label: '系統管理 Admin',
-      items: [{ label: '角色 AppRole', icon: 'pi pi-id-card', link: '/app-roles' }],
+      items: [
+        { label: '角色 AppRole', icon: 'pi pi-id-card', link: '/app-roles' },
+        { label: '發布狀態 PublishStatus', icon: 'pi pi-flag', link: '/publish-statuses' },
+      ],
     },
   ];
 
