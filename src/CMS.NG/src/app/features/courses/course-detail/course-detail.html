@@ -1,0 +1,109 @@
+<header class="page-header">
+  <h1>檢視課程</h1>
+  <div class="actions">
+    <p-button label="返回" icon="pi pi-arrow-left" severity="secondary" routerLink="/courses" />
+    @if (course(); as course) {
+      <p-button label="編輯" icon="pi pi-pencil" [routerLink]="['/courses', course.pkid, 'edit']" />
+    }
+  </div>
+</header>
+
+@if (course(); as course) {
+  <section class="card">
+    <h2>基本資料</h2>
+    <dl>
+      <dt>主代碼</dt>
+      <dd>{{ course.pkid }}</dd>
+      <dt>課程名稱</dt>
+      <dd>{{ course.title }}</dd>
+      <dt>官方課程名稱</dt>
+      <dd>{{ course.officialTitle }}</dd>
+      <dt>簡介代碼</dt>
+      <dd>{{ course.courseId }}</dd>
+      <dt>科目代碼</dt>
+      <dd>{{ course.prodCourseId }}</dd>
+      <dt>友善網址</dt>
+      <dd>{{ course.friendlyUrl }}</dd>
+      <dt>顯示順序</dt>
+      <dd>{{ course.displayOrder }}</dd>
+      <dt>原廠</dt>
+      <dd>
+        <a [routerLink]="['/partners', course.partner.pkid]">{{ course.partner.name }}</a>
+      </dd>
+      <dt>課程群組</dt>
+      <dd>
+        @if (course.courseGroup; as group) {
+          <a [routerLink]="['/course-groups', group.pkid]">{{ group.description }}</a>
+        }
+      </dd>
+      <dt>上架狀態</dt>
+      <dd>
+        <a [routerLink]="['/publish-statuses', course.publishStatus.pkid]">{{
+          course.publishStatus.description
+        }}</a>
+      </dd>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>排程與價格</h2>
+    <dl>
+      <dt>上架日期</dt>
+      <dd>{{ course.scheduleOn | date: 'yyyy/MM/dd' }}</dd>
+      <dt>下架日期</dt>
+      <dd>{{ course.scheduleOff | date: 'yyyy/MM/dd' }}</dd>
+      <dt>時數</dt>
+      <dd>{{ course.hour }}</dd>
+      <dt>定價</dt>
+      <dd>{{ course.listPrice | number: '1.0-0' }}</dd>
+      <dt>點數</dt>
+      <dd>{{ course.learningCredit | number: '1.1-1' }}</dd>
+      <dt>允許重聽</dt>
+      <dd>{{ course.canRepeat ? '是' : '否' }}</dd>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>課程內容</h2>
+    <dl>
+      @for (text of texts(course); track text.label) {
+        <dt>{{ text.label }}</dt>
+        <dd class="text">{{ text.value }}</dd>
+      }
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>認證與職務類別</h2>
+    <dl>
+      <dt>認證</dt>
+      <dd class="tags">
+        @for (item of course.certifications; track item.pkid) {
+          <span class="tag">{{ item.partnerName }} {{ item.title }}</span>
+        }
+      </dd>
+      <dt>職務類別</dt>
+      <dd class="tags">
+        @for (item of course.jobCategories; track item.pkid) {
+          <span class="tag">{{ item.description }}</span>
+        }
+      </dd>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>關聯資料</h2>
+    <dl>
+      <dt>課程問答</dt>
+      <dd>{{ course.faqCount }}</dd>
+      <dt>相關連結</dt>
+      <dd>{{ course.relatedLinkCount }}</dd>
+      <dt>熱門課程設定</dt>
+      <dd>{{ course.hotCourseCount }}</dd>
+    </dl>
+  </section>
+} @else if (error()) {
+  <section class="card" role="alert">{{ error() }}</section>
+} @else {
+  <section class="card">載入中…</section>
+}

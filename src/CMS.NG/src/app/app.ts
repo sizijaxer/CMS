@@ -27,6 +27,7 @@ export class App {
       items: [
         { label: '合作廠商 Partner', icon: 'pi pi-building', link: '/partners' },
         { label: '課程群組 CourseGroup', icon: 'pi pi-sitemap', link: '/course-groups' },
+        { label: '課程 Course', icon: 'pi pi-book', link: '/courses' },
       ],
     },
   ];

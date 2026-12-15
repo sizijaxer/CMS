@@ -1,0 +1,30 @@
+.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.center {
+  text-align: center;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.title {
+  min-width: 18rem;
+}
+
+.wrap {
+  min-width: 9rem;
+}
+
+th {
+  white-space: nowrap;
+}
+
+.drawer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

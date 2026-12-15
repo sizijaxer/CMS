@@ -1,0 +1,25 @@
+// Let the selected certifications and job categories wrap onto new lines instead of being cut off.
+:host ::ng-deep .p-multiselect-label {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1.5rem;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+textarea {
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

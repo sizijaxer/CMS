@@ -1,0 +1,31 @@
+dl {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  gap: 0.9rem 1rem;
+  margin: 0;
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.text {
+  white-space: pre-wrap;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tag {
+  padding: 0.15rem 0.6rem;
+  background: #eef2f7;
+  border-radius: 999px;
+}

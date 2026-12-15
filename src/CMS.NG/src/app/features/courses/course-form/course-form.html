@@ -1,0 +1,281 @@
+<form [formGroup]="form" (ngSubmit)="save()">
+  <header class="page-header">
+    <h1>{{ id() === undefined ? '新增課程' : '編輯課程' }}</h1>
+    <div class="actions">
+      <p-button
+        type="button"
+        label="取消"
+        icon="pi pi-times"
+        severity="secondary"
+        routerLink="/courses"
+      />
+      <p-button
+        type="submit"
+        label="儲存"
+        icon="pi pi-check"
+        [disabled]="!ready()"
+        [loading]="saving()"
+      />
+    </div>
+  </header>
+
+  @if (loadError()) {
+    <section class="card" role="alert">{{ loadError() }}</section>
+  } @else if (!ready()) {
+    <section class="card">載入中…</section>
+  } @else {
+    <section class="card">
+      <h2>基本資料</h2>
+      <div class="grid">
+        @if (id() !== undefined) {
+          <div class="field">
+            <label for="pkid">主代碼</label>
+            <input pInputText id="pkid" [value]="id()" disabled />
+          </div>
+        }
+        <div class="field wide">
+          <label for="title">課程名稱 <span class="required">*</span></label>
+          <input pInputText id="title" formControlName="title" />
+          @if (showError('title')) {
+            <small class="error">必填，最多 200 字</small>
+          }
+        </div>
+        <div class="field wide">
+          <label for="officialTitle">官方課程名稱</label>
+          <input pInputText id="officialTitle" formControlName="officialTitle" />
+          @if (showError('officialTitle')) {
+            <small class="error">最多 300 字</small>
+          }
+        </div>
+        <div class="field">
+          <label for="courseId">簡介代碼 <span class="required">*</span></label>
+          <input pInputText id="courseId" formControlName="courseId" />
+          @if (id() !== undefined) {
+            <small>簡介代碼建立後不可修改</small>
+          }
+          @if (showError('courseId')) {
+            <small class="error">必填，最多 50 位元組（英數字算 1，中文字算 2）</small>
+          }
+        </div>
+        <div class="field">
+          <label for="prodCourseId">科目代碼 <span class="required">*</span></label>
+          <input pInputText id="prodCourseId" formControlName="prodCourseId" />
+          @if (showError('prodCourseId')) {
+            <small class="error">必填，最多 50 位元組（英數字算 1，中文字算 2）</small>
+          }
+        </div>
+        <div class="field">
+          <label for="friendlyUrl">友善網址 <span class="required">*</span></label>
+          <input pInputText id="friendlyUrl" formControlName="friendlyUrl" />
+          @if (showError('friendlyUrl')) {
+            <small class="error">必填，最多 100 字</small>
+          }
+        </div>
+        <div class="field">
+          <label for="displayOrder">顯示順序 <span class="required">*</span></label>
+          <p-inputNumber
+            inputId="displayOrder"
+            formControlName="displayOrder"
+            fluid
+            [useGrouping]="false"
+            [min]="-2147483648"
+            [max]="2147483647"
+          />
+          @if (showError('displayOrder')) {
+            <small class="error">必填</small>
+          }
+        </div>
+        <div class="field">
+          <label id="partnerPkid-label">原廠 <span class="required">*</span></label>
+          <p-select
+            inputId="partnerPkid"
+            ariaLabelledBy="partnerPkid-label"
+            formControlName="partnerPkid"
+            [options]="partners()"
+            optionLabel="name"
+            optionValue="pkid"
+            placeholder="請選擇"
+            filter
+            fluid
+            appendTo="body"
+          />
+          @if (showError('partnerPkid')) {
+            <small class="error">必填</small>
+          }
+        </div>
+        <div class="field">
+          <label id="courseGroupPkid-label">課程群組</label>
+          <p-select
+            inputId="courseGroupPkid"
+            ariaLabelledBy="courseGroupPkid-label"
+            formControlName="courseGroupPkid"
+            [options]="courseGroups()"
+            optionLabel="description"
+            optionValue="pkid"
+            placeholder="請選擇"
+            filter
+            showClear
+            fluid
+            appendTo="body"
+            [virtualScroll]="bigLists()"
+            [virtualScrollItemSize]="38"
+          />
+        </div>
+        <div class="field">
+          <label id="publishStatusPkid-label">上架狀態 <span class="required">*</span></label>
+          <p-select
+            inputId="publishStatusPkid"
+            ariaLabelledBy="publishStatusPkid-label"
+            formControlName="publishStatusPkid"
+            [options]="publishStatuses()"
+            optionLabel="description"
+            optionValue="pkid"
+            placeholder="請選擇"
+            fluid
+            appendTo="body"
+          />
+          @if (showError('publishStatusPkid')) {
+            <small class="error">必填</small>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>排程與價格</h2>
+      <div class="grid">
+        <div class="field">
+          <label for="scheduleOn">上架日期 <span class="required">*</span></label>
+          <p-datepicker
+            inputId="scheduleOn"
+            formControlName="scheduleOn"
+            dateFormat="yy/mm/dd"
+            showIcon
+            fluid
+            appendTo="body"
+          />
+          @if (showError('scheduleOn')) {
+            <small class="error">必填</small>
+          }
+        </div>
+        <div class="field">
+          <label for="scheduleOff">下架日期 <span class="required">*</span></label>
+          <p-datepicker
+            inputId="scheduleOff"
+            formControlName="scheduleOff"
+            dateFormat="yy/mm/dd"
+            showIcon
+            fluid
+            appendTo="body"
+          />
+          @if (showError('scheduleOff')) {
+            <small class="error">必填</small>
+          }
+          @if (showScheduleOrderError()) {
+            <small class="error">下架日期不可早於上架日期</small>
+          }
+        </div>
+        <div class="field">
+          <label for="hour">時數 <span class="required">*</span></label>
+          <p-inputNumber
+            inputId="hour"
+            formControlName="hour"
+            fluid
+            [useGrouping]="false"
+            [min]="0"
+            [max]="32767"
+          />
+          @if (showError('hour')) {
+            <small class="error">必填，0 到 32767</small>
+          }
+        </div>
+        <div class="field">
+          <label for="listPrice">定價 <span class="required">*</span></label>
+          <p-inputNumber
+            inputId="listPrice"
+            formControlName="listPrice"
+            fluid
+            [min]="0"
+            [max]="999999999"
+          />
+          @if (showError('listPrice')) {
+            <small class="error">必填，0 到 999,999,999 的整數</small>
+          }
+        </div>
+        <div class="field">
+          <label for="learningCredit">點數 <span class="required">*</span></label>
+          <p-inputNumber
+            inputId="learningCredit"
+            formControlName="learningCredit"
+            fluid
+            [min]="0"
+            [max]="99999999.9"
+            [minFractionDigits]="1"
+            [maxFractionDigits]="1"
+          />
+          @if (showError('learningCredit')) {
+            <small class="error">必填，0 以上，最多一位小數</small>
+          }
+        </div>
+        <div class="field">
+          <label for="canRepeat">允許重聽</label>
+          <p-checkbox inputId="canRepeat" formControlName="canRepeat" [binary]="true" />
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>課程內容</h2>
+      @for (area of textAreas; track area.field) {
+        <div class="field">
+          <label [for]="area.field">{{ area.label }}</label>
+          <textarea
+            pTextarea
+            [id]="area.field"
+            [formControlName]="area.field"
+            [rows]="area.rows"
+          ></textarea>
+          @if (showError(area.field)) {
+            <small class="error">最多 {{ area.max }} 字</small>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="card">
+      <h2>認證與職務類別</h2>
+      <div class="field">
+        <label id="certifications-label">認證</label>
+        <p-multiselect
+          formControlName="certificationPkids"
+          ariaLabelledBy="certifications-label"
+          [options]="certifications()"
+          optionLabel="label"
+          optionValue="pkid"
+          placeholder="選擇認證（可複選）"
+          display="chip"
+          filter
+          fluid
+          appendTo="body"
+          [maxSelectedLabels]="9999"
+        />
+      </div>
+      <div class="field">
+        <label id="jobCategories-label">職務類別</label>
+        <p-multiselect
+          formControlName="jobCategoryPkids"
+          ariaLabelledBy="jobCategories-label"
+          [options]="jobCategories()"
+          optionLabel="description"
+          optionValue="pkid"
+          placeholder="選擇職務類別（可複選）"
+          display="chip"
+          filter
+          fluid
+          appendTo="body"
+          [maxSelectedLabels]="9999"
+        />
+      </div>
+    </section>
+  }
+</form>

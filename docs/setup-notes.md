@@ -52,6 +52,16 @@ Reference implementation for new features: list with filters, view, add, edit, d
 - A role that still has users cannot be deleted (409).
 - `Description` is optional, following the schema rather than the UI sample.
 
+## Course (`課程管理 Course\課程 Course`)
+
+- `CourseId` is unique (`IX_Course_UniqueCourseId`, added to `database/course.sql`) and cannot be changed after
+  creation: `CourseRecomm` refers to courses by that text, with no foreign key, and is already full of dangling rows.
+- Delete is refused (409) while `CourseFAQ`, `CourseRelatedLink` or `HotCourse` rows exist. `CourseInCertification`
+  and `CourseJobCategories` cascade. `CourseRecomm` is neither checked nor touched.
+- The text columns (`Outline`, `Objective`, `Note`, ...) hold HTML in places. The detail page shows them as plain text.
+- The list endpoint leaves the long text out (about 2.4 MB in total); `GET /api/courses/{id}` returns it.
+- One existing course (`NINS-1`) has a 下架日期 before its 上架日期, which the API refuses on save.
+
 ## Not implemented
 
 - Authentication and authorization: the API is open.

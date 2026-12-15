@@ -66,8 +66,14 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await using var connection = Connect();
         await connection.ExecuteAsync("""
+            DELETE FROM CourseFAQ;
+            DELETE FROM CourseRelatedLink;
+            DELETE FROM LinkDefinition;
+            DELETE FROM HotCourse;
+            DELETE FROM CourseRecomm;
             DELETE FROM Course;
             DELETE FROM Certification;
+            DELETE FROM JobCategory;
             DELETE FROM PartnerCourseGroup;
             DELETE FROM CourseGroup;
             DELETE FROM Partner;
@@ -101,6 +107,14 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
                 (3, N'100%_空群組');
             SET IDENTITY_INSERT CourseGroup OFF;
             DBCC CHECKIDENT ('CourseGroup', RESEED, 3) WITH NO_INFOMSGS;
+            SET IDENTITY_INSERT Certification ON;
+            INSERT INTO Certification (pkid, Partner_pkid, Title) VALUES (1, 1, N'Security+'), (2, 2, N'MOS Expert'), (3, 1, N'A+');
+            SET IDENTITY_INSERT Certification OFF;
+            DBCC CHECKIDENT ('Certification', RESEED, 3) WITH NO_INFOMSGS;
+            SET IDENTITY_INSERT JobCategory ON;
+            INSERT INTO JobCategory (pkid, Description) VALUES (1, N'雲端技術'), (2, N'資訊安全');
+            SET IDENTITY_INSERT JobCategory OFF;
+            DBCC CHECKIDENT ('JobCategory', RESEED, 2) WITH NO_INFOMSGS;
             """);
     }
 

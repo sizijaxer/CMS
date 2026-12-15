@@ -36,11 +36,18 @@ describe('App', () => {
       '發布狀態 PublishStatus',
       '合作廠商 Partner',
       '課程群組 CourseGroup',
+      '課程 Course',
     ]);
     const links = Array.from(element.querySelectorAll('.nav-item')).map((a) =>
       a.getAttribute('href'),
     );
-    expect(links).toEqual(['/app-roles', '/publish-statuses', '/partners', '/course-groups']);
+    expect(links).toEqual([
+      '/app-roles',
+      '/publish-statuses',
+      '/partners',
+      '/course-groups',
+      '/courses',
+    ]);
   });
 
   it('hides the menu and brings it back', () => {

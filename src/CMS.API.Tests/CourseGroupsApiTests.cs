@@ -25,14 +25,17 @@ public class CourseGroupsApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiF
     }
 
     /// <summary>A course with no FAQ, link or hot-course rows: the cascade would delete it silently.</summary>
+    private static int _courses;
+
     private async Task AddCourse(int groupPkid)
     {
+        var courseId = $"C{Interlocked.Increment(ref _courses)}";
         await using var connection = fixture.Connect();
         await connection.ExecuteAsync("""
             INSERT INTO Course (Title, CourseId, ProdCourseId, FriendlyUrl, DisplayOrder, Partner_pkid,
                 CourseGroup_pkid, PublishStatus_pkid, ScheduleOn, ScheduleOff, Hour, ListPrice, LearningCredit, CanRepeat)
-            VALUES (N'C', 'C', 'C', N'c', 1, 1, @groupPkid, 2, '2026-01-01', '2036-01-01', 1, 1, 1, 0)
-            """, new { groupPkid });
+            VALUES (N'C', @courseId, 'C', N'c', 1, 1, @groupPkid, 2, '2026-01-01', '2036-01-01', 1, 1, 1, 0)
+            """, new { groupPkid, courseId });
     }
 
     private async Task AddPartnerCourseGroup(int groupPkid)

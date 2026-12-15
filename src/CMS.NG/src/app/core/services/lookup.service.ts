@@ -4,6 +4,7 @@ import { environment } from '@env/environment';
 import { Observable } from 'rxjs';
 
 import { AppUserLookup } from '../models/app-role';
+import { CertificationLookup, JobCategoryLookup } from '../models/course';
 import { CourseGroupLookup } from '../models/course-group';
 import { PartnerLookup } from '../models/partner';
 import { PublishStatusLookup } from '../models/publish-status';
@@ -27,5 +28,13 @@ export class LookupService {
 
   getCourseGroups(): Observable<CourseGroupLookup[]> {
     return this.http.get<CourseGroupLookup[]>(`${this.url}/course-groups`);
+  }
+
+  getCertifications(): Observable<CertificationLookup[]> {
+    return this.http.get<CertificationLookup[]>(`${this.url}/certifications`);
+  }
+
+  getJobCategories(): Observable<JobCategoryLookup[]> {
+    return this.http.get<JobCategoryLookup[]>(`${this.url}/job-categories`);
   }
 }

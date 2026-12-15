@@ -329,6 +329,11 @@ ALTER TABLE [dbo].[Course] ADD  CONSTRAINT [DF_Course_LearningCredits]  DEFAULT 
 GO
 ALTER TABLE [dbo].[Course] ADD  CONSTRAINT [DF_Course_CanRepeat]  DEFAULT ((0)) FOR [CanRepeat]
 GO
+CREATE UNIQUE NONCLUSTERED INDEX [IX_Course_UniqueCourseId] ON [dbo].[Course]
+(
+	[CourseId] ASC
+)
+GO
 ALTER TABLE [dbo].[HotCourse] ADD  CONSTRAINT [DF_HotCourse_Enable]  DEFAULT ((1)) FOR [Enable]
 GO
 ALTER TABLE [dbo].[Certification]  WITH CHECK ADD  CONSTRAINT [FK_Certification_Partner] FOREIGN KEY([Partner_pkid])

@@ -1,0 +1,258 @@
+<header class="page-header">
+  <h1>課程 Course</h1>
+  <span class="subtitle">訓練課程主資料</span>
+  <div class="actions">
+    <p-button
+      label="搜尋條件"
+      icon="pi pi-filter"
+      severity="secondary"
+      [badge]="filterCount() ? filterCount().toString() : undefined"
+      (onClick)="openFilters()"
+    />
+    <p-button label="新增" icon="pi pi-plus" routerLink="/courses/new" />
+  </div>
+</header>
+
+<p-table
+  [value]="courses()"
+  [loading]="loading()"
+  dataKey="pkid"
+  showGridlines
+  stripedRows
+  size="small"
+  scrollable
+  [sortField]="sort.sortField"
+  [sortOrder]="sort.sortOrder"
+  (onSort)="saveSort($event)"
+  paginator
+  paginatorPosition="top"
+  [first]="page().first"
+  [rows]="page().rows"
+  [rowsPerPageOptions]="[10, 20, 50, 100]"
+  (onPage)="setPage($event)"
+  showCurrentPageReport
+  currentPageReportTemplate="{first}–{last} 筆，共 {totalRecords} 筆"
+  [tableStyle]="{ 'min-width': '110rem' }"
+>
+  <ng-template #header>
+    <tr>
+      <th pSortableColumn="pkid" class="num">主代碼 <p-sortIcon field="pkid" /></th>
+      <th pSortableColumn="displayOrder" class="num">
+        顯示順序 <p-sortIcon field="displayOrder" />
+      </th>
+      <th pSortableColumn="courseId">簡介代碼 <p-sortIcon field="courseId" /></th>
+      <th pSortableColumn="prodCourseId">科目代碼 <p-sortIcon field="prodCourseId" /></th>
+      <th pSortableColumn="title" class="title">課程名稱 <p-sortIcon field="title" /></th>
+      <th pSortableColumn="partner.name">原廠 <p-sortIcon field="partner.name" /></th>
+      <th pSortableColumn="courseGroup.description">
+        課程群組 <p-sortIcon field="courseGroup.description" />
+      </th>
+      <th pSortableColumn="publishStatus.description">
+        上架狀態 <p-sortIcon field="publishStatus.description" />
+      </th>
+      <th pSortableColumn="scheduleOn">上架日期 <p-sortIcon field="scheduleOn" /></th>
+      <th pSortableColumn="scheduleOff">下架日期 <p-sortIcon field="scheduleOff" /></th>
+      <th pSortableColumn="hour" class="num">時數 <p-sortIcon field="hour" /></th>
+      <th pSortableColumn="listPrice" class="num">定價 <p-sortIcon field="listPrice" /></th>
+      <th pSortableColumn="learningCredit" class="num">
+        點數 <p-sortIcon field="learningCredit" />
+      </th>
+      <th pSortableColumn="canRepeat" class="center">允許重聽 <p-sortIcon field="canRepeat" /></th>
+      <th class="center">操作</th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-course>
+    <tr>
+      <td class="num">{{ course.pkid }}</td>
+      <td class="num">{{ course.displayOrder }}</td>
+      <td class="nowrap">{{ course.courseId }}</td>
+      <td class="nowrap">{{ course.prodCourseId }}</td>
+      <td class="title">{{ course.title }}</td>
+      <td class="wrap">{{ course.partner.name }}</td>
+      <td class="wrap">{{ course.courseGroup?.description }}</td>
+      <td class="nowrap">{{ course.publishStatus.description }}</td>
+      <td class="nowrap">{{ course.scheduleOn | date: 'yyyy/MM/dd' }}</td>
+      <td class="nowrap">{{ course.scheduleOff | date: 'yyyy/MM/dd' }}</td>
+      <td class="num">{{ course.hour }}</td>
+      <td class="num">{{ course.listPrice | number: '1.0-0' }}</td>
+      <td class="num">{{ course.learningCredit | number: '1.1-1' }}</td>
+      <td class="center">{{ course.canRepeat ? '是' : '否' }}</td>
+      <td class="center nowrap">
+        <p-button
+          icon="pi pi-eye"
+          severity="secondary"
+          text
+          rounded
+          [ariaLabel]="'檢視 ' + course.title"
+          [routerLink]="['/courses', course.pkid]"
+        />
+        <p-button
+          icon="pi pi-pencil"
+          severity="info"
+          text
+          rounded
+          [ariaLabel]="'編輯 ' + course.title"
+          [routerLink]="['/courses', course.pkid, 'edit']"
+        />
+        <p-button
+          icon="pi pi-trash"
+          severity="danger"
+          text
+          rounded
+          [ariaLabel]="'刪除 ' + course.title"
+          (onClick)="confirmDelete(course)"
+        />
+      </td>
+    </tr>
+  </ng-template>
+  <ng-template #emptymessage>
+    <tr>
+      <td colspan="15" class="center">查無資料</td>
+    </tr>
+  </ng-template>
+</p-table>
+
+<p-drawer header="搜尋條件" position="right" [(visible)]="drawerVisible">
+  <form (ngSubmit)="search()">
+    <div class="field">
+      <label for="keyword">關鍵字</label>
+      <input
+        pInputText
+        id="keyword"
+        name="keyword"
+        placeholder="課程名稱、代碼、網址"
+        [(ngModel)]="draft.keyword"
+      />
+    </div>
+    <div class="field">
+      <label id="partnerPkid-label">原廠</label>
+      <p-select
+        inputId="partnerPkid"
+        ariaLabelledBy="partnerPkid-label"
+        name="partnerPkid"
+        [options]="partners()"
+        optionLabel="name"
+        optionValue="pkid"
+        placeholder="不限"
+        filter
+        showClear
+        fluid
+        appendTo="body"
+        [(ngModel)]="draft.partnerPkid"
+      />
+    </div>
+    <div class="field">
+      <label id="courseGroupPkid-label">課程群組</label>
+      <p-select
+        inputId="courseGroupPkid"
+        ariaLabelledBy="courseGroupPkid-label"
+        name="courseGroupPkid"
+        [options]="courseGroups()"
+        optionLabel="description"
+        optionValue="pkid"
+        placeholder="不限"
+        filter
+        showClear
+        fluid
+        appendTo="body"
+        [virtualScroll]="courseGroups().length >= 100"
+        [virtualScrollItemSize]="38"
+        [(ngModel)]="draft.courseGroupPkid"
+      />
+    </div>
+    <div class="field">
+      <label id="publishStatusPkid-label">上架狀態</label>
+      <p-select
+        inputId="publishStatusPkid"
+        ariaLabelledBy="publishStatusPkid-label"
+        name="publishStatusPkid"
+        [options]="publishStatuses()"
+        optionLabel="description"
+        optionValue="pkid"
+        placeholder="不限"
+        showClear
+        fluid
+        appendTo="body"
+        [(ngModel)]="draft.publishStatusPkid"
+      />
+    </div>
+    <div class="field">
+      <label for="scheduleOnFrom">上架日期（起）</label>
+      <p-datepicker
+        inputId="scheduleOnFrom"
+        name="scheduleOnFrom"
+        dateFormat="yy/mm/dd"
+        showButtonBar
+        fluid
+        appendTo="body"
+        [(ngModel)]="draft.scheduleOnFrom"
+      />
+    </div>
+    <div class="field">
+      <label for="scheduleOnTo">上架日期（迄）</label>
+      <p-datepicker
+        inputId="scheduleOnTo"
+        name="scheduleOnTo"
+        dateFormat="yy/mm/dd"
+        showButtonBar
+        fluid
+        appendTo="body"
+        [(ngModel)]="draft.scheduleOnTo"
+      />
+    </div>
+    <div class="field">
+      <label for="scheduleOffFrom">下架日期（起）</label>
+      <p-datepicker
+        inputId="scheduleOffFrom"
+        name="scheduleOffFrom"
+        dateFormat="yy/mm/dd"
+        showButtonBar
+        fluid
+        appendTo="body"
+        [(ngModel)]="draft.scheduleOffFrom"
+      />
+    </div>
+    <div class="field">
+      <label for="scheduleOffTo">下架日期（迄）</label>
+      <p-datepicker
+        inputId="scheduleOffTo"
+        name="scheduleOffTo"
+        dateFormat="yy/mm/dd"
+        showButtonBar
+        fluid
+        appendTo="body"
+        [(ngModel)]="draft.scheduleOffTo"
+      />
+    </div>
+    <div class="field">
+      <label id="canRepeat-label">允許重聽</label>
+      <p-select
+        inputId="canRepeat"
+        ariaLabelledBy="canRepeat-label"
+        name="canRepeat"
+        [options]="yesNo"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="不限"
+        showClear
+        fluid
+        appendTo="body"
+        [(ngModel)]="draft.canRepeat"
+      />
+    </div>
+    <div class="drawer-actions">
+      <p-button type="button" label="清除" severity="secondary" (onClick)="clearFilters()" />
+      <p-button type="submit" label="搜尋" icon="pi pi-search" />
+    </div>
+  </form>
+</p-drawer>
+
+<p-confirmDialog>
+  <!-- A template rather than a message string, which PrimeNG would render as HTML. -->
+  <ng-template #message>
+    <i class="pi pi-exclamation-triangle"></i>
+    <span>
+      確定要刪除主代碼 <b>{{ deleteTarget()?.pkid }}</b>「{{ deleteTarget()?.title }}」？
+    </span>
+  </ng-template>
+</p-confirmDialog>
