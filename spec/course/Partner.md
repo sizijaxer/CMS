@@ -58,7 +58,7 @@ Optional (nullable):
 
 The API checks both by encoding the value with code page 950 and rejecting it with a 400 if it does not fit or does not convert. The form estimates the byte count (1 for ASCII, 2 for anything else) so most mistakes are caught before saving.
 
-Text fields are trimmed before saving. One existing partner has padded names (` AI課程`, `CISA/CISM `), which are trimmed the next time it is saved.
+Text fields are trimmed before saving. Two existing partners have padded names (` AI課程`, `CISA/CISM `), which are trimmed the next time each is saved.
 
 ---
 
