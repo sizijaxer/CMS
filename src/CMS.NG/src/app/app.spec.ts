@@ -33,6 +33,7 @@ describe('App', () => {
     expect(texts('.nav-heading')).toEqual(['系統管理 Admin', '課程管理 Course']);
     expect(texts('.nav-item')).toEqual([
       '角色 AppRole',
+      '使用者 AppUser',
       '發布狀態 PublishStatus',
       '合作廠商 Partner',
       '課程群組 CourseGroup',
@@ -43,6 +44,7 @@ describe('App', () => {
     );
     expect(links).toEqual([
       '/app-roles',
+      '/app-users',
       '/publish-statuses',
       '/partners',
       '/course-groups',

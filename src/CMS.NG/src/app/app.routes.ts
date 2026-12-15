@@ -34,6 +34,37 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'app-users',
+    children: [
+      {
+        path: '',
+        title: '使用者 AppUser',
+        loadComponent: () =>
+          import('./features/app-users/app-user-list/app-user-list').then((m) => m.AppUserList),
+      },
+      {
+        path: 'new',
+        title: '新增使用者',
+        loadComponent: () =>
+          import('./features/app-users/app-user-form/app-user-form').then((m) => m.AppUserForm),
+      },
+      {
+        path: ':id',
+        title: '檢視使用者',
+        loadComponent: () =>
+          import('./features/app-users/app-user-detail/app-user-detail').then(
+            (m) => m.AppUserDetail,
+          ),
+      },
+      {
+        path: ':id/edit',
+        title: '編輯使用者',
+        loadComponent: () =>
+          import('./features/app-users/app-user-form/app-user-form').then((m) => m.AppUserForm),
+      },
+    ],
+  },
+  {
     path: 'publish-statuses',
     children: [
       {

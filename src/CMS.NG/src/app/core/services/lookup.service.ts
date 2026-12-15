@@ -4,6 +4,7 @@ import { environment } from '@env/environment';
 import { Observable } from 'rxjs';
 
 import { AppUserLookup } from '../models/app-role';
+import { AppRoleLookup } from '../models/app-user';
 import { CertificationLookup, JobCategoryLookup } from '../models/course';
 import { CourseGroupLookup } from '../models/course-group';
 import { PartnerLookup } from '../models/partner';
@@ -13,6 +14,10 @@ import { PublishStatusLookup } from '../models/publish-status';
 export class LookupService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/lookups`;
+
+  getAppRoles(): Observable<AppRoleLookup[]> {
+    return this.http.get<AppRoleLookup[]>(`${this.url}/app-roles`);
+  }
 
   getAppUsers(): Observable<AppUserLookup[]> {
     return this.http.get<AppUserLookup[]>(`${this.url}/app-users`);

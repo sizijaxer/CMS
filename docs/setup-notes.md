@@ -52,6 +52,15 @@ Reference implementation for new features: list with filters, view, add, edit, d
 - A role that still has users cannot be deleted (409).
 - `Description` is optional, following the schema rather than the UI sample.
 
+## AppUser (`系統管理 Admin\使用者 AppUser`)
+
+- The primary key is `UserId` (string), as for AppRole; it cannot be changed after creation. A user that still has roles cannot be deleted (409).
+- `PasswordHash` is backend only: not in any API model, lookup or Angular model. Create stores the SHA-256 (lowercase hex, unsalted)
+  of `defaultPassword` from the JSON in `SysConfig` where `configKey = 'appConfig'`, and sets `PasswordUpdatedTime`. If that is missing
+  the API answers 500 and saves nothing. Update never touches either column.
+- `POST /api/app-users/{id}/reset-password` sets the default password again. There is no button for it in the UI.
+- The test fixture seeds `SysConfig` with `{"defaultPassword":"Test@1234"}`.
+
 ## Course (`課程管理 Course\課程 Course`)
 
 - `CourseId` is unique (`IX_Course_UniqueCourseId`, added to `database/course.sql`) and cannot be changed after

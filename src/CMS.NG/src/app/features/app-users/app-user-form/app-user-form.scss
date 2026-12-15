@@ -1,0 +1,10 @@
+// Let the selected users wrap onto new lines instead of being cut off.
+:host ::ng-deep .p-multiselect-label {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+
+.hint {
+  margin: 0;
+  color: var(--p-text-muted-color);
+}

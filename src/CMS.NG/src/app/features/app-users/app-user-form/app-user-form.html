@@ -1,0 +1,70 @@
+<form [formGroup]="form" (ngSubmit)="save()">
+  <header class="page-header">
+    <h1>{{ id() === undefined ? '新增使用者' : '編輯使用者' }}</h1>
+    <div class="actions">
+      <p-button
+        type="button"
+        label="取消"
+        icon="pi pi-times"
+        severity="secondary"
+        routerLink="/app-users"
+      />
+      <p-button
+        type="submit"
+        label="儲存"
+        icon="pi pi-check"
+        [disabled]="!ready()"
+        [loading]="saving()"
+      />
+    </div>
+  </header>
+
+  @if (loadError()) {
+    <section class="card" role="alert">{{ loadError() }}</section>
+  } @else if (!ready()) {
+    <section class="card">載入中…</section>
+  } @else {
+    <section class="card">
+      <h2>基本資料</h2>
+      <div class="field">
+        <label for="userId">使用者帳號 <span class="required">*</span></label>
+        <input pInputText id="userId" formControlName="userId" placeholder="請輸入使用者帳號" />
+        @if (showError('userId')) {
+          <small class="error">必填，最多 200 字，不可包含 /，也不可為 . 或 ..</small>
+        }
+      </div>
+      <div class="field">
+        <label for="userName">使用者名稱 <span class="required">*</span></label>
+        <input pInputText id="userName" formControlName="userName" />
+        @if (showError('userName')) {
+          <small class="error">必填，最多 200 字</small>
+        }
+      </div>
+      <div class="field">
+        <label for="isActive">啟用</label>
+        <p-checkbox inputId="isActive" formControlName="isActive" [binary]="true" />
+      </div>
+      @if (id() === undefined) {
+        <p class="hint">新增後，密碼會設為系統預設密碼。</p>
+      }
+    </section>
+
+    <section class="card">
+      <h2 id="roles-heading">角色</h2>
+      <p-multiselect
+        formControlName="roleIds"
+        ariaLabelledBy="roles-heading"
+        [options]="roleOptions()"
+        optionLabel="roleName"
+        optionValue="roleId"
+        placeholder="選擇角色（可複選）"
+        display="chip"
+        filter
+        [autofocusFilter]="true"
+        fluid
+        appendTo="body"
+        [maxSelectedLabels]="9999"
+      />
+    </section>
+  }
+</form>
