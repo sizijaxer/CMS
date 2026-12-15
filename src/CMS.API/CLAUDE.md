@@ -1,0 +1,9 @@
+# CMS.API rules
+
+- Repositories use `IDbConnectionFactory` and are registered in `Program.cs`. Dapper only, no EF.
+- Build LIKE patterns with `SqlHelper.ToLikePattern`.
+- Controllers turn SQL errors into ProblemDetails with a Chinese `detail`: duplicate key 409, foreign key violation
+  400 on save, 409 on delete.
+- Routes are kebab-case plurals: `/api/app-roles`, `/api/lookups/app-users`.
+- Do not upgrade `Microsoft.Data.SqlClient` (7.x) or `Swashbuckle.AspNetCore` (7.2.0).
+- Tests are in `../CMS.API.Tests`: integration tests through `CmsApiFixture`, against a throwaway database.
