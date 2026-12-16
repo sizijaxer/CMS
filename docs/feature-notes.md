@@ -70,9 +70,24 @@ Angular
 - A 5xx shows its toast in `authInterceptor`, with the API's `detail`. Pages show other failures with `showApiError`, which skips
   5xx so there is never a second toast; a page's inline load error still shows.
 - Login, logout and a 401 clear all of session storage, list filters included.
-- 系統管理 Admin (`adminOnly` in `navGroups`) and the AppUser reset button show only for the `Admin` role (case-sensitive),
-  read from the token. The other Admin pages are still reachable by URL and their API accepts any user.
+- The AppUser reset button shows only for the `Admin` role (case-sensitive), read from the token. The sidebar
+  is described in Menu below. The other Admin pages are still reachable by URL and their API accepts any user.
 - `/` opens 角色 AppRole for an Admin, 合作廠商 Partner otherwise. The user name in the sidebar links to `/profile`.
+
+## Menu (`GET /api/menu`, the sidebar)
+
+Spec: `spec/menu/menu.spec.md`.
+
+- Two levels: `MenuGroup` is a heading, `MenuItem` a page. `AppRoleMenuItem` holds the items each role sees; a user gets
+  the union of their roles, and `Admin` gets every item by rule, without rows. Groups with no visible item are left out.
+- Roles are read from the database, not the token, so a change shows on the next refresh. An unknown or inactive user gets 404.
+- `MenuPages` (API code) lists every page an item can open. Its `AdminOnly` pages never reach another role, even if assigned.
+- The menu hides pages. It does not protect them: pages still open by URL, and the API does not look at assignments.
+- `MenuService` loads the menu at sign-in and on refresh, and drops it on logout. A failed load keeps the user signed in and
+  shows an error with 重試 in the sidebar; there is no built-in menu.
+- `database/menu.sql` creates the tables and the starting menu, and gives the Course and Home items to every role that exists
+  then, except `Admin`. Running it again changes nothing. Do not run it on `CMS` until the whole feature is done
+  (issue #10): it adds starting items only to an empty menu.
 
 ## RowAudit (every repository write)
 

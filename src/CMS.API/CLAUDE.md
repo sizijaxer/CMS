@@ -6,5 +6,6 @@
   400 on save, 409 on delete.
 - Routes are kebab-case plurals: `/api/app-roles`, `/api/lookups/app-users`.
 - Authorization is global; `[AllowAnonymous]` or `[Authorize(Roles = ...)]` must also be listed in `AuthorizationTests`.
+- A new page goes in `MenuPages`, or no menu item can open it. Set `AdminOnly` when its API needs the Admin role.
 - Tests are in `../CMS.API.Tests`: integration tests through `CmsApiFixture`, against a throwaway database. Its
   clients send an Admin token.

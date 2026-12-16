@@ -12,8 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CMS.API.Tests;
 
 /// <summary>
-/// Hosts the API against a throwaway database built from database/admin.sql, course.sql and
-/// promotion.sql, so the tests run the real SQL without touching the CMS database. Set CMS_TEST_SERVER to use another SQL Server.
+/// Hosts the API against a throwaway database built from database/admin.sql, course.sql,
+/// promotion.sql and menu.sql, so the tests run the real SQL without touching the CMS database. Set CMS_TEST_SERVER to use another SQL Server.
 /// </summary>
 public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -68,8 +68,16 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
         await using var connection = Connect();
         await connection.OpenAsync();
-        foreach (var file in new[] { "admin.sql", "course.sql", "promotion.sql" })
+        foreach (var file in new[] { "admin.sql", "course.sql", "promotion.sql", "menu.sql" })
             await RunScriptAsync(connection, file);
+    }
+
+    /// <summary>Runs database/menu.sql (again), as an operator would: after a reset it adds the starting menu.</summary>
+    public async Task RunMenuScriptAsync()
+    {
+        await using var connection = Connect();
+        await connection.OpenAsync();
+        await RunScriptAsync(connection, "menu.sql");
     }
 
     private static async Task RunScriptAsync(SqlConnection connection, string file)
@@ -94,12 +102,15 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         }
     }
 
-    /// <summary>Restores the rows every test starts from.</summary>
+    /// <summary>Restores the rows every test starts from. The menu is empty: see <see cref="RunMenuScriptAsync"/>.</summary>
     public async Task ResetDataAsync()
     {
         await using var connection = Connect();
         await connection.ExecuteAsync("""
             DELETE FROM RowAudit;
+            DELETE FROM AppRoleMenuItem;
+            DELETE FROM MenuItem;
+            DELETE FROM MenuGroup;
             DELETE FROM FeaturedPromoItem;
             DELETE FROM Promotion2;
             DELETE FROM TrainingCenter;

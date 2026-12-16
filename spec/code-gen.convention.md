@@ -45,7 +45,10 @@
   - `p-multiselect` for n-n: `[maxSelectedLabels]="9999"`; wrap chips via `::ng-deep`
 
   ### Sidebar nav
-  - Add entry under the appropriate nav group in `app.html` / `app.ts`
+  - The sidebar is data (`MenuGroup`, `MenuItem`, `AppRoleMenuItem`), not code: never add entries to `app.html` / `app.ts`
+  - Add the list page's route to `MenuPages` in CMS.API, with `AdminOnly: true` if its API needs the Admin role
+  - The menu item (group, 繁中 and EN labels, route, PrimeIcons name) and its roles are rows; the spec says which. A new
+    item is hidden from everyone but Admin until it is assigned to a role
   
  
   ## Special Types

@@ -27,7 +27,7 @@ export function decodeToken(token: string): Record<string, unknown> | null {
 
 /**
  * The signed-in user. The profile lives in session storage only, so it ends with the tab. The token's
- * signature is checked by the API, not here; roles from it only decide what the menu shows.
+ * signature is checked by the API, not here; roles from it only decide what the pages show. The menu is in MenuService.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
