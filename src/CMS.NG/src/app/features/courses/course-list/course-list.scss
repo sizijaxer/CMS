@@ -28,3 +28,33 @@ th {
   justify-content: flex-end;
   gap: 0.5rem;
 }
+
+/* In-place editing: double-click a cell to edit it. */
+td.editable {
+  cursor: text;
+
+  &:hover:not(.editing) {
+    outline: 1px dashed var(--p-primary-color);
+    outline-offset: -2px;
+  }
+}
+
+td.editing {
+  input[type='number'],
+  input[pInputText] {
+    width: 100%;
+    min-width: 6rem;
+  }
+
+  .error {
+    display: block;
+    margin-top: 0.25rem;
+    color: #dc2626;
+    font-size: 0.85rem;
+    white-space: normal;
+  }
+}
+
+tr.saving {
+  opacity: 0.6;
+}

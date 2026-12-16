@@ -62,21 +62,241 @@
     </tr>
   </ng-template>
   <ng-template #body let-course>
-    <tr>
+    <!--
+      Cells other than 主代碼, 簡介代碼, 原廠 and 課程群組 open an editor on double-click, which
+      saves when it loses focus (Enter too) and closes without saving on Escape.
+    -->
+    <tr [class.saving]="savingRows().has(course.pkid)">
       <td class="num">{{ course.pkid }}</td>
-      <td class="num">{{ course.displayOrder }}</td>
+      <td
+        #displayOrderCell
+        class="num editable"
+        [class.editing]="isEditing(course, 'displayOrder')"
+        (dblclick)="edit(course, 'displayOrder')"
+        (keydown.escape)="cancel()"
+      >
+        @if (isEditing(course, 'displayOrder')) {
+          <input
+            pInputText
+            type="number"
+            step="1"
+            aria-label="顯示順序"
+            [class.p-invalid]="editError()"
+            [(ngModel)]="cellDraft"
+            (blur)="leave(displayOrderCell)"
+            (keydown.enter)="commit()"
+          />
+          <ng-container *ngTemplateOutlet="cellError" />
+        } @else {
+          {{ course.displayOrder }}
+        }
+      </td>
       <td class="nowrap">{{ course.courseId }}</td>
-      <td class="nowrap">{{ course.prodCourseId }}</td>
-      <td class="title">{{ course.title }}</td>
+      <td
+        #prodCourseIdCell
+        class="nowrap editable"
+        [class.editing]="isEditing(course, 'prodCourseId')"
+        (dblclick)="edit(course, 'prodCourseId')"
+        (keydown.escape)="cancel()"
+      >
+        @if (isEditing(course, 'prodCourseId')) {
+          <input
+            pInputText
+            aria-label="科目代碼"
+            [class.p-invalid]="editError()"
+            [(ngModel)]="cellDraft"
+            (blur)="leave(prodCourseIdCell)"
+            (keydown.enter)="commit()"
+          />
+          <ng-container *ngTemplateOutlet="cellError" />
+        } @else {
+          {{ course.prodCourseId }}
+        }
+      </td>
+      <td
+        #titleCell
+        class="title editable"
+        [class.editing]="isEditing(course, 'title')"
+        (dblclick)="edit(course, 'title')"
+        (keydown.escape)="cancel()"
+      >
+        @if (isEditing(course, 'title')) {
+          <input
+            pInputText
+            aria-label="課程名稱"
+            [class.p-invalid]="editError()"
+            [(ngModel)]="cellDraft"
+            (blur)="leave(titleCell)"
+            (keydown.enter)="commit()"
+          />
+          <ng-container *ngTemplateOutlet="cellError" />
+        } @else {
+          {{ course.title }}
+        }
+      </td>
       <td class="wrap">{{ course.partner.name }}</td>
       <td class="wrap">{{ course.courseGroup?.description }}</td>
-      <td class="nowrap">{{ course.publishStatus.description }}</td>
-      <td class="nowrap">{{ course.scheduleOn | date: 'yyyy/MM/dd' }}</td>
-      <td class="nowrap">{{ course.scheduleOff | date: 'yyyy/MM/dd' }}</td>
-      <td class="num">{{ course.hour }}</td>
-      <td class="num">{{ course.listPrice | number: '1.0-0' }}</td>
-      <td class="num">{{ course.learningCredit | number: '1.1-1' }}</td>
-      <td class="center">{{ course.canRepeat ? '是' : '否' }}</td>
+      <td
+        #publishStatusCell
+        class="nowrap editable"
+        [class.editing]="isEditing(course, 'publishStatus')"
+        (dblclick)="edit(course, 'publishStatus')"
+        (keydown.escape)="cancel()"
+      >
+        @if (isEditing(course, 'publishStatus')) {
+          <p-select
+            #publishStatusSelect
+            ariaLabel="上架狀態"
+            [options]="publishStatuses()"
+            optionLabel="description"
+            optionValue="pkid"
+            appendTo="body"
+            [invalid]="!!editError()"
+            [(ngModel)]="cellDraft"
+            (onBlur)="leave(publishStatusCell, publishStatusSelect.overlayVisible)"
+            (onHide)="leave(publishStatusCell)"
+          />
+          <ng-container *ngTemplateOutlet="cellError" />
+        } @else {
+          {{ course.publishStatus.description }}
+        }
+      </td>
+      <td
+        #scheduleOnCell
+        class="nowrap editable"
+        [class.editing]="isEditing(course, 'scheduleOn')"
+        (dblclick)="edit(course, 'scheduleOn')"
+        (keydown.escape)="cancel()"
+      >
+        @if (isEditing(course, 'scheduleOn')) {
+          <p-datepicker
+            #scheduleOnPicker
+            ariaLabel="上架日期"
+            dateFormat="yy/mm/dd"
+            appendTo="body"
+            [invalid]="!!editError()"
+            [(ngModel)]="cellDraft"
+            (onBlur)="leave(scheduleOnCell, scheduleOnPicker.overlayVisible)"
+            (onClose)="leave(scheduleOnCell)"
+          />
+          <ng-container *ngTemplateOutlet="cellError" />
+        } @else {
+          {{ course.scheduleOn | date: 'yyyy/MM/dd' }}
+        }
+      </td>
+      <td
+        #scheduleOffCell
+        class="nowrap editable"
+        [class.editing]="isEditing(course, 'scheduleOff')"
+        (dblclick)="edit(course, 'scheduleOff')"
+        (keydown.escape)="cancel()"
+      >
+        @if (isEditing(course, 'scheduleOff')) {
+          <p-datepicker
+            #scheduleOffPicker
+            ariaLabel="下架日期"
+            dateFormat="yy/mm/dd"
+            appendTo="body"
+            [invalid]="!!editError()"
+            [(ngModel)]="cellDraft"
+            (onBlur)="leave(scheduleOffCell, scheduleOffPicker.overlayVisible)"
+            (onClose)="leave(scheduleOffCell)"
+          />
+          <ng-container *ngTemplateOutlet="cellError" />
+        } @else {
+          {{ course.scheduleOff | date: 'yyyy/MM/dd' }}
+        }
+      </td>
+      <td
+        #hourCell
+        class="num editable"
+        [class.editing]="isEditing(course, 'hour')"
+        (dblclick)="edit(course, 'hour')"
+        (keydown.escape)="cancel()"
+      >
+        @if (isEditing(course, 'hour')) {
+          <input
+            pInputText
+            type="number"
+            min="0"
+            step="1"
+            aria-label="時數"
+            [class.p-invalid]="editError()"
+            [(ngModel)]="cellDraft"
+            (blur)="leave(hourCell)"
+            (keydown.enter)="commit()"
+          />
+          <ng-container *ngTemplateOutlet="cellError" />
+        } @else {
+          {{ course.hour }}
+        }
+      </td>
+      <td
+        #listPriceCell
+        class="num editable"
+        [class.editing]="isEditing(course, 'listPrice')"
+        (dblclick)="edit(course, 'listPrice')"
+        (keydown.escape)="cancel()"
+      >
+        @if (isEditing(course, 'listPrice')) {
+          <input
+            pInputText
+            type="number"
+            min="0"
+            step="1"
+            aria-label="定價"
+            [class.p-invalid]="editError()"
+            [(ngModel)]="cellDraft"
+            (blur)="leave(listPriceCell)"
+            (keydown.enter)="commit()"
+          />
+          <ng-container *ngTemplateOutlet="cellError" />
+        } @else {
+          {{ course.listPrice | number: '1.0-0' }}
+        }
+      </td>
+      <td
+        #learningCreditCell
+        class="num editable"
+        [class.editing]="isEditing(course, 'learningCredit')"
+        (dblclick)="edit(course, 'learningCredit')"
+        (keydown.escape)="cancel()"
+      >
+        @if (isEditing(course, 'learningCredit')) {
+          <input
+            pInputText
+            type="number"
+            min="0"
+            step="0.1"
+            aria-label="點數"
+            [class.p-invalid]="editError()"
+            [(ngModel)]="cellDraft"
+            (blur)="leave(learningCreditCell)"
+            (keydown.enter)="commit()"
+          />
+          <ng-container *ngTemplateOutlet="cellError" />
+        } @else {
+          {{ course.learningCredit | number: '1.1-1' }}
+        }
+      </td>
+      <td
+        #canRepeatCell
+        class="center editable"
+        [class.editing]="isEditing(course, 'canRepeat')"
+        (dblclick)="edit(course, 'canRepeat')"
+        (keydown.escape)="cancel()"
+      >
+        @if (isEditing(course, 'canRepeat')) {
+          <p-checkbox
+            ariaLabel="允許重聽"
+            [binary]="true"
+            [(ngModel)]="cellDraft"
+            (onBlur)="leave(canRepeatCell)"
+          />
+        } @else {
+          {{ course.canRepeat ? '是' : '否' }}
+        }
+      </td>
       <td class="center nowrap">
         <p-button
           icon="pi pi-eye"
@@ -104,6 +324,11 @@
         />
       </td>
     </tr>
+  </ng-template>
+  <ng-template #cellError>
+    @if (editError(); as error) {
+      <small class="error" role="alert">{{ error }}</small>
+    }
   </ng-template>
   <ng-template #emptymessage>
     <tr>

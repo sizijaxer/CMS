@@ -30,6 +30,10 @@ Reference implementation for new features: list with filters, view, add, edit, d
 - The text columns (`Outline`, `Objective`, `Note`, ...) hold HTML in places. The detail page shows them as plain text.
 - The list endpoint leaves the long text out (about 2.4 MB in total); `GET /api/courses/{id}` returns it.
 - One existing course (`NINS-1`) has a 下架日期 before its 上架日期, which the API refuses on save.
+- The list edits cells in place: double-click opens the editor, leaving it (or Enter) saves, Escape cancels. 主代碼,
+  簡介代碼, 原廠 and 課程群組 are read-only there. Because `PUT` takes the whole course and the list has no long text,
+  a save first reads `GET /api/courses/{id}` and sends that with the one change. A failed save puts the old value back.
+  PrimeNG's `pEditableColumn` is not used: it opens on a single click.
 
 ## FeaturedPromoItem (`首頁 Home\上稿作業 FeaturedPromoItem`)
 
