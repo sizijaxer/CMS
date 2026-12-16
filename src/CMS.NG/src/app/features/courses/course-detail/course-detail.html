@@ -11,38 +11,41 @@
 @if (course(); as course) {
   <section class="card">
     <h2>基本資料</h2>
-    <dl>
-      <dt>主代碼</dt>
-      <dd>{{ course.pkid }}</dd>
-      <dt>課程名稱</dt>
-      <dd>{{ course.title }}</dd>
-      <dt>官方課程名稱</dt>
-      <dd>{{ course.officialTitle }}</dd>
-      <dt>簡介代碼</dt>
-      <dd>{{ course.courseId }}</dd>
-      <dt>科目代碼</dt>
-      <dd>{{ course.prodCourseId }}</dd>
-      <dt>友善網址</dt>
-      <dd>{{ course.friendlyUrl }}</dd>
-      <dt>顯示順序</dt>
-      <dd>{{ course.displayOrder }}</dd>
-      <dt>原廠</dt>
-      <dd>
-        <a [routerLink]="['/partners', course.partner.pkid]">{{ course.partner.name }}</a>
-      </dd>
-      <dt>課程群組</dt>
-      <dd>
-        @if (course.courseGroup; as group) {
-          <a [routerLink]="['/course-groups', group.pkid]">{{ group.description }}</a>
-        }
-      </dd>
-      <dt>上架狀態</dt>
-      <dd>
-        <a [routerLink]="['/publish-statuses', course.publishStatus.pkid]">{{
-          course.publishStatus.description
-        }}</a>
-      </dd>
-    </dl>
+    <div class="basic">
+      <dl>
+        <dt>主代碼</dt>
+        <dd>{{ course.pkid }}</dd>
+        <dt>課程名稱</dt>
+        <dd>{{ course.title }}</dd>
+        <dt>官方課程名稱</dt>
+        <dd>{{ course.officialTitle }}</dd>
+        <dt>簡介代碼</dt>
+        <dd>{{ course.courseId }}</dd>
+        <dt>科目代碼</dt>
+        <dd>{{ course.prodCourseId }}</dd>
+        <dt>友善網址</dt>
+        <dd>{{ course.friendlyUrl }}</dd>
+        <dt>顯示順序</dt>
+        <dd>{{ course.displayOrder }}</dd>
+        <dt>原廠</dt>
+        <dd>
+          <a [routerLink]="['/partners', course.partner.pkid]">{{ course.partner.name }}</a>
+        </dd>
+        <dt>課程群組</dt>
+        <dd>
+          @if (course.courseGroup; as group) {
+            <a [routerLink]="['/course-groups', group.pkid]">{{ group.description }}</a>
+          }
+        </dd>
+        <dt>上架狀態</dt>
+        <dd>
+          <a [routerLink]="['/publish-statuses', course.publishStatus.pkid]">{{
+            course.publishStatus.description
+          }}</a>
+        </dd>
+      </dl>
+      <app-course-qr-code [pkid]="course.pkid" [courseId]="course.courseId" />
+    </div>
   </section>
 
   <section class="card">

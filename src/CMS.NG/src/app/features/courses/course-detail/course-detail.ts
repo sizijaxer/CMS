@@ -6,10 +6,11 @@ import { ButtonModule } from 'primeng/button';
 import { Course } from '../../../core/models/course';
 import { CourseService } from '../../../core/services/course.service';
 import { apiErrorMessage } from '../../../core/utils/api-error.util';
+import { CourseQrCode } from '../course-qr-code/course-qr-code';
 
 @Component({
   selector: 'app-course-detail',
-  imports: [DatePipe, DecimalPipe, RouterLink, ButtonModule],
+  imports: [DatePipe, DecimalPipe, RouterLink, ButtonModule, CourseQrCode],
   templateUrl: './course-detail.html',
   styleUrl: './course-detail.scss',
 })

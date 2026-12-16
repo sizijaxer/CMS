@@ -1,0 +1,12 @@
+<figure>
+  <canvas #canvas role="img" [attr.aria-label]="courseId() + ' QR Code'"></canvas>
+  <figcaption>
+    <a [href]="url()" target="_blank" rel="noopener">{{ url() }}</a>
+  </figcaption>
+  <p-button
+    label="下載 QR Code"
+    icon="pi pi-download"
+    severity="secondary"
+    (onClick)="download()"
+  />
+</figure>

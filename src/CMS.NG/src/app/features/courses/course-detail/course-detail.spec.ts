@@ -117,6 +117,18 @@ describe('CourseDetail', () => {
     expect(element.textContent).toContain('<script id="injected">alert(1)</script><b>目標</b>');
   });
 
+  it('shows the QR code of the course page in 基本資料', () => {
+    service.get.and.returnValue(of(COURSE));
+    const card = Array.from(render().querySelectorAll('section.card')).find(
+      (section) => section.querySelector('h2')!.textContent === '基本資料',
+    )!;
+    const qr = card.querySelector('app-course-qr-code')!;
+    expect(qr.querySelector('canvas')).not.toBeNull();
+    expect(qr.querySelector('figcaption a')!.getAttribute('href')).toBe(
+      'https://www.uuu.com.tw/Course/Show/29/SEC-1',
+    );
+  });
+
   it('shows no group link for a course without a group', () => {
     service.get.and.returnValue(of({ ...COURSE, courseGroup: null }));
     const hrefs = Array.from(render().querySelectorAll('dd a')).map((a) => a.getAttribute('href'));
