@@ -50,3 +50,17 @@ cd src\CMS.NG ; npx ng test --watch=false --browsers=ChromeHeadless
 - New feature: `spec/code-gen.convention.md`, then copy AppRole.
 - AppRole, AppUser, Course, FeaturedPromoItem, Auth (login, tokens, roles, profile, passwords): `docs/feature-notes.md`.
 - Ports, test and scratch databases, versions, what is not implemented: `docs/setup-notes.md`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues on `sizijaxer/CMS` (public), through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the root, created when first needed. See `docs/agents/domain.md`.
