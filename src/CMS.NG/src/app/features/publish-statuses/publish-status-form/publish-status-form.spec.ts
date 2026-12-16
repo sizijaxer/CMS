@@ -1,12 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Router, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { of, throwError } from 'rxjs';
 
+import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { PublishStatus } from '../../../core/models/publish-status';
 import { PublishStatusService } from '../../../core/services/publish-status.service';
+import { provideRowAuditStub } from '../../../core/testing/row-audit-stub';
 import { PublishStatusForm } from './publish-status-form';
 
 describe('PublishStatusForm', () => {
@@ -36,6 +39,7 @@ describe('PublishStatusForm', () => {
     TestBed.configureTestingModule({
       imports: [PublishStatusForm],
       providers: [
+        provideRowAuditStub(),
         provideRouter([]),
         provideNoopAnimations(),
         { provide: PublishStatusService, useValue: service },
@@ -156,5 +160,16 @@ describe('PublishStatusForm', () => {
     await render('99');
     expect(element.textContent).toContain('找不到發布狀態');
     expect(element.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBeTrue();
+  });
+
+  it('shows the history badge of the status being edited, but not when adding', async () => {
+    await render('1');
+    const badge = fixture.debugElement.query(By.directive(RowAuditBadge));
+    expect(badge.componentInstance.tableName()).toBe('PublishStatus');
+    expect(badge.componentInstance.pkid()).toBe(1);
+    expect(element.querySelector('.page-header app-row-audit-badge')).not.toBeNull();
+
+    await render();
+    expect(element.querySelector('app-row-audit-badge')).toBeNull();
   });
 });

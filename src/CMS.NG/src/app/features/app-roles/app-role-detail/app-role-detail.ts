@@ -3,13 +3,14 @@ import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 
+import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { AppRole } from '../../../core/models/app-role';
 import { AppRoleService } from '../../../core/services/app-role.service';
 import { apiErrorMessage } from '../../../core/utils/api-error.util';
 
 @Component({
   selector: 'app-app-role-detail',
-  imports: [RouterLink, ButtonModule, TagModule],
+  imports: [RowAuditBadge, RouterLink, ButtonModule, TagModule],
   templateUrl: './app-role-detail.html',
   styleUrl: './app-role-detail.scss',
 })

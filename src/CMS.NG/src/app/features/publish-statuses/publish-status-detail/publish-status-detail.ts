@@ -2,13 +2,14 @@ import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 
+import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { PublishStatus } from '../../../core/models/publish-status';
 import { PublishStatusService } from '../../../core/services/publish-status.service';
 import { apiErrorMessage } from '../../../core/utils/api-error.util';
 
 @Component({
   selector: 'app-publish-status-detail',
-  imports: [RouterLink, ButtonModule],
+  imports: [RowAuditBadge, RouterLink, ButtonModule],
   templateUrl: './publish-status-detail.html',
   styleUrl: './publish-status-detail.scss',
 })

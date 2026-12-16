@@ -18,7 +18,8 @@ Reference implementation for new features: list with filters, view, add, edit, d
 - `PasswordHash` is backend only: not in any API model, lookup or Angular model. Create stores the SHA-256 (lowercase hex, unsalted)
   of `defaultPassword` from the JSON in `SysConfig` where `configKey = 'appConfig'`, and sets `PasswordUpdatedTime`. If that is missing
   the API answers 500 and saves nothing. Update never touches either column.
-- `POST /api/app-users/{id}/reset-password` sets the default password again. There is no button for it in the UI.
+- `POST /api/app-users/{id}/reset-password` sets the default password again; Admin only (403). The edit form's
+  重設為預設密碼 shows to Admins, confirms, and sends only the UserId.
 - The test fixture seeds `SysConfig` with `{"defaultPassword":"Test@1234"}`.
 
 ## Course (`課程管理 Course\課程 Course`)
@@ -41,3 +42,52 @@ Custom page, not the usual list/detail/form. Spec: `spec/custom/FeaturedPromoIte
 - `PUT /{id}/slot` moves an item within its day and swaps it with the item already there, in one `UPDATE` so the unique index holds.
 - `GET /api/lookups/promotions?promoCode=` returns at most 20 matches, the exact one first. The form relies on that to accept a code typed in full.
 - While the inline form is open, the other rows, the tabs and the week buttons are disabled.
+
+## Auth (`AuthController`, `/login`, `/profile`)
+
+Tokens
+- Login checks UserId exactly (ordinal: the collation ignores case and `=` trailing spaces), `IsActive = 1` and the SHA-256;
+  every failure is the same 401. The HS256 JWT is signed with `appConfig.symmetricSecurityKey` (32+ bytes, else 500),
+  read on every login: `sub` = UserId, `name`, `role` = every RoleId (absent if none), 24 h. No issuer or audience.
+- Validation reads the same key through `SysConfigSigningKeyManager`, cached 1 minute; a missing key refuses every token.
+  Claims keep their JWT names (`MapInboundClaims = false`, `RoleClaimType = "role"`).
+- Every controller needs a token; only login is `[AllowAnonymous]` and only AppUser reset-password has a role (Admin).
+  `AuthorizationTests` lists both, so a new exception must be added there on purpose. Swagger is public.
+- A token outlives deactivation, role changes and renames for its 24 h. No rate limit on wrong passwords.
+- Test clients carry a token for helen (Admin); key `test-signing-key-0123456789abcdef`. Set
+  `DefaultRequestHeaders.Authorization = null` for anonymous calls, `CmsApiFixture.CreateToken(...)` for others.
+
+Profile and password (the token's `sub`, never the body)
+- `PUT /api/auth/profile` `{ userName }`: trimmed, 1–200 characters. The token's `name` stays old until next login.
+- `POST /api/auth/change-password`: checks the current password, then `PasswordPolicy` (8+ characters, 3 of A–Z / a–z /
+  0–9 / ASCII symbols), then the confirmation; each is a 400 keyed by property name (`CurrentPassword`, ...).
+  `core/utils/password.util.ts` repeats the rule for the form: change both together.
+- Never answer 401 for a business error: the app treats any 401 as signed out. Inactive or unknown users get 404.
+
+Angular
+- `/login` is the only public route; the rest sit under `authGuard` (token in session storage `auth.profile`, not past
+  `exp`). `authInterceptor` adds the Bearer header for `apiUrl` only; a 401 (not from login) signs out.
+- A 5xx shows its toast in `authInterceptor`, with the API's `detail`. Pages show other failures with `showApiError`, which skips
+  5xx so there is never a second toast; a page's inline load error still shows.
+- Login, logout and a 401 clear all of session storage, list filters included.
+- 系統管理 Admin (`adminOnly` in `navGroups`) and the AppUser reset button show only for the `Admin` role (case-sensitive),
+  read from the token. The other Admin pages are still reachable by URL and their API accepts any user.
+- `/` opens 角色 AppRole for an Admin, 合作廠商 Partner otherwise. The user name in the sidebar links to `/profile`.
+
+## RowAudit (every repository write)
+
+- `IRowAuditWriter` writes one row per Insert / Update / Delete, in the change's own transaction: a failed or
+  rolled-back change leaves none. Each repository snapshots its table's own columns (a private `AuditRow`, read
+  with `AuditSnapshot.ReadAsync`), so ActionDesc follows table column order, not the API model.
+- ActionDesc: the first string column for Insert and Delete; the changed column names, comma-separated, for Update.
+  An Update that changes no column writes no row. Junction tables (role users, course certifications and job
+  categories) are not audited, so changing only those writes nothing.
+- Also audited: AppUser reset password and Auth profile / change password (`AppUser` Update rows, the password
+  hash named but never written), and FeaturedPromoItem slot moves (one Update row per row moved, so a swap writes two).
+- UserName is the token's `name`, which stays old after a profile rename until the next login; `system` without a
+  signed-in user. ActionDesc is `varchar(1000)` in CP950, so long Chinese text is trimmed to fit its bytes.
+- Viewing: `GET /api/row-audits?tableName=Course&pkid=123` returns DateTime, UserName, ActionType and ActionDesc,
+  newest first (ties by RowAudit.pkid); unknown tables give an empty list. `RowAuditBadge` (`core/components/`) sits
+  in the page header of every detail and edit form, and in the FeaturedPromoItem inline form when editing: it shows
+  the latest row and opens a `p-dialog` with the full history, reloaded on open. Any signed-in user can read any
+  table's history, like the Admin pages themselves. RowAudit has no index on TableName / PrimaryKeyValues.

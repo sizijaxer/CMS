@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { AppUserService } from '../../../core/services/app-user.service';
+import { provideRowAuditStub } from '../../../core/testing/row-audit-stub';
 import { AppUserDetail } from './app-user-detail';
 
 describe('AppUserDetail', () => {
@@ -13,7 +14,11 @@ describe('AppUserDetail', () => {
     service = jasmine.createSpyObj<AppUserService>('AppUserService', ['get']);
     TestBed.configureTestingModule({
       imports: [AppUserDetail],
-      providers: [provideRouter([]), { provide: AppUserService, useValue: service }],
+      providers: [
+        provideRowAuditStub(),
+        provideRouter([]),
+        { provide: AppUserService, useValue: service },
+      ],
     });
   });
 

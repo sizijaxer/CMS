@@ -8,6 +8,7 @@ import { of, throwError } from 'rxjs';
 import { AppRole } from '../../../core/models/app-role';
 import { AppRoleService } from '../../../core/services/app-role.service';
 import { LookupService } from '../../../core/services/lookup.service';
+import { provideRowAuditStub } from '../../../core/testing/row-audit-stub';
 import { AppRoleForm } from './app-role-form';
 
 describe('AppRoleForm', () => {
@@ -37,6 +38,7 @@ describe('AppRoleForm', () => {
     TestBed.configureTestingModule({
       imports: [AppRoleForm],
       providers: [
+        provideRowAuditStub(),
         provideRouter([]),
         provideNoopAnimations(),
         { provide: AppRoleService, useValue: service },

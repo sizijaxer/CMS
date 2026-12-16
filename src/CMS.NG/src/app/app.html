@@ -1,43 +1,64 @@
-<div class="layout" [class.menu-hidden]="menuHidden()">
-  <button
-    type="button"
-    class="menu-toggle"
-    aria-controls="sidebar"
-    [attr.aria-label]="menuHidden() ? '展開選單' : '收合選單'"
-    [attr.aria-expanded]="!menuHidden()"
-    (click)="menuHidden.set(!menuHidden())"
-  >
-    <i class="pi pi-chevron-left"></i>
-  </button>
+@if (showShell()) {
+  <div class="layout" [class.menu-hidden]="menuHidden()">
+    <button
+      type="button"
+      class="menu-toggle"
+      aria-controls="sidebar"
+      [attr.aria-label]="menuHidden() ? '展開選單' : '收合選單'"
+      [attr.aria-expanded]="!menuHidden()"
+      (click)="menuHidden.set(!menuHidden())"
+    >
+      <i class="pi pi-chevron-left"></i>
+    </button>
 
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">CMS</div>
-    <nav aria-label="主選單">
-      @for (group of navGroups; track group.label) {
-        <h2 class="nav-heading">{{ group.label }}</h2>
-        <ul>
-          @for (item of group.items; track item.link) {
-            <li>
-              <a
-                class="nav-item"
-                [routerLink]="item.link"
-                routerLinkActive="active"
-                ariaCurrentWhenActive="page"
-              >
-                <i class="pi-fw" [class]="item.icon"></i>
-                <span>{{ item.label }}</span>
-              </a>
-            </li>
-          }
-        </ul>
-      }
-    </nav>
-  </aside>
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">CMS</div>
+      <div class="user">
+        <a
+          class="user-link"
+          routerLink="/profile"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          title="我的資料 My Profile"
+        >
+          <i class="pi pi-user"></i>
+          <span class="user-name">{{ auth.userName() }}</span>
+          <span class="visually-hidden">（我的資料 My Profile）</span>
+        </a>
+        <button type="button" class="logout" title="登出" aria-label="登出" (click)="auth.logout()">
+          <i class="pi pi-sign-out"></i>
+        </button>
+      </div>
+      <nav aria-label="主選單">
+        @for (group of navGroups(); track group.label) {
+          <h2 class="nav-heading">{{ group.label }}</h2>
+          <ul>
+            @for (item of group.items; track item.link) {
+              <li>
+                <a
+                  class="nav-item"
+                  [routerLink]="item.link"
+                  routerLinkActive="active"
+                  ariaCurrentWhenActive="page"
+                >
+                  <i class="pi-fw" [class]="item.icon"></i>
+                  <span>{{ item.label }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </nav>
+    </aside>
 
-  <main>
-    <router-outlet />
-  </main>
-</div>
+    <main>
+      <router-outlet />
+    </main>
+  </div>
+} @else {
+  <router-outlet />
+}
 
-<!-- Not at the top: there it covers the action buttons in the page header. -->
-<p-toast position="bottom-center" />
+<!-- Not at the top: there it covers the action buttons in the page header.
+     preventOpenDuplicates: several calls of one page failing together show one toast. -->
+<p-toast position="bottom-center" preventOpenDuplicates />

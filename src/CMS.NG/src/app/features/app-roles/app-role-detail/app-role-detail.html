@@ -1,9 +1,16 @@
 <header class="page-header">
   <h1>檢視角色</h1>
+  @if (role(); as role) {
+    <app-row-audit-badge tableName="AppRole" [pkid]="role.pkid" />
+  }
   <div class="actions">
     <p-button label="返回" icon="pi pi-arrow-left" severity="secondary" routerLink="/app-roles" />
     @if (role(); as role) {
-      <p-button label="編輯" icon="pi pi-pencil" [routerLink]="['/app-roles', role.roleId, 'edit']" />
+      <p-button
+        label="編輯"
+        icon="pi pi-pencil"
+        [routerLink]="['/app-roles', role.roleId, 'edit']"
+      />
     }
   </div>
 </header>

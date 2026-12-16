@@ -19,7 +19,7 @@ import { PartnerLookup } from '../../../core/models/partner';
 import { PublishStatusLookup } from '../../../core/models/publish-status';
 import { CourseService } from '../../../core/services/course.service';
 import { LookupService } from '../../../core/services/lookup.service';
-import { apiErrorMessage } from '../../../core/utils/api-error.util';
+import { showApiError } from '../../../core/utils/api-error.util';
 import { parseIsoDate, toIsoDate } from '../../../core/utils/date.util';
 import { loadSession, saveSession } from '../../../core/utils/session-storage.util';
 
@@ -215,6 +215,6 @@ export class CourseList implements OnInit {
   }
 
   private showError(summary: string, error: unknown): void {
-    this.messages.add({ severity: 'error', summary, detail: apiErrorMessage(error), life: 6000 });
+    showApiError(this.messages, summary, error);
   }
 }

@@ -3,13 +3,15 @@ import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 
+import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { Course } from '../../../core/models/course';
 import { CourseService } from '../../../core/services/course.service';
 import { apiErrorMessage } from '../../../core/utils/api-error.util';
+import { CourseQrCode } from '../course-qr-code/course-qr-code';
 
 @Component({
   selector: 'app-course-detail',
-  imports: [DatePipe, DecimalPipe, RouterLink, ButtonModule],
+  imports: [RowAuditBadge, DatePipe, DecimalPipe, RouterLink, ButtonModule, CourseQrCode],
   templateUrl: './course-detail.html',
   styleUrl: './course-detail.scss',
 })

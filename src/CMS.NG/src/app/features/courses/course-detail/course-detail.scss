@@ -1,3 +1,15 @@
+/* 基本資料: fields on the left, QR code on the right; stacked on narrow screens. */
+.basic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.5rem;
+
+  dl {
+    flex: 1 1 28rem;
+  }
+}
+
 dl {
   display: grid;
   grid-template-columns: 11rem 1fr;

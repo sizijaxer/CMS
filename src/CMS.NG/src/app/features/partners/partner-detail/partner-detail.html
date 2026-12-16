@@ -1,5 +1,8 @@
 <header class="page-header">
   <h1>檢視合作廠商</h1>
+  @if (partner(); as partner) {
+    <app-row-audit-badge tableName="Partner" [pkid]="partner.pkid" />
+  }
   <div class="actions">
     <p-button label="返回" icon="pi pi-arrow-left" severity="secondary" routerLink="/partners" />
     @if (partner(); as partner) {

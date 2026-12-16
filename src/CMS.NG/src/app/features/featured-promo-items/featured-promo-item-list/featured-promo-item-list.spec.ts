@@ -7,6 +7,7 @@ import { of, throwError } from 'rxjs';
 import { FeaturedPromoItem } from '../../../core/models/featured-promo-item';
 import { FeaturedPromoItemService } from '../../../core/services/featured-promo-item.service';
 import { LookupService } from '../../../core/services/lookup.service';
+import { provideRowAuditStub } from '../../../core/testing/row-audit-stub';
 import { FeaturedPromoItemList } from './featured-promo-item-list';
 
 const item = (
@@ -67,6 +68,7 @@ describe('FeaturedPromoItemList', () => {
     TestBed.configureTestingModule({
       imports: [FeaturedPromoItemList],
       providers: [
+        provideRowAuditStub(),
         provideNoopAnimations(),
         { provide: FeaturedPromoItemService, useValue: service },
         { provide: LookupService, useValue: lookups },

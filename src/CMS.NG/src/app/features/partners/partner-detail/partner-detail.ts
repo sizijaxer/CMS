@@ -2,13 +2,14 @@ import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 
+import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { Partner } from '../../../core/models/partner';
 import { PartnerService } from '../../../core/services/partner.service';
 import { apiErrorMessage } from '../../../core/utils/api-error.util';
 
 @Component({
   selector: 'app-partner-detail',
-  imports: [RouterLink, ButtonModule],
+  imports: [RowAuditBadge, RouterLink, ButtonModule],
   templateUrl: './partner-detail.html',
   styleUrl: './partner-detail.scss',
 })

@@ -11,7 +11,7 @@ import { Subscription } from 'rxjs';
 
 import { Partner, PartnerQuery } from '../../../core/models/partner';
 import { PartnerService } from '../../../core/services/partner.service';
-import { apiErrorMessage } from '../../../core/utils/api-error.util';
+import { showApiError } from '../../../core/utils/api-error.util';
 import { loadSession, saveSession } from '../../../core/utils/session-storage.util';
 
 const FILTERS_KEY = 'partner-list-filters';
@@ -134,6 +134,6 @@ export class PartnerList implements OnInit {
   }
 
   private showError(summary: string, error: unknown): void {
-    this.messages.add({ severity: 'error', summary, detail: apiErrorMessage(error), life: 6000 });
+    showApiError(this.messages, summary, error);
   }
 }

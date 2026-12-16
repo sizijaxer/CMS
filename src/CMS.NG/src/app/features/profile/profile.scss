@@ -1,0 +1,28 @@
+.card {
+  max-width: 480px;
+}
+
+.label {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.none {
+  color: #64748b;
+}
+
+.hint {
+  margin: 0 0 1rem;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.error {
+  white-space: pre-line;
+}

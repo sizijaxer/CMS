@@ -19,6 +19,7 @@ import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { Observable, forkJoin, map, of } from 'rxjs';
 
+import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { DateInput } from '../../../core/directives/date-input.directive';
 import {
   CertificationLookup,
@@ -31,7 +32,7 @@ import { PartnerLookup } from '../../../core/models/partner';
 import { PublishStatusLookup } from '../../../core/models/publish-status';
 import { CourseService } from '../../../core/services/course.service';
 import { LookupService } from '../../../core/services/lookup.service';
-import { apiErrorMessage } from '../../../core/utils/api-error.util';
+import { apiErrorMessage, showApiError } from '../../../core/utils/api-error.util';
 import { addYears, parseIsoDate, toIsoDate } from '../../../core/utils/date.util';
 import { maxVarcharBytes } from '../../../core/utils/varchar.util';
 
@@ -82,6 +83,7 @@ type FieldName =
 @Component({
   selector: 'app-course-form',
   imports: [
+    RowAuditBadge,
     ReactiveFormsModule,
     RouterLink,
     ButtonModule,
@@ -110,7 +112,7 @@ export class CourseForm implements OnInit {
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
   /** The loaded course's pkid; the database assigns it when adding. */
-  private pkid = 0;
+  protected readonly pkid = signal<number | null>(null);
 
   protected readonly partners = signal<PartnerLookup[]>([]);
   protected readonly courseGroups = signal<CourseGroupLookup[]>([]);
@@ -201,7 +203,7 @@ export class CourseForm implements OnInit {
   }
 
   private fill(course: Course): void {
-    this.pkid = course.pkid;
+    this.pkid.set(course.pkid);
     this.form.patchValue(
       {
         ...course,
@@ -238,7 +240,7 @@ export class CourseForm implements OnInit {
     const value = this.form.getRawValue();
     const text = (v: string | null) => v?.trim() || null;
     const request: CourseRequest = {
-      pkid: this.pkid,
+      pkid: this.pkid() ?? 0,
       title: value.title.trim(),
       officialTitle: text(value.officialTitle),
       courseId: value.courseId.trim(),
@@ -278,12 +280,7 @@ export class CourseForm implements OnInit {
       },
       error: (error) => {
         this.saving.set(false);
-        this.messages.add({
-          severity: 'error',
-          summary: '儲存失敗',
-          detail: apiErrorMessage(error),
-          life: 6000,
-        });
+        showApiError(this.messages, '儲存失敗', error);
       },
     });
   }

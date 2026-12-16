@@ -1,6 +1,9 @@
 <form [formGroup]="form" (ngSubmit)="save()">
   <header class="page-header">
     <h1>{{ id() === undefined ? '新增發布狀態' : '編輯發布狀態' }}</h1>
+    @if (pkid(); as pkid) {
+      <app-row-audit-badge tableName="PublishStatus" [pkid]="pkid" />
+    }
     <div class="actions">
       <p-button
         type="button"

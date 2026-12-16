@@ -37,6 +37,81 @@ $slide: 0.3s cubic-bezier(0, 0, 0.2, 1);
   letter-spacing: 0.05em;
 }
 
+// Signed-in user and the logout button, under the brand.
+.user {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px 10px 21px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid #e2e8f0;
+  color: #475569;
+
+  .user-link {
+    display: flex;
+    overflow: hidden;
+    flex: 1;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 6px;
+    margin-left: -6px;
+    border-radius: 6px;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      background: #f1f5f9;
+    }
+
+    &.active {
+      background: var(--p-primary-50);
+      color: var(--p-primary-900);
+      font-weight: 700;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--p-primary-500);
+    }
+  }
+
+  .user-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.logout {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  place-items: center;
+
+  &:hover {
+    background: #f1f5f9;
+    color: var(--p-primary-700);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-500);
+  }
+}
+
 .nav-heading {
   padding: 14px 21px 14px 14px;
   margin: 0;

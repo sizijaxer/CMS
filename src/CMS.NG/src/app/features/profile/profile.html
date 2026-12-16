@@ -1,0 +1,64 @@
+<form [formGroup]="form" (ngSubmit)="save()">
+  <header class="page-header">
+    <h1>我的資料</h1>
+    <span class="subtitle">My Profile</span>
+    <div class="actions">
+      <p-button
+        type="submit"
+        label="儲存"
+        icon="pi pi-check"
+        [disabled]="form.pristine"
+        [loading]="saving()"
+      />
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="field">
+      <label for="userId">使用者帳號</label>
+      <input pInputText id="userId" [value]="auth.profile()?.userId ?? ''" readonly disabled />
+    </div>
+    <div class="field">
+      <label for="userName">使用者名稱 <span class="required">*</span></label>
+      <input pInputText id="userName" formControlName="userName" autocomplete="name" />
+      @if (showError()) {
+        <small class="error">必填，最多 200 字</small>
+      }
+    </div>
+    <div class="field">
+      <span class="label" id="roles-label">角色</span>
+      <div class="roles" aria-labelledby="roles-label">
+        @for (role of auth.roles(); track role) {
+          <p-tag severity="secondary" [value]="role" />
+        } @empty {
+          <span class="none">（無）</span>
+        }
+      </div>
+    </div>
+  </section>
+</form>
+
+<form [formGroup]="passwordForm" (ngSubmit)="changePassword()" aria-labelledby="password-heading">
+  <section class="card">
+    <h2 id="password-heading">變更密碼</h2>
+    <p class="hint">{{ policyMessage }}</p>
+    @for (field of passwordFields; track field.name) {
+      <div class="field">
+        <label [for]="field.name">{{ field.label }} <span class="required">*</span></label>
+        <input
+          pInputText
+          type="password"
+          [id]="field.name"
+          [formControlName]="field.name"
+          [attr.autocomplete]="field.autocomplete"
+          [attr.aria-invalid]="passwordError(field.name) ? true : null"
+          [attr.aria-describedby]="passwordError(field.name) ? field.name + '-error' : null"
+        />
+        @if (passwordError(field.name); as message) {
+          <small class="error" [id]="field.name + '-error'">{{ message }}</small>
+        }
+      </div>
+    }
+    <p-button type="submit" label="變更密碼" icon="pi pi-key" [loading]="changingPassword()" />
+  </section>
+</form>

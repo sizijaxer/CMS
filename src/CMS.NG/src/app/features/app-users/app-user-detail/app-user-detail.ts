@@ -4,13 +4,14 @@ import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 
+import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { AppUser } from '../../../core/models/app-user';
 import { AppUserService } from '../../../core/services/app-user.service';
 import { apiErrorMessage } from '../../../core/utils/api-error.util';
 
 @Component({
   selector: 'app-app-user-detail',
-  imports: [DatePipe, RouterLink, ButtonModule, TagModule],
+  imports: [RowAuditBadge, DatePipe, RouterLink, ButtonModule, TagModule],
   templateUrl: './app-user-detail.html',
   styleUrl: './app-user-detail.scss',
 })

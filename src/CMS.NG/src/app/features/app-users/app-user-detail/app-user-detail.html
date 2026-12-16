@@ -1,5 +1,8 @@
 <header class="page-header">
   <h1>檢視使用者</h1>
+  @if (user(); as user) {
+    <app-row-audit-badge tableName="AppUser" [pkid]="user.pkid" />
+  }
   <div class="actions">
     <p-button label="返回" icon="pi pi-arrow-left" severity="secondary" routerLink="/app-users" />
     @if (user(); as user) {

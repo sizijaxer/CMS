@@ -8,15 +8,17 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { Observable } from 'rxjs';
 
+import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { PublishStatusRequest } from '../../../core/models/publish-status';
 import { PublishStatusService } from '../../../core/services/publish-status.service';
-import { apiErrorMessage } from '../../../core/utils/api-error.util';
+import { apiErrorMessage, showApiError } from '../../../core/utils/api-error.util';
 
 const NOT_BLANK = /\S/;
 
 @Component({
   selector: 'app-publish-status-form',
   imports: [
+    RowAuditBadge,
     ReactiveFormsModule,
     RouterLink,
     ButtonModule,
@@ -35,6 +37,8 @@ export class PublishStatusForm implements OnInit {
   /** Route parameter: the pkid when editing, absent when adding. */
   readonly id = input<string>();
 
+  /** The loaded record's pkid, for its RowAudit history; null when adding. */
+  protected readonly pkid = signal<number | null>(null);
   protected readonly ready = signal(false);
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
@@ -64,6 +68,7 @@ export class PublishStatusForm implements OnInit {
     this.service.get(id).subscribe({
       next: (status) => {
         this.form.patchValue(status);
+        this.pkid.set(status.pkid);
         this.form.controls.pkid.disable();
         this.ready.set(true);
       },
@@ -100,12 +105,7 @@ export class PublishStatusForm implements OnInit {
       },
       error: (error) => {
         this.saving.set(false);
-        this.messages.add({
-          severity: 'error',
-          summary: '儲存失敗',
-          detail: apiErrorMessage(error),
-          life: 6000,
-        });
+        showApiError(this.messages, '儲存失敗', error);
       },
     });
   }

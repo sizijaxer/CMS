@@ -6,6 +6,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { Observable, Subscription, map, of, switchMap } from 'rxjs';
 
+import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import {
   FeaturedPromoItemContent,
   FeaturedPromoItemPlace,
@@ -13,7 +14,7 @@ import {
 } from '../../../core/models/featured-promo-item';
 import { FeaturedPromoItemService } from '../../../core/services/featured-promo-item.service';
 import { LookupService } from '../../../core/services/lookup.service';
-import { apiErrorMessage } from '../../../core/utils/api-error.util';
+import { showApiError } from '../../../core/utils/api-error.util';
 
 const NOT_BLANK = /\S/;
 
@@ -22,7 +23,7 @@ type Promotion = Pick<PromotionLookup, 'pkid' | 'promoCode'>;
 /** The inline form of one slot: edits the item `pkid`, or adds one at `place` when it is null. */
 @Component({
   selector: 'app-featured-promo-item-form',
-  imports: [ReactiveFormsModule, AutoCompleteModule, ButtonModule, InputTextModule],
+  imports: [RowAuditBadge, ReactiveFormsModule, AutoCompleteModule, ButtonModule, InputTextModule],
   templateUrl: './featured-promo-item-form.html',
   styleUrl: './featured-promo-item-form.scss',
 })
@@ -138,6 +139,6 @@ export class FeaturedPromoItemForm implements OnInit {
   }
 
   private showError(summary: string, error: unknown): void {
-    this.messages.add({ severity: 'error', summary, detail: apiErrorMessage(error), life: 6000 });
+    showApiError(this.messages, summary, error);
   }
 }

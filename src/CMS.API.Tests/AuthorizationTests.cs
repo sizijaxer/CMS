@@ -1,0 +1,145 @@
+using System.Net;
+using System.Net.Http.Json;
+using CMS.API.Controllers;
+using Dapper;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CMS.API.Tests;
+
+/// <summary>Every endpoint but POST /api/auth/login needs a valid bearer token.</summary>
+public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixture>, IAsyncLifetime
+{
+    public Task InitializeAsync() => fixture.ResetDataAsync();
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private HttpClient Client(string? token)
+    {
+        var client = fixture.CreateClient();
+        client.DefaultRequestHeaders.Authorization = token is null ? null : new("Bearer", token);
+        return client;
+    }
+
+    public static TheoryData<string> ProtectedGets() =>
+    [
+        "/api/app-roles", "/api/app-users", "/api/publish-statuses", "/api/partners", "/api/course-groups",
+        "/api/courses", "/api/lookups/app-roles", "/api/lookups/promotions?promoCode=x", "/api/auth/me",
+        "/api/row-audits?tableName=Course&pkid=1",
+    ];
+
+    [Fact]
+    public void Every_controller_action_but_login_requires_authorization()
+    {
+        var actions = fixture.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .Select(e => (Endpoint: e, Action: e.Metadata.GetMetadata<ControllerActionDescriptor>()))
+            .Where(x => x.Action is not null)
+            .ToList();
+        Assert.NotEmpty(actions);
+
+        var anonymous = actions
+            .Where(x => x.Endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null)
+            .Select(x => $"{x.Action!.ControllerName}.{x.Action.ActionName}");
+        Assert.Equal(["Auth.Login"], anonymous);
+
+        Assert.All(actions.Where(x => x.Action!.ActionName != nameof(AuthController.Login)),
+            x => Assert.NotEmpty(x.Endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>()));
+    }
+
+    [Fact]
+    public void Only_reset_password_requires_the_Admin_role()
+    {
+        var withRoles = fixture.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .Where(e => e.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(a => !string.IsNullOrEmpty(a.Roles)))
+            .Select(e => e.Metadata.GetMetadata<ControllerActionDescriptor>())
+            .Select(a => $"{a!.ControllerName}.{a.ActionName}");
+
+        Assert.Equal(["AppUsers.ResetPassword"], withRoles);
+    }
+
+    [Theory]
+    [MemberData(nameof(ProtectedGets))]
+    public async Task Get_without_token_is_401(string url)
+    {
+        var response = await Client(null).GetAsync(url);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Contains("Bearer", response.Headers.WwwAuthenticate.ToString());
+    }
+
+    [Theory]
+    [MemberData(nameof(ProtectedGets))]
+    public async Task Get_with_valid_token_is_200(string url) =>
+        Assert.Equal(HttpStatusCode.OK, (await Client(CmsApiFixture.CreateToken()).GetAsync(url)).StatusCode);
+
+    [Fact]
+    public async Task Token_for_a_non_admin_role_is_accepted() =>
+        // Roles are not checked by the API yet: the Angular menu only hides 系統管理 Admin.
+        Assert.Equal(HttpStatusCode.OK,
+            (await Client(CmsApiFixture.CreateToken(roles: "User")).GetAsync("/api/app-roles")).StatusCode);
+
+    [Fact]
+    public async Task Expired_token_is_401() =>
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await Client(CmsApiFixture.CreateToken(expires: DateTime.UtcNow.AddMinutes(-2))).GetAsync("/api/app-roles")).StatusCode);
+
+    [Fact]
+    public async Task Token_signed_with_another_key_is_401() =>
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await Client(CmsApiFixture.CreateToken("another-key-0123456789abcdef-xyz")).GetAsync("/api/app-roles")).StatusCode);
+
+    [Fact]
+    public async Task Write_without_token_is_401_and_saves_nothing()
+    {
+        var response = await Client(null).PostAsJsonAsync("/api/app-roles",
+            new { roleId = "Hacker", roleName = "Hacker", permissionLevel = 1 });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        await using var connection = fixture.Connect();
+        Assert.Equal(0, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM AppRole WHERE RoleId = N'Hacker'"));
+    }
+
+    [Fact]
+    public async Task Login_stays_anonymous()
+    {
+        var response = await Client(null).PostAsJsonAsync("/api/auth/login", new { userId = "helen", password = "wrong" });
+
+        // 401 from the credential check (ProblemDetails), not from the bearer challenge.
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Empty(response.Headers.WwwAuthenticate);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task Cors_preflight_needs_no_token()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Options, "/api/app-roles");
+        request.Headers.Add("Origin", "http://localhost:4200");
+        request.Headers.Add("Access-Control-Request-Method", "GET");
+        request.Headers.Add("Access-Control-Request-Headers", "authorization");
+
+        var response = await Client(null).SendAsync(request);
+
+        Assert.True(response.IsSuccessStatusCode, response.StatusCode.ToString());
+        Assert.Equal("http://localhost:4200", response.Headers.GetValues("Access-Control-Allow-Origin").Single());
+    }
+
+    [Fact]
+    public async Task Unauthorized_response_carries_cors_headers()
+    {
+        // Without them the browser hides the 401 and Angular sees status 0 instead.
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/app-roles");
+        request.Headers.Add("Origin", "http://localhost:4200");
+
+        var response = await Client(null).SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal("http://localhost:4200", response.Headers.GetValues("Access-Control-Allow-Origin").Single());
+    }
+
+    [Fact]
+    public async Task Swagger_stays_public() =>
+        Assert.Equal(HttpStatusCode.OK, (await Client(null).GetAsync("/swagger/v1/swagger.json")).StatusCode);
+}

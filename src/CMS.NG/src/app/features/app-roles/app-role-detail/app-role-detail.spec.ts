@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { AppRoleService } from '../../../core/services/app-role.service';
+import { provideRowAuditStub } from '../../../core/testing/row-audit-stub';
 import { AppRoleDetail } from './app-role-detail';
 
 describe('AppRoleDetail', () => {
@@ -13,7 +14,11 @@ describe('AppRoleDetail', () => {
     service = jasmine.createSpyObj<AppRoleService>('AppRoleService', ['get']);
     TestBed.configureTestingModule({
       imports: [AppRoleDetail],
-      providers: [provideRouter([]), { provide: AppRoleService, useValue: service }],
+      providers: [
+        provideRowAuditStub(),
+        provideRouter([]),
+        { provide: AppRoleService, useValue: service },
+      ],
     });
   });
 
@@ -41,7 +46,13 @@ describe('AppRoleDetail', () => {
     );
     const text = render();
     expect(service.get).toHaveBeenCalledOnceWith('Admin');
-    for (const expected of ['Administrator', '系統管理員', 'Helen (helen)', 'Miles (miles)（停用）', '編輯']) {
+    for (const expected of [
+      'Administrator',
+      '系統管理員',
+      'Helen (helen)',
+      'Miles (miles)（停用）',
+      '編輯',
+    ]) {
       expect(text).toContain(expected);
     }
   });

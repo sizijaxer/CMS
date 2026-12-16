@@ -12,6 +12,8 @@
   - Dapper only (no EF). Multi-map when JOINing nav objects.
   - `nchar` columns: always `RTRIM()` in SQL
   - n-n: delete-then-reinsert on update; separate query on same connection for read
+  - Every insert / update / delete writes RowAudit through `IRowAuditWriter`, in the change's transaction, from a
+    private `AuditRow` class of the table's own columns read with `AuditSnapshot.ReadAsync` (see AppRole)
 
   ### Controller
   - Route: `/api/{tablePlural}`; `PUT` takes pkid from body (no route param)
@@ -30,6 +32,11 @@
   - Sortable/paginated `p-table`; filter drawer (`p-drawer`)
   - `p-select` in drawer: always `appendTo="body"`; mapped `{ pkid, label }[]` getter; `[filter]="true"` for 10+ options
   - `p-select` / `p-multiselect` with 100+ items: add `[virtualScroll]="true" [virtualScrollItemSize]="43"`
+
+  ### Detail and form pages
+  - `.page-header`: `<app-row-audit-badge tableName="{TABLE}" [pkid]="..." />` right after the `<h1>`, only for a
+    loaded record (inside `@if (record(); as record)` on detail, `@if (pkid(); as pkid)` on edit forms). Page specs
+    add `provideRowAuditStub()`.
 
   ### Form page
   - Reactive Forms; `forkJoin` for parallel lookup calls on init

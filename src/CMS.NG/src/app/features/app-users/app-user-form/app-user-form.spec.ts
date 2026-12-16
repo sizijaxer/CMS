@@ -1,13 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Router, provideRouter } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { of, throwError } from 'rxjs';
 
 import { AppUser } from '../../../core/models/app-user';
 import { AppUserService } from '../../../core/services/app-user.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { LookupService } from '../../../core/services/lookup.service';
+import { provideRowAuditStub } from '../../../core/testing/row-audit-stub';
 import { AppUserForm } from './app-user-form';
 
 describe('AppUserForm', () => {
@@ -26,9 +29,17 @@ describe('AppUserForm', () => {
   let navigate: jasmine.Spy;
   let fixture: ComponentFixture<AppUserForm>;
   let element: HTMLElement;
+  const isAdmin = signal(true);
 
   beforeEach(() => {
-    service = jasmine.createSpyObj<AppUserService>('AppUserService', ['get', 'create', 'update']);
+    service = jasmine.createSpyObj<AppUserService>('AppUserService', [
+      'get',
+      'create',
+      'update',
+      'resetPassword',
+    ]);
+    service.resetPassword.and.returnValue(of(undefined));
+    isAdmin.set(true);
     service.get.and.returnValue(of(helen));
     service.create.and.returnValue(of(helen));
     service.update.and.returnValue(of(undefined));
@@ -36,11 +47,13 @@ describe('AppUserForm', () => {
     TestBed.configureTestingModule({
       imports: [AppUserForm],
       providers: [
+        provideRowAuditStub(),
         provideRouter([]),
         provideNoopAnimations(),
         { provide: AppUserService, useValue: service },
         { provide: LookupService, useValue: { getAppRoles: () => of([admin, user]) } },
         { provide: MessageService, useValue: messages },
+        { provide: AuthService, useValue: { isAdmin } },
       ],
     });
     navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
@@ -142,5 +155,90 @@ describe('AppUserForm', () => {
     await render('nope');
     expect(element.textContent).toContain('找不到使用者');
     expect(element.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBeTrue();
+  });
+
+  describe('reset password to default', () => {
+    const resetButton = () => element.querySelector<HTMLButtonElement>('.reset-password');
+    /** The form's own ConfirmationService (a component provider), answering the dialog with accept or reject. */
+    const answer = (accept: boolean) => {
+      const confirmation = fixture.debugElement.injector.get(ConfirmationService);
+      return spyOn(confirmation, 'confirm').and.callFake((options) => {
+        if (accept) options.accept?.();
+        else options.reject?.();
+        return confirmation;
+      });
+    };
+
+    it('shows the button to an Admin editing a user', async () => {
+      await render('helen');
+      expect(resetButton()).not.toBeNull();
+      expect(resetButton()!.textContent).toContain('重設為預設密碼');
+    });
+
+    it('hides the button from users without the Admin role', async () => {
+      isAdmin.set(false);
+      await render('helen');
+      expect(resetButton()).toBeNull();
+    });
+
+    it('hides the button when adding a user, even for an Admin', async () => {
+      await render();
+      expect(resetButton()).toBeNull();
+    });
+
+    it('asks first, then sends only the UserId', async () => {
+      await render('helen');
+      const confirm = answer(true);
+
+      resetButton()!.click();
+      fixture.detectChanges();
+
+      expect(confirm).toHaveBeenCalled();
+      expect(service.resetPassword).toHaveBeenCalledOnceWith('helen');
+      expect(messages.add).toHaveBeenCalledWith(
+        jasmine.objectContaining({ severity: 'success', detail: 'helen' }),
+      );
+      expect(service.update).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when the confirmation is declined', async () => {
+      await render('helen');
+      answer(false);
+
+      resetButton()!.click();
+
+      expect(service.resetPassword).not.toHaveBeenCalled();
+    });
+
+    it('explains a 403', async () => {
+      service.resetPassword.and.returnValue(
+        throwError(() => new HttpErrorResponse({ status: 403 })),
+      );
+      await render('helen');
+      answer(true);
+
+      resetButton()!.click();
+
+      expect(messages.add).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          severity: 'error',
+          detail: '只有系統管理員 (Admin) 可以重設密碼',
+        }),
+      );
+    });
+
+    it('shows the user in the confirmation as text, not HTML', async () => {
+      service.get.and.returnValue(of({ ...helen, userName: '<img src=x onerror=alert(1)>' }));
+      await render('helen');
+
+      resetButton()!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const dialog = document.querySelector('.p-confirmdialog');
+      expect(dialog?.textContent).toContain('<img src=x onerror=alert(1)>');
+      expect(dialog?.querySelector('img')).toBeNull();
+      expect(service.resetPassword).not.toHaveBeenCalled();
+    });
   });
 });

@@ -362,7 +362,7 @@ A foreign key error (547) on save is mapped to the Chinese message by the constr
 
 ### RowAudit
 
-Not written, as for the other features: the project has no authentication to supply `RowAudit.UserName`.
+Written by the repository on insert, update and delete: see "RowAudit" in `docs/feature-notes.md`.
 
 ---
 

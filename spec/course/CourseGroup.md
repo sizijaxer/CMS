@@ -190,7 +190,7 @@ When the delete removes no row, the repository looks the group up: missing means
 
 ### RowAudit
 
-Not written, as for the other features: the project has no authentication to supply `RowAudit.UserName`.
+Written by the repository on insert, update and delete: see "RowAudit" in `docs/feature-notes.md`.
 
 ---
 

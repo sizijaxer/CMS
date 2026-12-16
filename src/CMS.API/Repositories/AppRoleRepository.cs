@@ -1,12 +1,28 @@
 using System.Data.Common;
 using CMS.API.Data;
 using CMS.API.Models;
+using CMS.API.Services;
 using Dapper;
 
 namespace CMS.API.Repositories;
 
-public class AppRoleRepository(IDbConnectionFactory db) : IAppRoleRepository
+public class AppRoleRepository(IDbConnectionFactory db, IRowAuditWriter audit) : IAppRoleRepository
 {
+    private const string Table = "AppRole";
+
+    /// <summary>The AppRole columns, in table order, for RowAudit. The assigned users (AppUserRole) are not among them.</summary>
+    private sealed class AuditRow
+    {
+        public int Pkid { get; set; }
+        public string RoleId { get; set; } = "";
+        public string RoleName { get; set; } = "";
+        public int PermissionLevel { get; set; }
+        public string? Description { get; set; }
+    }
+
+    private static Task<AuditRow?> ReadAuditRowAsync(DbConnection connection, DbTransaction transaction, string roleId) =>
+        AuditSnapshot.ReadAsync<AuditRow>(connection, transaction, Table, "RoleId = @roleId", new { roleId });
+
     private const string SelectSql = """
         SELECT r.pkid, r.RoleId, r.RoleName, r.PermissionLevel, r.Description,
                (SELECT COUNT(*) FROM AppUserRole ur WHERE ur.RoleId = r.RoleId) AS UserCount
@@ -55,6 +71,8 @@ public class AppRoleRepository(IDbConnectionFactory db) : IAppRoleRepository
             VALUES (@RoleId, @RoleName, @PermissionLevel, @Description)
             """, request, transaction);
         await InsertUsersAsync(connection, transaction, request);
+        var row = await ReadAuditRowAsync(connection, transaction, request.RoleId);
+        await audit.LogInsertAsync(Table, row!, connection, transaction);
 
         await transaction.CommitAsync();
     }
@@ -63,18 +81,20 @@ public class AppRoleRepository(IDbConnectionFactory db) : IAppRoleRepository
     {
         await using var connection = await db.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync();
+        var before = await ReadAuditRowAsync(connection, transaction, request.RoleId);
+        if (before is null)
+            return false;
 
-        var affected = await connection.ExecuteAsync("""
+        await connection.ExecuteAsync("""
             UPDATE AppRole
             SET RoleName = @RoleName, PermissionLevel = @PermissionLevel, Description = @Description
             WHERE RoleId = @RoleId
             """, request, transaction);
-        if (affected == 0)
-            return false;
-
         await connection.ExecuteAsync(
             "DELETE FROM AppUserRole WHERE RoleId = @RoleId", new { request.RoleId }, transaction);
         await InsertUsersAsync(connection, transaction, request);
+        var after = await ReadAuditRowAsync(connection, transaction, request.RoleId);
+        await audit.LogUpdateAsync(Table, before, after!, connection, transaction);
 
         await transaction.CommitAsync();
         return true;
@@ -83,8 +103,15 @@ public class AppRoleRepository(IDbConnectionFactory db) : IAppRoleRepository
     public async Task<bool> DeleteAsync(string roleId)
     {
         await using var connection = await db.OpenAsync();
-        return await connection.ExecuteAsync(
-            "DELETE FROM AppRole WHERE RoleId = @roleId", new { roleId }) > 0;
+        await using var transaction = await connection.BeginTransactionAsync();
+        var row = await ReadAuditRowAsync(connection, transaction, roleId);
+        if (row is null)
+            return false;
+
+        await connection.ExecuteAsync("DELETE FROM AppRole WHERE RoleId = @roleId", new { roleId }, transaction);
+        await audit.LogDeleteAsync(Table, row, connection, transaction);
+        await transaction.CommitAsync();
+        return true;
     }
 
     private static Task<int> InsertUsersAsync(

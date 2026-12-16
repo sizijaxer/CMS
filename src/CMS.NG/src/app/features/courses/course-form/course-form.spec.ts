@@ -8,6 +8,7 @@ import { of, throwError } from 'rxjs';
 import { Course } from '../../../core/models/course';
 import { CourseService } from '../../../core/services/course.service';
 import { LookupService } from '../../../core/services/lookup.service';
+import { provideRowAuditStub } from '../../../core/testing/row-audit-stub';
 import { CourseForm } from './course-form';
 
 const COURSE: Course = {
@@ -95,6 +96,7 @@ describe('CourseForm', () => {
     TestBed.configureTestingModule({
       imports: [CourseForm],
       providers: [
+        provideRowAuditStub(),
         provideRouter([]),
         provideNoopAnimations(),
         { provide: CourseService, useValue: service },
