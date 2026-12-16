@@ -20,6 +20,11 @@ public static class MenuPages
         new("/featured-promo-items"),
     ];
 
+    private static readonly string[] Protected = ["/menus", "/menu-authorizations"];
+
+    /// <summary>The menu pages themselves: without their items an Admin would lose the way back to them.</summary>
+    public static bool IsProtected(string route) => Protected.Contains(route, StringComparer.OrdinalIgnoreCase);
+
     /// <summary>The routes a role other than Admin can be given.</summary>
     public static readonly IReadOnlyList<string> Assignable =
         All.Where(p => !p.AdminOnly).Select(p => p.Route).ToList();

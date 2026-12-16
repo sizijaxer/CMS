@@ -8,6 +8,7 @@ import { AppRoleLookup } from '../models/app-user';
 import { CertificationLookup, JobCategoryLookup } from '../models/course';
 import { CourseGroupLookup } from '../models/course-group';
 import { PromotionLookup, TrainingCenterLookup } from '../models/featured-promo-item';
+import { MenuPageLookup } from '../models/menu-item';
 import { PartnerLookup } from '../models/partner';
 import { PublishStatusLookup } from '../models/publish-status';
 
@@ -22,6 +23,11 @@ export class LookupService {
 
   getAppUsers(): Observable<AppUserLookup[]> {
     return this.http.get<AppUserLookup[]>(`${this.url}/app-users`);
+  }
+
+  /** Every page a menu item can open. */
+  getMenuPages(): Observable<MenuPageLookup[]> {
+    return this.http.get<MenuPageLookup[]>(`${this.url}/menu-pages`);
   }
 
   getPublishStatuses(): Observable<PublishStatusLookup[]> {

@@ -1,22 +1,11 @@
 import { Component, OnInit, input, output } from '@angular/core';
-import {
-  AbstractControl,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  ValidationErrors,
-} from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 
 import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { MenuGroupLabels, MenuGroupNode } from '../../../core/models/menu-group';
-
-/** Required and at most 100 characters, as saved: without the spaces around it. */
-function label(control: AbstractControl<string>): ValidationErrors | null {
-  const { length } = control.value.trim();
-  return length >= 1 && length <= 100 ? null : { label: true };
-}
+import { menuLabel } from '../menu-label.validator';
 
 /** The content of the add / edit dialog. The editor saves, and closes the dialog. */
 @Component({
@@ -35,8 +24,8 @@ export class MenuGroupForm implements OnInit {
   readonly cancelled = output<void>();
 
   protected readonly form = new FormGroup({
-    labelZh: new FormControl('', { nonNullable: true, validators: label }),
-    labelEn: new FormControl('', { nonNullable: true, validators: label }),
+    labelZh: new FormControl('', { nonNullable: true, validators: menuLabel }),
+    labelEn: new FormControl('', { nonNullable: true, validators: menuLabel }),
   });
 
   ngOnInit(): void {

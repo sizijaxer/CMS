@@ -5,7 +5,9 @@ import { MessageService } from 'primeng/api';
 import { Subject, of, throwError } from 'rxjs';
 
 import { MenuGroupItem, MenuGroupNode } from '../../../core/models/menu-group';
+import { LookupService } from '../../../core/services/lookup.service';
 import { MenuGroupService } from '../../../core/services/menu-group.service';
+import { MenuItemService } from '../../../core/services/menu-item.service';
 import { MenuService } from '../../../core/services/menu.service';
 import { provideRowAuditStub } from '../../../core/testing/row-audit-stub';
 import { MenuEditor } from './menu-editor';
@@ -42,6 +44,8 @@ describe('MenuEditor', () => {
     items: [],
   };
   let service: jasmine.SpyObj<MenuGroupService>;
+  let items: jasmine.SpyObj<MenuItemService>;
+  let lookups: jasmine.SpyObj<LookupService>;
   let menu: jasmine.SpyObj<MenuService>;
   let messages: jasmine.SpyObj<MessageService>;
   let fixture: ComponentFixture<MenuEditor>;
@@ -60,6 +64,26 @@ describe('MenuEditor', () => {
     service.update.and.returnValue(of(undefined));
     service.move.and.returnValue(of(undefined));
     service.delete.and.returnValue(of(undefined));
+    items = jasmine.createSpyObj<MenuItemService>('MenuItemService', [
+      'create',
+      'update',
+      'move',
+      'delete',
+    ]);
+    items.create.and.returnValue(of({}));
+    items.update.and.returnValue(of(undefined));
+    items.move.and.returnValue(of(undefined));
+    items.delete.and.returnValue(of(undefined));
+    lookups = jasmine.createSpyObj<LookupService>('LookupService', ['getMenuPages']);
+    lookups.getMenuPages.and.returnValue(
+      of([
+        { route: '/app-roles', adminOnly: true },
+        { route: '/app-users', adminOnly: true },
+        { route: '/menus', adminOnly: true },
+        { route: '/partners', adminOnly: false },
+        { route: '/courses', adminOnly: false },
+      ]),
+    );
     menu = jasmine.createSpyObj<MenuService>('MenuService', ['load']);
     messages = jasmine.createSpyObj<MessageService>('MessageService', ['add']);
     TestBed.configureTestingModule({
@@ -75,6 +99,8 @@ describe('MenuEditor', () => {
         ]),
         provideNoopAnimations(),
         { provide: MenuGroupService, useValue: service },
+        { provide: MenuItemService, useValue: items },
+        { provide: LookupService, useValue: lookups },
         { provide: MenuService, useValue: menu },
         { provide: MessageService, useValue: messages },
       ],
@@ -119,7 +145,7 @@ describe('MenuEditor', () => {
     expect(element.querySelector('h1')!.textContent).toBe('選單維護 Menu');
     expect(headings()).toEqual(['系統管理 Admin', '課程管理 Course', '<b>空的</b> Empty']);
     const groups = Array.from(element.querySelectorAll('section'));
-    expect(Array.from(groups[0].querySelectorAll('li span')).map(text)).toEqual([
+    expect(Array.from(groups[0].querySelectorAll('li > span')).map(text)).toEqual([
       '角色 AppRole',
       '/app-roles',
       '選單維護 Menu',
@@ -282,7 +308,10 @@ describe('MenuEditor', () => {
       const disabled = Array.from(element.querySelectorAll('button'))
         .filter((b) => b.disabled)
         .map((b) => b.ariaLabel);
-      expect(disabled).toEqual(['上移 系統管理 Admin', '下移 <b>空的</b> Empty']);
+      expect(disabled.filter((name) => !name!.includes('項目'))).toEqual([
+        '上移 系統管理 Admin',
+        '下移 <b>空的</b> Empty',
+      ]);
     });
 
     it('keeps the keyboard focus on the moved group, so it can be moved on', async () => {
@@ -399,6 +428,188 @@ describe('MenuEditor', () => {
       );
       expect(headings().length).toBe(3);
       expect(menu.load).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('items', () => {
+    const select = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!;
+    const shown = (id: string) => text(select(id).closest('p-select')!);
+    const options = () => Array.from(document.querySelectorAll<HTMLElement>('[role=option]'));
+    const open = async (id: string) => {
+      select(id).click();
+      await settle();
+    };
+    const choose = async (id: string, name: string) => {
+      await open(id);
+      options()
+        .find((o) => text(o) === name)!
+        .click();
+      await settle();
+    };
+    const errors = () => Array.from(dialog()!.querySelectorAll('.error')).map(text);
+
+    it('adds an item to the group it was opened from, with trimmed labels', async () => {
+      await render();
+      await click('新增項目 課程管理 Course');
+      expect(text(dialog()!)).toContain('新增選單項目');
+      expect(dialog()!.querySelector('app-row-audit-badge')).toBeNull();
+      expect(shown('menuGroupPkid')).toBe('課程管理 Course');
+
+      type('labelZh', ' 合作廠商 ');
+      type('labelEn', ' Partner ');
+      await choose('route', '/partners');
+      await choose('icon', 'pi-building');
+      await click('儲存');
+
+      expect(items.create).toHaveBeenCalledOnceWith({
+        menuGroupPkid: 2,
+        labelZh: '合作廠商',
+        labelEn: 'Partner',
+        route: '/partners',
+        icon: 'pi-building',
+      });
+      expect(dialog()).toBeNull();
+      expect(service.getAll).toHaveBeenCalledTimes(2);
+      expect(menu.load).toHaveBeenCalledTimes(1);
+    });
+
+    it('edits an item, with its history in the dialog, and can give it another group', async () => {
+      await render();
+      await click('編輯項目 課程 Course');
+      expect(text(dialog()!)).toContain('編輯選單項目');
+      expect(text(dialog()!.querySelector('app-row-audit-badge')!)).toContain('Update by alice');
+      expect([field('labelZh').value, field('labelEn').value]).toEqual(['課程', 'Course']);
+      expect([shown('menuGroupPkid'), shown('route'), shown('icon')]).toEqual([
+        '課程管理 Course',
+        '/courses',
+        'pi-book',
+      ]);
+
+      await choose('menuGroupPkid', '<b>空的</b> Empty');
+      await click('儲存');
+
+      expect(items.update).toHaveBeenCalledOnceWith({
+        pkid: 3,
+        menuGroupPkid: 3,
+        labelZh: '課程',
+        labelEn: 'Course',
+        route: '/courses',
+        icon: 'pi-book',
+      });
+      expect(service.update).not.toHaveBeenCalled();
+      expect(menu.load).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers the pages of the API, but not those of other items', async () => {
+      await render();
+      await click('編輯項目 課程 Course');
+      await open('route');
+
+      expect(options().map((o) => [text(o), o.classList.contains('p-disabled')])).toEqual([
+        ['/app-roles（僅限 Admin）（已在選單中）', true],
+        ['/app-users（僅限 Admin）', false],
+        ['/menus（僅限 Admin）（已在選單中）', true],
+        ['/partners', false],
+        ['/courses', false],
+      ]);
+    });
+
+    it('finds icons by name and previews them', async () => {
+      await render();
+      await click('新增項目 課程管理 Course');
+      await open('icon');
+      expect(options().length).toBeGreaterThan(300);
+
+      const filter = document.querySelector<HTMLInputElement>('.p-select-filter')!;
+      filter.value = 'calendar';
+      filter.dispatchEvent(new Event('input'));
+      await settle();
+
+      const names = options().map(text);
+      expect(names).toContain('pi-calendar-plus');
+      expect(names.every((name) => name.includes('calendar'))).toBeTrue();
+      expect(options()[0].querySelector('i.pi')!.classList).toContain(names[0]);
+    });
+
+    it('keeps an icon that PrimeNG does not list', async () => {
+      const odd = { ...course, items: [{ ...course.items[0], icon: 'pi-signature' }] };
+      service.getAll.and.returnValue(of([odd]));
+      await render();
+      await click('編輯項目 課程 Course');
+
+      expect(shown('icon')).toBe('pi-signature');
+    });
+
+    it('shows the errors of an empty form and does not save', async () => {
+      await render();
+      await click('新增項目 課程管理 Course');
+      type('labelZh', 'x'.repeat(101));
+      await click('儲存');
+
+      expect(items.create).not.toHaveBeenCalled();
+      expect(errors()).toEqual(['必填，最多 100 字', '必填，最多 100 字', '必填', '必填']);
+    });
+
+    it('keeps the dialog and its input when saving fails', async () => {
+      items.update.and.returnValue(refuse(409, '此項目已指派給角色，不可改為僅限 Admin 的頁面'));
+      await render();
+      await click('編輯項目 課程 Course');
+      await choose('route', '/app-users（僅限 Admin）');
+      await click('儲存');
+
+      expect(messages.add).toHaveBeenCalledOnceWith(
+        jasmine.objectContaining({
+          severity: 'error',
+          summary: '儲存失敗',
+          detail: '此項目已指派給角色，不可改為僅限 Admin 的頁面',
+        }),
+      );
+      expect(shown('route')).toBe('/app-users（僅限 Admin）');
+      expect(menu.load).not.toHaveBeenCalled();
+    });
+
+    it('says when the page list cannot be loaded', async () => {
+      lookups.getMenuPages.and.returnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+      await render();
+      await click('新增項目 課程管理 Course');
+
+      expect(messages.add).toHaveBeenCalledOnceWith(
+        jasmine.objectContaining({ severity: 'error', summary: '頁面清單載入失敗' }),
+      );
+    });
+
+    it('moves an item within its group and keeps the keyboard focus on it', async () => {
+      await render();
+      expect(button('上移項目 角色 AppRole')!.disabled).toBeTrue();
+      expect(button('下移項目 選單維護 Menu')!.disabled).toBeTrue();
+      expect(button('上移項目 課程 Course')!.disabled).toBeTrue();
+      expect(button('下移項目 課程 Course')!.disabled).toBeTrue();
+
+      button('上移項目 選單維護 Menu')!.focus();
+      service.getAll.and.returnValue(
+        of([{ ...admin, items: [admin.items[1], admin.items[0]] }, course, empty]),
+      );
+      await click('上移項目 選單維護 Menu');
+
+      expect(items.move).toHaveBeenCalledOnceWith(2, 'up');
+      expect(service.move).not.toHaveBeenCalled();
+      expect(menu.load).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toBe(button('下移項目 選單維護 Menu')!);
+    });
+
+    it('deletes after a confirmation that says the role assignments go too', async () => {
+      await render();
+      await click('刪除項目 課程 Course');
+      const confirmation = text(document.querySelector('.p-confirmdialog')!);
+      expect(confirmation).toContain('確定要刪除選單項目「課程 Course」？');
+      expect(confirmation).toContain('各角色對此項目的權限也會一併移除。');
+      expect(items.delete).not.toHaveBeenCalled();
+
+      await click('刪除');
+
+      expect(items.delete).toHaveBeenCalledOnceWith(3);
+      expect(service.delete).not.toHaveBeenCalled();
+      expect(menu.load).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -45,8 +45,8 @@ public class MenuGroupsController(IMenuGroupRepository repository) : ControllerB
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult> Move(int pkid, MenuGroupMoveRequest request) =>
-        await repository.MoveAsync(pkid, request.Direction == MenuGroupMoveRequest.Up)
+    public async Task<ActionResult> Move(int pkid, MenuMoveRequest request) =>
+        await repository.MoveAsync(pkid, request.Direction == MenuMoveRequest.Up)
             ? NoContent()
             : GroupNotFound(pkid);
 

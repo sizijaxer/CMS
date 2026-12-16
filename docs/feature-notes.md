@@ -51,8 +51,8 @@ Tokens
   read on every login: `sub` = UserId, `name`, `role` = every RoleId (absent if none), 24 h. No issuer or audience.
 - Validation reads the same key through `SysConfigSigningKeyManager`, cached 1 minute; a missing key refuses every token.
   Claims keep their JWT names (`MapInboundClaims = false`, `RoleClaimType = "role"`).
-- Every controller needs a token; only login is `[AllowAnonymous]`. The AppRole, AppUser, menu group and menu
-  authorization APIs, and the AppRole and AppUser lookups, need the `Admin` role (403 otherwise); every other API accepts
+- Every controller needs a token; only login is `[AllowAnonymous]`. The AppRole, AppUser, menu group, menu item
+  and menu authorization APIs, and the AppRole, AppUser and menu page lookups, need the `Admin` role (403 otherwise); every other API accepts
   any signed-in user.
   `AuthorizationTests` lists both, so a new exception must be added there on purpose. Swagger is public.
 - A token outlives deactivation, role changes and renames for its 24 h. No rate limit on wrong passwords.
@@ -91,11 +91,18 @@ Spec: `spec/menu/menu.spec.md`.
   without a page. Home skips an item whose page the running frontend does not have, or the two would redirect forever.
 - `MenuService` loads the menu at sign-in and on refresh, and drops it on logout. A failed load keeps the user signed in and
   shows an error with 重試 in the sidebar; there is no built-in menu.
-- The menu editor (`/menus`, `系統管理 Admin\選單維護 Menu`) uses `/api/menu-groups`, Admin only: the full tree, and adding,
-  renaming, moving and deleting groups. Each action saves at once, then reloads the tree and the Admin's own sidebar.
-  A group with items cannot be deleted (409). Its items are read-only.
-- `PUT /api/menu-groups/{pkid}/move` `{ "direction": "up" | "down" }` gives the existing `DisplayOrder` values out again in the
-  new order, and raises equal ones only where the order needs it. Each changed group gets one RowAudit row; at the edge, none.
+- The menu editor (`/menus`, `系統管理 Admin\選單維護 Menu`) uses `/api/menu-groups` (the full tree, and
+  its groups) and `/api/menu-items`, Admin only. Each action saves at once, then reloads the tree and the Admin's own
+  sidebar. A group with items cannot be deleted (409).
+- An item's page comes from `GET /api/lookups/menu-pages` (`MenuPages`): another page is a 400, one already in the menu a
+  409. The API checks only the form of an icon name (`pi-...`); the choice of icons is PrimeNG's `PrimeIcons` list. A new
+  item, or one given another group, goes last in its group. Deleting an item deletes its assignments, each audited.
+- The items of the two menu pages cannot be deleted or given another page (409, `MenuPages.IsProtected`), and an item
+  assigned to roles cannot be given an Admin-only page (409).
+- Menu writes lock in the order AppRole, MenuGroup, MenuItem, then write. Keep to it, or they deadlock with each other and
+  with deleting a role; `MenuItemsApiTests` runs them at the same time.
+- `PUT .../{pkid}/move` `{ "direction": "up" | "down" }` moves a group among the groups, or an item within its group. It gives the existing `DisplayOrder` values out again in the
+  new order, and raises equal ones only where the order needs it. Each changed row gets one RowAudit row; at the edge, none.
 - 選單權限 Menu Authorization (`/menu-authorizations`): one grid of items by role. `PUT /api/menu-authorizations` takes
   only the changes, `{ add, remove }` lists of `{ roleId, menuItemPkid }`, all or none. 400: adding to `Admin`, adding an
   Admin-only page, adding to a role or item that does not exist, or the same pair in both lists. Adding what exists or
@@ -116,7 +123,7 @@ Spec: `spec/menu/menu.spec.md`.
 - ActionDesc: the first string column for Insert and Delete; the changed column names, comma-separated, for Update.
   An Update that changes no column writes no row. Junction tables (role users, course certifications and job
   categories) are not audited, so changing only those writes nothing. The exception is `AppRoleMenuItem`: one Insert or
-  Delete row per assignment, also when its role is deleted, with the ActionDesc `User: /courses` (role and page) passed as
+  Delete row per assignment, also when its role or item is deleted, with the ActionDesc `User: /courses` (role and page) passed as
   the writer's optional `description`.
 - Also audited: AppUser reset password and Auth profile / change password (`AppUser` Update rows, the password
   hash named but never written), and FeaturedPromoItem slot moves (one Update row per row moved, so a swap writes two).

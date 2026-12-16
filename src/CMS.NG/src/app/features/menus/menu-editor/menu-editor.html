@@ -6,7 +6,7 @@
       label="新增群組"
       icon="pi pi-plus"
       [disabled]="groups() === null"
-      (onClick)="openDialog(null)"
+      (onClick)="openGroup(null)"
     />
   </div>
 </header>
@@ -18,6 +18,14 @@
     <section class="card" [attr.aria-labelledby]="'group-' + group.pkid">
       <div class="group-header">
         <h2 [id]="'group-' + group.pkid">{{ name(group) }}</h2>
+        <p-button
+          label="新增項目"
+          icon="pi pi-plus"
+          size="small"
+          text
+          [ariaLabel]="'新增項目 ' + name(group)"
+          (onClick)="openItem(null, group.pkid)"
+        />
         <!-- Not disabled while an action is under way: a disabled button loses the keyboard focus. -->
         <p-button
           icon="pi pi-arrow-up"
@@ -26,9 +34,9 @@
           rounded
           title="上移"
           [ariaLabel]="'上移 ' + name(group)"
-          [attr.data-move]="'up-' + group.pkid"
+          [attr.data-move]="'up-group-' + group.pkid"
           [disabled]="$first"
-          (onClick)="move(group, 'up')"
+          (onClick)="move('group', group.pkid, 'up')"
         />
         <p-button
           icon="pi pi-arrow-down"
@@ -37,9 +45,9 @@
           rounded
           title="下移"
           [ariaLabel]="'下移 ' + name(group)"
-          [attr.data-move]="'down-' + group.pkid"
+          [attr.data-move]="'down-group-' + group.pkid"
           [disabled]="$last"
-          (onClick)="move(group, 'down')"
+          (onClick)="move('group', group.pkid, 'down')"
         />
         <p-button
           icon="pi pi-pencil"
@@ -48,7 +56,7 @@
           rounded
           title="編輯"
           [ariaLabel]="'編輯 ' + name(group)"
-          (onClick)="openDialog(group)"
+          (onClick)="openGroup(group)"
         />
         <p-button
           icon="pi pi-trash"
@@ -57,7 +65,7 @@
           rounded
           title="刪除"
           [ariaLabel]="'刪除 ' + name(group)"
-          (onClick)="confirmDelete(group)"
+          (onClick)="confirmDelete('group', group)"
         />
       </div>
       @if (group.items.length) {
@@ -67,6 +75,50 @@
               <i class="pi pi-fw" [class]="item.icon" aria-hidden="true"></i>
               <span>{{ item.labelZh }} {{ item.labelEn }}</span>
               <span class="route">{{ item.route }}</span>
+              <p-button
+                icon="pi pi-arrow-up"
+                severity="secondary"
+                size="small"
+                text
+                rounded
+                title="上移"
+                [ariaLabel]="'上移項目 ' + name(item)"
+                [attr.data-move]="'up-item-' + item.pkid"
+                [disabled]="$first"
+                (onClick)="move('item', item.pkid, 'up')"
+              />
+              <p-button
+                icon="pi pi-arrow-down"
+                severity="secondary"
+                size="small"
+                text
+                rounded
+                title="下移"
+                [ariaLabel]="'下移項目 ' + name(item)"
+                [attr.data-move]="'down-item-' + item.pkid"
+                [disabled]="$last"
+                (onClick)="move('item', item.pkid, 'down')"
+              />
+              <p-button
+                icon="pi pi-pencil"
+                severity="info"
+                size="small"
+                text
+                rounded
+                title="編輯"
+                [ariaLabel]="'編輯項目 ' + name(item)"
+                (onClick)="openItem(item, group.pkid)"
+              />
+              <p-button
+                icon="pi pi-trash"
+                severity="danger"
+                size="small"
+                text
+                rounded
+                title="刪除"
+                [ariaLabel]="'刪除項目 ' + name(item)"
+                (onClick)="confirmDelete('item', item)"
+              />
             </li>
           }
         </ul>
@@ -82,7 +134,7 @@
 }
 
 <p-dialog
-  [header]="editing() ? '編輯群組' : '新增群組'"
+  [header]="dialogHeader()"
   [visible]="dialogVisible()"
   (visibleChange)="closeDialog()"
   modal
@@ -93,12 +145,24 @@
   [breakpoints]="{ '640px': '95vw' }"
 >
   @if (dialogVisible()) {
-    <app-menu-group-form
-      [group]="editing()"
-      [saving]="working()"
-      (save)="save($event)"
-      (cancelled)="closeDialog()"
-    />
+    @let edited = editing();
+    @if (edited.kind === 'group') {
+      <app-menu-group-form
+        [group]="edited.group"
+        [saving]="working()"
+        (save)="saveGroup(edited.group, $event)"
+        (cancelled)="closeDialog()"
+      />
+    } @else {
+      <app-menu-item-form
+        [item]="edited.item"
+        [groupPkid]="edited.groupPkid"
+        [groups]="groups() ?? []"
+        [saving]="working()"
+        (save)="saveItem(edited.item, $event)"
+        (cancelled)="closeDialog()"
+      />
+    }
   }
 </p-dialog>
 
@@ -106,10 +170,13 @@
   <!-- A template rather than a message string, which PrimeNG would render as HTML. -->
   <ng-template #message>
     <i class="pi pi-exclamation-triangle"></i>
-    @if (deleteTarget(); as group) {
+    @if (deleteTarget(); as target) {
       <span>
-        確定要刪除群組「<b>{{ name(group) }}</b
+        確定要刪除{{ target.kind === 'group' ? '群組' : '選單項目' }}「<b>{{ target.name }}</b
         >」？
+        @if (target.kind === 'item') {
+          <br />各角色對此項目的權限也會一併移除。
+        }
       </span>
     }
   </ng-template>

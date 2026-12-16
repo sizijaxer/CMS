@@ -22,6 +22,13 @@ public class LookupsController(ILookupRepository repository) : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public Task<IEnumerable<AppUserLookup>> GetAppUsers() => repository.GetAppUsersAsync();
 
+    /// <summary>Every page a menu item can open, for the menu editor.</summary>
+    [Authorize(Roles = RoleNames.Admin)]
+    [HttpGet("menu-pages")]
+    [ProducesResponseType<IReadOnlyList<MenuPage>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public IReadOnlyList<MenuPage> GetMenuPages() => MenuPages.All;
+
     [HttpGet("publish-statuses")]
     public Task<IEnumerable<PublishStatusLookup>> GetPublishStatuses() => repository.GetPublishStatusesAsync();
 

@@ -1,0 +1,116 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <div class="field">
+    <label id="menuGroupPkid-label">群組 <span class="required">*</span></label>
+    <p-select
+      inputId="menuGroupPkid"
+      ariaLabelledBy="menuGroupPkid-label"
+      formControlName="menuGroupPkid"
+      [options]="groupOptions()"
+      optionLabel="name"
+      optionValue="pkid"
+      placeholder="請選擇"
+      fluid
+      appendTo="body"
+    />
+    @if (showError('menuGroupPkid')) {
+      <small class="error">必填</small>
+    }
+  </div>
+  <div class="field">
+    <label for="labelZh">繁中名稱 <span class="required">*</span></label>
+    <input
+      pInputText
+      id="labelZh"
+      formControlName="labelZh"
+      [attr.aria-invalid]="showError('labelZh')"
+      aria-describedby="labelZh-error"
+    />
+    @if (showError('labelZh')) {
+      <small class="error" id="labelZh-error">必填，最多 100 字</small>
+    }
+  </div>
+  <div class="field">
+    <label for="labelEn">英文名稱 <span class="required">*</span></label>
+    <input
+      pInputText
+      id="labelEn"
+      formControlName="labelEn"
+      [attr.aria-invalid]="showError('labelEn')"
+      aria-describedby="labelEn-error"
+    />
+    @if (showError('labelEn')) {
+      <small class="error" id="labelEn-error">必填，最多 100 字</small>
+    }
+  </div>
+  <div class="field">
+    <label id="route-label">頁面 <span class="required">*</span></label>
+    <p-select
+      inputId="route"
+      ariaLabelledBy="route-label"
+      formControlName="route"
+      [options]="pageOptions()"
+      optionLabel="name"
+      optionValue="route"
+      optionDisabled="disabled"
+      placeholder="請選擇"
+      fluid
+      appendTo="body"
+    />
+    @if (showError('route')) {
+      <small class="error">必填</small>
+    }
+  </div>
+  <div class="field">
+    <label id="icon-label">圖示 <span class="required">*</span></label>
+    <p-select
+      inputId="icon"
+      ariaLabelledBy="icon-label"
+      formControlName="icon"
+      [options]="iconOptions()"
+      optionLabel="name"
+      optionValue="name"
+      filter
+      filterPlaceholder="搜尋圖示"
+      placeholder="請選擇"
+      fluid
+      appendTo="body"
+    >
+      <ng-template #selectedItem let-icon>
+        @if (icon) {
+          <span class="icon-option">
+            <i class="pi pi-fw" [class]="icon.name" aria-hidden="true"></i>
+            {{ icon.name }}
+          </span>
+        }
+      </ng-template>
+      <ng-template #item let-icon>
+        @if (icon) {
+          <span class="icon-option">
+            <i class="pi pi-fw" [class]="icon.name" aria-hidden="true"></i>
+            {{ icon.name }}
+          </span>
+        }
+      </ng-template>
+    </p-select>
+    @if (showError('icon')) {
+      <small class="error">必填</small>
+    }
+  </div>
+  <div class="form-actions">
+    <!-- After the fields: the dialog gives the focus to the first control. `this.`: #item above is the select's template. -->
+    @if (this.item(); as item) {
+      <app-row-audit-badge tableName="MenuItem" [pkid]="item.pkid" />
+    }
+    <span class="buttons">
+      <p-button
+        type="button"
+        label="取消"
+        icon="pi pi-times"
+        severity="secondary"
+        [disabled]="saving()"
+        (onClick)="cancelled.emit()"
+      />
+      <p-button type="submit" label="儲存" icon="pi pi-check" [loading]="saving()" />
+    </span>
+  </div>
+</form>

@@ -108,43 +108,25 @@ public class MenuGroupRepository(IDbConnectionFactory db, IRowAuditWriter audit)
         return true;
     }
 
-    /// <summary>
-    /// The groups keep the DisplayOrder values they have, given out again in the new order. Values are raised only where
-    /// equal ones would leave the old order, and each changed group gets its own RowAudit Update row.
-    /// </summary>
     public async Task<bool> MoveAsync(int pkid, bool up)
     {
         await using var connection = await db.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync();
         // Locks the whole table, so moves made at the same time follow one another.
-        var groups = (await connection.QueryAsync<GroupRow>("""
-            SELECT pkid, LabelZh, LabelEn, DisplayOrder
+        var groups = (await connection.QueryAsync<MenuPlace>("""
+            SELECT pkid, DisplayOrder
             FROM MenuGroup WITH (UPDLOCK, HOLDLOCK)
             ORDER BY DisplayOrder, pkid
             """, transaction: transaction)).AsList();
-        var from = groups.FindIndex(g => g.Pkid == pkid);
-        if (from < 0)
+        if (groups.All(g => g.Pkid != pkid))
             return false;
-        var to = up ? from - 1 : from + 1;
-        if (to < 0 || to >= groups.Count)
-            return true;
 
-        var places = groups.Select(g => g.DisplayOrder).ToList();
-        (groups[from], groups[to]) = (groups[to], groups[from]);
-        for (var i = 0; i < groups.Count; i++)
+        foreach (var place in MenuOrder.Move(groups, pkid, up))
         {
-            // Rows sort by DisplayOrder, then pkid: an equal value is enough only after a smaller pkid.
-            if (i > 0)
-                places[i] = Math.Max(places[i], places[i - 1] + (groups[i - 1].Pkid < groups[i].Pkid ? 0 : 1));
-            var group = groups[i];
-            if (group.DisplayOrder == places[i])
-                continue;
-
-            var before = await ReadAuditRowAsync(connection, transaction, group.Pkid);
+            var before = await ReadAuditRowAsync(connection, transaction, place.Pkid);
             await connection.ExecuteAsync(
-                "UPDATE MenuGroup SET DisplayOrder = @DisplayOrder WHERE pkid = @Pkid",
-                new { DisplayOrder = places[i], group.Pkid }, transaction);
-            var after = await ReadAuditRowAsync(connection, transaction, group.Pkid);
+                "UPDATE MenuGroup SET DisplayOrder = @DisplayOrder WHERE pkid = @Pkid", place, transaction);
+            var after = await ReadAuditRowAsync(connection, transaction, place.Pkid);
             await audit.LogUpdateAsync(Table, before!, after!, connection, transaction);
         }
 

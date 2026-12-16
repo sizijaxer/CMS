@@ -17,9 +17,10 @@ ul {
 
 li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.25rem;
+  column-gap: 0.6rem;
+  padding: 0.15rem 0 0.15rem 0.25rem;
   border-top: 1px solid #f1f5f9;
   overflow-wrap: anywhere;
 }

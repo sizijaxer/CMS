@@ -28,7 +28,7 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
         "/api/app-roles", "/api/app-users", "/api/publish-statuses", "/api/partners", "/api/course-groups",
         "/api/courses", "/api/lookups/app-roles", "/api/lookups/promotions?promoCode=x", "/api/auth/me",
         "/api/row-audits?tableName=Course&pkid=1", "/api/menu",
-        "/api/menu-groups", "/api/menu-authorizations",
+        "/api/menu-groups", "/api/menu-authorizations", "/api/lookups/menu-pages",
     ];
 
     [Fact]
@@ -62,10 +62,11 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
                 "AppRoles.Create", "AppRoles.Delete", "AppRoles.Get", "AppRoles.GetAll", "AppRoles.Query", "AppRoles.Update",
                 "AppUsers.Create", "AppUsers.Delete", "AppUsers.Get", "AppUsers.GetAll", "AppUsers.Query",
                 "AppUsers.ResetPassword", "AppUsers.Update",
-                "Lookups.GetAppRoles", "Lookups.GetAppUsers",
+                "Lookups.GetAppRoles", "Lookups.GetAppUsers", "Lookups.GetMenuPages",
                 "MenuAuthorizations.Get", "MenuAuthorizations.Save",
                 "MenuGroups.Create", "MenuGroups.Delete", "MenuGroups.Get", "MenuGroups.GetAll", "MenuGroups.Move",
                 "MenuGroups.Update",
+                "MenuItems.Create", "MenuItems.Delete", "MenuItems.Get", "MenuItems.Move", "MenuItems.Update",
             ],
             withRoles.Order(StringComparer.Ordinal));
     }

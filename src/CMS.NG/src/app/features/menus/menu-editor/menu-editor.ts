@@ -5,6 +5,7 @@ import {
   Injector,
   OnInit,
   afterNextRender,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -14,22 +15,38 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DialogModule } from 'primeng/dialog';
 import { Observable } from 'rxjs';
 
-import { MenuGroupLabels, MenuGroupNode, MoveDirection } from '../../../core/models/menu-group';
+import {
+  MenuGroupItem,
+  MenuGroupLabels,
+  MenuGroupNode,
+  MoveDirection,
+} from '../../../core/models/menu-group';
+import { MenuItemRequest } from '../../../core/models/menu-item';
 import { MenuGroupService } from '../../../core/services/menu-group.service';
+import { MenuItemService } from '../../../core/services/menu-item.service';
 import { MenuService } from '../../../core/services/menu.service';
 import { apiErrorMessage, showApiError } from '../../../core/utils/api-error.util';
 import { MenuGroupForm } from '../menu-group-form/menu-group-form';
+import { MenuItemForm } from '../menu-item-form/menu-item-form';
+
+type Kind = 'group' | 'item';
+
+/** What the dialog adds (null) or edits. */
+type Editing =
+  | { kind: 'group'; group: MenuGroupNode | null }
+  | { kind: 'item'; item: MenuGroupItem | null; groupPkid: number };
 
 /** The whole menu tree. Each action saves at once, then reloads the tree and the user's own sidebar. */
 @Component({
   selector: 'app-menu-editor',
-  imports: [ButtonModule, ConfirmDialogModule, DialogModule, MenuGroupForm],
+  imports: [ButtonModule, ConfirmDialogModule, DialogModule, MenuGroupForm, MenuItemForm],
   providers: [ConfirmationService],
   templateUrl: './menu-editor.html',
   styleUrl: './menu-editor.scss',
 })
 export class MenuEditor implements OnInit {
-  private readonly service = inject(MenuGroupService);
+  private readonly groupService = inject(MenuGroupService);
+  private readonly itemService = inject(MenuItemService);
   private readonly menu = inject(MenuService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly messages = inject(MessageService);
@@ -45,9 +62,15 @@ export class MenuEditor implements OnInit {
   protected readonly working = signal(false);
 
   protected readonly dialogVisible = signal(false);
-  /** The group in the dialog; null when adding. */
-  protected readonly editing = signal<MenuGroupNode | null>(null);
-  protected readonly deleteTarget = signal<MenuGroupNode | null>(null);
+  /** Stays after the dialog closes, for its header while it fades out. */
+  protected readonly editing = signal<Editing>({ kind: 'group', group: null });
+  protected readonly dialogHeader = computed(() => {
+    const editing = this.editing();
+    return editing.kind === 'group'
+      ? `${editing.group ? '編輯' : '新增'}群組`
+      : `${editing.item ? '編輯' : '新增'}選單項目`;
+  });
+  protected readonly deleteTarget = signal<{ kind: Kind; name: string } | null>(null);
 
   /** A confirmed delete that waits for the action under way. */
   private waiting: (() => void) | null = null;
@@ -61,7 +84,7 @@ export class MenuEditor implements OnInit {
   }
 
   private load(shown?: () => void): void {
-    this.service.getAll().subscribe({
+    this.groupService.getAll().subscribe({
       next: (groups) => {
         this.groups.set(groups);
         this.error.set(null);
@@ -83,8 +106,13 @@ export class MenuEditor implements OnInit {
     waiting?.();
   }
 
-  protected openDialog(group: MenuGroupNode | null): void {
-    this.editing.set(group);
+  protected openGroup(group: MenuGroupNode | null): void {
+    this.editing.set({ kind: 'group', group });
+    this.dialogVisible.set(true);
+  }
+
+  protected openItem(item: MenuGroupItem | null, groupPkid: number): void {
+    this.editing.set({ kind: 'item', item, groupPkid });
     this.dialogVisible.set(true);
   }
 
@@ -93,34 +121,51 @@ export class MenuEditor implements OnInit {
     if (!this.working()) this.dialogVisible.set(false);
   }
 
-  protected save(labels: MenuGroupLabels): void {
-    const group = this.editing();
-    const save = (): Observable<unknown> =>
-      group ? this.service.update({ pkid: group.pkid, ...labels }) : this.service.create(labels);
-    this.run(save, '儲存失敗', () => {
+  protected saveGroup(group: MenuGroupNode | null, labels: MenuGroupLabels): void {
+    this.save(labels, () =>
+      group
+        ? this.groupService.update({ pkid: group.pkid, ...labels })
+        : this.groupService.create(labels),
+    );
+  }
+
+  protected saveItem(item: MenuGroupItem | null, request: MenuItemRequest): void {
+    this.save(request, () =>
+      item
+        ? this.itemService.update({ pkid: item.pkid, ...request })
+        : this.itemService.create(request),
+    );
+  }
+
+  private save(labels: MenuGroupLabels, action: () => Observable<unknown>): void {
+    this.run(action, '儲存失敗', () => {
       this.messages.add({ severity: 'success', summary: '已儲存', detail: this.name(labels) });
       this.dialogVisible.set(false);
     });
   }
 
-  protected move(group: MenuGroupNode, direction: MoveDirection): void {
+  private service(kind: Kind): MenuGroupService | MenuItemService {
+    return kind === 'group' ? this.groupService : this.itemService;
+  }
+
+  protected move(kind: Kind, pkid: number, direction: MoveDirection): void {
     this.run(
-      () => this.service.move(group.pkid, direction),
+      () => this.service(kind).move(pkid, direction),
       '移動失敗',
       () => {},
-      () => this.focusAfterMove(group.pkid, direction),
+      () => this.focusAfterMove(`${kind}-${pkid}`, direction),
     );
   }
 
-  protected confirmDelete(group: MenuGroupNode): void {
+  protected confirmDelete(kind: Kind, target: MenuGroupNode | MenuGroupItem): void {
+    const name = this.name(target);
     const remove = () =>
       this.run(
-        () => this.service.delete(group.pkid),
+        () => this.service(kind).delete(target.pkid),
         '刪除失敗',
-        () =>
-          this.messages.add({ severity: 'success', summary: '已刪除', detail: this.name(group) }),
+        () => this.messages.add({ severity: 'success', summary: '已刪除', detail: name }),
       );
-    this.deleteTarget.set(group);
+    this.deleteTarget.set({ kind, name });
     this.confirmation.confirm({
       header: '刪除確認',
       acceptLabel: '刪除',
@@ -141,20 +186,20 @@ export class MenuEditor implements OnInit {
   }
 
   /**
-   * Redrawing the groups in their new order can take the focus off the pressed button. Gives it back, or to the
-   * group's other button once this one is at the edge, so that a keyboard user can move the group on.
+   * Redrawing the menu in its new order can take the focus off the pressed button. Gives it back, or to the moved
+   * row's other button once this one is at the edge, so that a keyboard user can move the row on.
    */
-  private focusAfterMove(pkid: number, direction: MoveDirection): void {
+  private focusAfterMove(row: string, direction: MoveDirection): void {
     const button = (to: MoveDirection) =>
       this.host.nativeElement.querySelector<HTMLButtonElement>(
-        `[data-move="${to}-${pkid}"] button:not(:disabled)`,
+        `[data-move="${to}-${row}"] button:not(:disabled)`,
       );
     afterNextRender(
       {
         read: () => {
           const focused = document.activeElement;
           // Unless the user has gone elsewhere meanwhile.
-          if (focused && focused !== document.body && !focused.closest(`[data-move$="-${pkid}"]`))
+          if (focused && focused !== document.body && !focused.closest(`[data-move$="-${row}"]`))
             return;
           (button(direction) ?? button(direction === 'up' ? 'down' : 'up'))?.focus();
         },
