@@ -12,7 +12,7 @@ import { AppRole, AppRoleRequest } from '../../../core/models/app-role';
 import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { AppRoleService } from '../../../core/services/app-role.service';
 import { LookupService } from '../../../core/services/lookup.service';
-import { apiErrorMessage } from '../../../core/utils/api-error.util';
+import { apiErrorMessage, showApiError } from '../../../core/utils/api-error.util';
 
 const NOT_BLANK = /\S/;
 /** '/', "." and ".." do not survive as a URL path segment; the API rejects them too. */
@@ -122,12 +122,7 @@ export class AppRoleForm implements OnInit {
       },
       error: (error) => {
         this.saving.set(false);
-        this.messages.add({
-          severity: 'error',
-          summary: '儲存失敗',
-          detail: apiErrorMessage(error),
-          life: 6000,
-        });
+        showApiError(this.messages, '儲存失敗', error);
       },
     });
   }

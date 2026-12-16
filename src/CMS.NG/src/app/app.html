@@ -59,5 +59,6 @@
   <router-outlet />
 }
 
-<!-- Not at the top: there it covers the action buttons in the page header. -->
-<p-toast position="bottom-center" />
+<!-- Not at the top: there it covers the action buttons in the page header.
+     preventOpenDuplicates: several calls of one page failing together show one toast. -->
+<p-toast position="bottom-center" preventOpenDuplicates />

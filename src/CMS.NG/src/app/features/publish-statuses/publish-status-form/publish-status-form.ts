@@ -11,7 +11,7 @@ import { Observable } from 'rxjs';
 import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { PublishStatusRequest } from '../../../core/models/publish-status';
 import { PublishStatusService } from '../../../core/services/publish-status.service';
-import { apiErrorMessage } from '../../../core/utils/api-error.util';
+import { apiErrorMessage, showApiError } from '../../../core/utils/api-error.util';
 
 const NOT_BLANK = /\S/;
 
@@ -105,12 +105,7 @@ export class PublishStatusForm implements OnInit {
       },
       error: (error) => {
         this.saving.set(false);
-        this.messages.add({
-          severity: 'error',
-          summary: '儲存失敗',
-          detail: apiErrorMessage(error),
-          life: 6000,
-        });
+        showApiError(this.messages, '儲存失敗', error);
       },
     });
   }

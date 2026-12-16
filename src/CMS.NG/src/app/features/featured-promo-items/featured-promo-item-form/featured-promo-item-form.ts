@@ -14,7 +14,7 @@ import {
 } from '../../../core/models/featured-promo-item';
 import { FeaturedPromoItemService } from '../../../core/services/featured-promo-item.service';
 import { LookupService } from '../../../core/services/lookup.service';
-import { apiErrorMessage } from '../../../core/utils/api-error.util';
+import { showApiError } from '../../../core/utils/api-error.util';
 
 const NOT_BLANK = /\S/;
 
@@ -139,6 +139,6 @@ export class FeaturedPromoItemForm implements OnInit {
   }
 
   private showError(summary: string, error: unknown): void {
-    this.messages.add({ severity: 'error', summary, detail: apiErrorMessage(error), life: 6000 });
+    showApiError(this.messages, summary, error);
   }
 }

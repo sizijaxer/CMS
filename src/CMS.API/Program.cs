@@ -13,6 +13,7 @@ SqlMapper.AddTypeHandler(new TimeOnlyTypeHandler());
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<UnhandledExceptionHandler>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -79,6 +80,7 @@ builder.Services.AddScoped<IAccessTokenService, AccessTokenService>();
 
 var app = builder.Build();
 
+// First, so it catches everything after it: logs the exception, then UnhandledExceptionHandler writes the 500.
 app.UseExceptionHandler();
 app.UseSwagger();
 app.UseSwaggerUI();

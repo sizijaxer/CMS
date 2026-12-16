@@ -15,7 +15,7 @@ import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audi
 import { AppUserService } from '../../../core/services/app-user.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { LookupService } from '../../../core/services/lookup.service';
-import { apiErrorMessage } from '../../../core/utils/api-error.util';
+import { apiErrorMessage, showApiError } from '../../../core/utils/api-error.util';
 
 const NOT_BLANK = /\S/;
 /** '/', "." and ".." do not survive as a URL path segment; the API rejects them too. */
@@ -130,12 +130,7 @@ export class AppUserForm implements OnInit {
       },
       error: (error) => {
         this.saving.set(false);
-        this.messages.add({
-          severity: 'error',
-          summary: '儲存失敗',
-          detail: apiErrorMessage(error),
-          life: 6000,
-        });
+        showApiError(this.messages, '儲存失敗', error);
       },
     });
   }
@@ -163,15 +158,14 @@ export class AppUserForm implements OnInit {
       },
       error: (error: unknown) => {
         this.resetting.set(false);
-        this.messages.add({
-          severity: 'error',
-          summary: '重設密碼失敗',
-          detail:
-            error instanceof HttpErrorResponse && error.status === 403
-              ? '只有系統管理員 (Admin) 可以重設密碼'
-              : apiErrorMessage(error),
-          life: 6000,
-        });
+        showApiError(
+          this.messages,
+          '重設密碼失敗',
+          error,
+          error instanceof HttpErrorResponse && error.status === 403
+            ? '只有系統管理員 (Admin) 可以重設密碼'
+            : apiErrorMessage(error),
+        );
       },
     });
   }

@@ -67,6 +67,8 @@ Profile and password (the token's `sub`, never the body)
 Angular
 - `/login` is the only public route; the rest sit under `authGuard` (token in session storage `auth.profile`, not past
   `exp`). `authInterceptor` adds the Bearer header for `apiUrl` only; a 401 (not from login) signs out.
+- A 5xx shows its toast in `authInterceptor`, with the API's `detail`. Pages show other failures with `showApiError`, which skips
+  5xx so there is never a second toast; a page's inline load error still shows.
 - Login, logout and a 401 clear all of session storage, list filters included.
 - 系統管理 Admin (`adminOnly` in `navGroups`) and the AppUser reset button show only for the `Admin` role (case-sensitive),
   read from the token. The other Admin pages are still reachable by URL and their API accepts any user.

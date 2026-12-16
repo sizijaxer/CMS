@@ -32,7 +32,7 @@ import { PartnerLookup } from '../../../core/models/partner';
 import { PublishStatusLookup } from '../../../core/models/publish-status';
 import { CourseService } from '../../../core/services/course.service';
 import { LookupService } from '../../../core/services/lookup.service';
-import { apiErrorMessage } from '../../../core/utils/api-error.util';
+import { apiErrorMessage, showApiError } from '../../../core/utils/api-error.util';
 import { addYears, parseIsoDate, toIsoDate } from '../../../core/utils/date.util';
 import { maxVarcharBytes } from '../../../core/utils/varchar.util';
 
@@ -280,12 +280,7 @@ export class CourseForm implements OnInit {
       },
       error: (error) => {
         this.saving.set(false);
-        this.messages.add({
-          severity: 'error',
-          summary: '儲存失敗',
-          detail: apiErrorMessage(error),
-          life: 6000,
-        });
+        showApiError(this.messages, '儲存失敗', error);
       },
     });
   }

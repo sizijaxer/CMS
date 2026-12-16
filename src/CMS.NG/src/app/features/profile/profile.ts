@@ -7,7 +7,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { TagModule } from 'primeng/tag';
 
 import { AuthService } from '../../core/services/auth.service';
-import { apiErrorMessage } from '../../core/utils/api-error.util';
+import { showApiError } from '../../core/utils/api-error.util';
 import {
   PASSWORD_POLICY_MESSAGE,
   passwordPolicyValidator,
@@ -59,11 +59,7 @@ export class Profile {
       },
       error: (error) => {
         this.saving.set(false);
-        this.messages.add({
-          severity: 'error',
-          summary: '儲存失敗',
-          detail: apiErrorMessage(error),
-        });
+        showApiError(this.messages, '儲存失敗', error);
       },
     });
   }
@@ -132,11 +128,7 @@ export class Profile {
         if (fields) {
           this.serverErrors.set(fields);
         } else {
-          this.messages.add({
-            severity: 'error',
-            summary: '變更失敗',
-            detail: apiErrorMessage(error),
-          });
+          showApiError(this.messages, '變更失敗', error);
         }
       },
     });

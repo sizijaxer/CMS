@@ -13,7 +13,7 @@ import {
 } from '../../../core/models/featured-promo-item';
 import { FeaturedPromoItemService } from '../../../core/services/featured-promo-item.service';
 import { LookupService } from '../../../core/services/lookup.service';
-import { apiErrorMessage } from '../../../core/utils/api-error.util';
+import { apiErrorMessage, showApiError } from '../../../core/utils/api-error.util';
 import { addDays, parseIsoDate, startOfWeek, toIsoDate } from '../../../core/utils/date.util';
 import { loadSession, saveSession } from '../../../core/utils/session-storage.util';
 import { FeaturedPromoItemForm } from '../featured-promo-item-form/featured-promo-item-form';
@@ -204,12 +204,7 @@ export class FeaturedPromoItemList implements OnInit {
         this.load();
       },
       error: (error) => {
-        this.messages.add({
-          severity: 'error',
-          summary: failure,
-          detail: apiErrorMessage(error),
-          life: 6000,
-        });
+        showApiError(this.messages, failure, error);
         this.load(); // someone else may have changed the week
       },
     });

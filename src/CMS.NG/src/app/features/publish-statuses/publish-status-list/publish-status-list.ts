@@ -12,7 +12,7 @@ import { Subscription } from 'rxjs';
 
 import { PublishStatus, PublishStatusQuery } from '../../../core/models/publish-status';
 import { PublishStatusService } from '../../../core/services/publish-status.service';
-import { apiErrorMessage } from '../../../core/utils/api-error.util';
+import { showApiError } from '../../../core/utils/api-error.util';
 import { loadSession, saveSession } from '../../../core/utils/session-storage.util';
 
 const FILTERS_KEY = 'publish-status-list-filters';
@@ -151,6 +151,6 @@ export class PublishStatusList implements OnInit {
   }
 
   private showError(summary: string, error: unknown): void {
-    this.messages.add({ severity: 'error', summary, detail: apiErrorMessage(error), life: 6000 });
+    showApiError(this.messages, summary, error);
   }
 }

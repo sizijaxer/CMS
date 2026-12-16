@@ -9,7 +9,7 @@ import { Observable, map } from 'rxjs';
 import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { CourseGroupRequest } from '../../../core/models/course-group';
 import { CourseGroupService } from '../../../core/services/course-group.service';
-import { apiErrorMessage } from '../../../core/utils/api-error.util';
+import { apiErrorMessage, showApiError } from '../../../core/utils/api-error.util';
 
 const NOT_BLANK = /\S/;
 
@@ -84,12 +84,7 @@ export class CourseGroupForm implements OnInit {
       },
       error: (error) => {
         this.saving.set(false);
-        this.messages.add({
-          severity: 'error',
-          summary: '儲存失敗',
-          detail: apiErrorMessage(error),
-          life: 6000,
-        });
+        showApiError(this.messages, '儲存失敗', error);
       },
     });
   }

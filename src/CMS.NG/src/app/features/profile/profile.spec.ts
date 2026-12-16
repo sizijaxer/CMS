@@ -141,6 +141,22 @@ describe('Profile', () => {
     );
   });
 
+  it('shows one toast, not two, when the save fails with a 500', async () => {
+    await render();
+
+    type('New');
+    submit();
+    backend
+      .expectOne(PROFILE_URL)
+      .flush({ detail: '發生未預期的錯誤' }, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(add).toHaveBeenCalledOnceWith(
+      jasmine.objectContaining({ severity: 'error', detail: '發生未預期的錯誤' }),
+    );
+    expect(saveButton().disabled).toBeFalse();
+  });
+
   it('is linked from the user name in the sidebar', async () => {
     await render();
     const link = element.querySelector('.user-link')!;
