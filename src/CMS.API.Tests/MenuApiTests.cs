@@ -47,7 +47,7 @@ public class MenuApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixture>,
     {
         Assert.Equal(
             [
-                "系統管理 Admin: /app-roles, /app-users, /publish-statuses",
+                "系統管理 Admin: /app-roles, /app-users, /publish-statuses, /menu-authorizations",
                 "課程管理 Course: /partners, /course-groups, /courses",
                 "首頁 Home: /featured-promo-items",
             ],
@@ -133,7 +133,7 @@ public class MenuApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixture>,
         Assert.Equal(
             [
                 "首頁 Home: /featured-promo-items",
-                "系統管理 Admin: /app-roles, /app-users, /publish-statuses",
+                "系統管理 Admin: /app-roles, /app-users, /publish-statuses, /menu-authorizations",
                 "課程管理 Course: /partners, /courses, /course-groups",
             ],
             await Menu("helen"));
@@ -152,7 +152,7 @@ public class MenuApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixture>,
     public async Task Admin_only_pages_never_reach_other_roles()
     {
         await AddOlga("User");
-        await Assign("User", "/app-roles", "/app-users", "/publish-statuses");
+        await Assign("User", "/app-roles", "/app-users", "/publish-statuses", "/menu-authorizations");
 
         Assert.Equal("系統管理 Admin: /publish-statuses", (await Menu("olga", "User"))[0]);
     }

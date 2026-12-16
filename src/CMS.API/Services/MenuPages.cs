@@ -11,6 +11,7 @@ public static class MenuPages
     [
         new("/app-roles", AdminOnly: true),
         new("/app-users", AdminOnly: true),
+        new("/menu-authorizations", AdminOnly: true),
         new("/publish-statuses"),
         new("/partners"),
         new("/course-groups"),

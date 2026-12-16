@@ -88,6 +88,14 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'menu-authorizations',
+        title: '選單權限 Menu Authorization',
+        loadComponent: () =>
+          import('./features/menu-authorizations/menu-authorization/menu-authorization').then(
+            (m) => m.MenuAuthorizationPage,
+          ),
+      },
+      {
         path: 'publish-statuses',
         children: [
           {

@@ -1,0 +1,67 @@
+.unsaved {
+  align-self: center;
+  color: #b45309;
+}
+
+.grid {
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  padding: 0.6rem 0.75rem;
+  text-align: left;
+  font-weight: 600;
+}
+
+small {
+  color: #64748b;
+  font-weight: 400;
+}
+
+.role {
+  min-width: 7rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+
+  small {
+    display: block;
+  }
+}
+
+.group th {
+  background: #e2e8f0;
+}
+
+.item {
+  th {
+    min-width: 16rem;
+    padding-left: 1.5rem;
+    font-weight: 400;
+  }
+
+  th,
+  td {
+    border-top: 1px solid #f1f5f9;
+  }
+
+  td {
+    padding: 0.4rem 0.75rem;
+    text-align: center;
+  }
+
+  &:hover {
+    background: #f8fafc;
+  }
+
+  .changed {
+    background: #fef3c7;
+  }
+}

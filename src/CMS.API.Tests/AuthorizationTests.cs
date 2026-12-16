@@ -27,7 +27,7 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
     [
         "/api/app-roles", "/api/app-users", "/api/publish-statuses", "/api/partners", "/api/course-groups",
         "/api/courses", "/api/lookups/app-roles", "/api/lookups/promotions?promoCode=x", "/api/auth/me",
-        "/api/row-audits?tableName=Course&pkid=1", "/api/menu",
+        "/api/row-audits?tableName=Course&pkid=1", "/api/menu", "/api/menu-authorizations",
     ];
 
     [Fact]
@@ -49,7 +49,7 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
     }
 
     [Fact]
-    public void Only_role_and_user_management_requires_the_Admin_role()
+    public void Only_role_user_and_menu_management_requires_the_Admin_role()
     {
         var withRoles = fixture.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .Where(e => e.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(a => !string.IsNullOrEmpty(a.Roles)))
@@ -62,6 +62,7 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
                 "AppUsers.Create", "AppUsers.Delete", "AppUsers.Get", "AppUsers.GetAll", "AppUsers.Query",
                 "AppUsers.ResetPassword", "AppUsers.Update",
                 "Lookups.GetAppRoles", "Lookups.GetAppUsers",
+                "MenuAuthorizations.Get", "MenuAuthorizations.Save",
             ],
             withRoles.Order(StringComparer.Ordinal));
     }
@@ -82,6 +83,8 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
     [InlineData("POST", "/api/app-users/helen/reset-password")]
     [InlineData("GET", "/api/lookups/app-roles")]
     [InlineData("GET", "/api/lookups/app-users")]
+    [InlineData("GET", "/api/menu-authorizations")]
+    [InlineData("PUT", "/api/menu-authorizations")]
     public async Task Admin_only_endpoint_is_403_for_other_roles_and_saves_nothing(string method, string url)
     {
         var before = await RolesAndUsers();
