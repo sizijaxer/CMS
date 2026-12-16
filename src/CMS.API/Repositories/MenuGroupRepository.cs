@@ -117,7 +117,7 @@ public class MenuGroupRepository(IDbConnectionFactory db, IRowAuditWriter audit)
         await using var connection = await db.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync();
         // Locks the whole table, so moves made at the same time follow one another.
-        var groups = (await connection.QueryAsync<AuditRow>("""
+        var groups = (await connection.QueryAsync<GroupRow>("""
             SELECT pkid, LabelZh, LabelEn, DisplayOrder
             FROM MenuGroup WITH (UPDLOCK, HOLDLOCK)
             ORDER BY DisplayOrder, pkid
@@ -136,15 +136,16 @@ public class MenuGroupRepository(IDbConnectionFactory db, IRowAuditWriter audit)
             // Rows sort by DisplayOrder, then pkid: an equal value is enough only after a smaller pkid.
             if (i > 0)
                 places[i] = Math.Max(places[i], places[i - 1] + (groups[i - 1].Pkid < groups[i].Pkid ? 0 : 1));
-            var before = groups[i];
-            if (before.DisplayOrder == places[i])
+            var group = groups[i];
+            if (group.DisplayOrder == places[i])
                 continue;
 
+            var before = await ReadAuditRowAsync(connection, transaction, group.Pkid);
             await connection.ExecuteAsync(
                 "UPDATE MenuGroup SET DisplayOrder = @DisplayOrder WHERE pkid = @Pkid",
-                new { DisplayOrder = places[i], before.Pkid }, transaction);
-            var after = await ReadAuditRowAsync(connection, transaction, before.Pkid);
-            await audit.LogUpdateAsync(Table, before, after!, connection, transaction);
+                new { DisplayOrder = places[i], group.Pkid }, transaction);
+            var after = await ReadAuditRowAsync(connection, transaction, group.Pkid);
+            await audit.LogUpdateAsync(Table, before!, after!, connection, transaction);
         }
 
         await transaction.CommitAsync();

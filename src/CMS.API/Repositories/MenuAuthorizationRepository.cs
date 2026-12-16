@@ -18,10 +18,6 @@ public class MenuAuthorizationRepository(IDbConnectionFactory db, IRowAuditWrite
     private sealed record ItemRow(
         int GroupPkid, string GroupLabelZh, string GroupLabelEn, int Pkid, string LabelZh, string LabelEn, string Route);
 
-    /// <summary>A page that is no longer in <see cref="MenuPages"/> opens for no other role either.</summary>
-    private static bool IsAdminOnly(string route) =>
-        !MenuPages.All.Any(p => !p.AdminOnly && p.Route.Equals(route, StringComparison.OrdinalIgnoreCase));
-
     public async Task<MenuAuthorization> GetAsync()
     {
         await using var connection = await db.OpenAsync();
@@ -47,7 +43,7 @@ public class MenuAuthorizationRepository(IDbConnectionFactory db, IRowAuditWrite
             items
                 .GroupBy(i => (i.GroupPkid, i.GroupLabelZh, i.GroupLabelEn))
                 .Select(g => new MenuAuthorizationGroup(g.Key.GroupPkid, g.Key.GroupLabelZh, g.Key.GroupLabelEn,
-                    g.Select(i => new MenuAuthorizationItem(i.Pkid, i.LabelZh, i.LabelEn, i.Route, IsAdminOnly(i.Route)))
+                    g.Select(i => new MenuAuthorizationItem(i.Pkid, i.LabelZh, i.LabelEn, i.Route, MenuPages.IsAdminOnly(i.Route)))
                         .ToList()))
                 .ToList(),
             assignments.AsList());
@@ -62,16 +58,18 @@ public class MenuAuthorizationRepository(IDbConnectionFactory db, IRowAuditWrite
 
         // Lock every role, then every item, each in one order, so that saves wait for each other instead of
         // deadlocking and nothing named here is deleted or changed meanwhile. SQL decides which role an ID names,
-        // since the column ignores case; from here on the role's own spelling is used.
+        // since the column ignores case; from here on the role's own spelling is used. A role or item that is gone has
+        // no assignments left to remove, so only adding to it is refused.
         var named = request.Add.Concat(request.Remove).ToList();
         var roles = new Dictionary<string, string>();
         foreach (var roleId in named.Select(a => a.RoleId).Distinct().Order(StringComparer.OrdinalIgnoreCase))
         {
             if (await connection.QuerySingleOrDefaultAsync<string>(
                     "SELECT RoleId FROM AppRole WITH (UPDLOCK) WHERE RoleId = @roleId", new { roleId }, transaction)
-                is not { } stored)
+                is { } stored)
+                roles[roleId] = stored;
+            else if (request.Add.Any(a => a.RoleId == roleId))
                 return $"角色「{roleId}」不存在，可能已被刪除";
-            roles[roleId] = stored;
         }
 
         var items = new Dictionary<int, LockedItem>();
@@ -80,18 +78,21 @@ public class MenuAuthorizationRepository(IDbConnectionFactory db, IRowAuditWrite
             if (await connection.QuerySingleOrDefaultAsync<LockedItem>(
                     "SELECT pkid, LabelZh, LabelEn, Route FROM MenuItem WITH (UPDLOCK) WHERE pkid = @pkid",
                     new { pkid }, transaction)
-                is not { } stored)
+                is { } stored)
+                items[pkid] = stored;
+            else if (request.Add.Any(a => a.MenuItemPkid == pkid))
                 return $"選單項目（編號 {pkid}）不存在，可能已被刪除";
-            items[pkid] = stored;
         }
 
         var add = request.Add.Select(a => (RoleId: roles[a.RoleId], a.MenuItemPkid)).Distinct().ToList();
-        var remove = request.Remove.Select(a => (RoleId: roles[a.RoleId], a.MenuItemPkid)).Distinct().ToList();
+        var remove = request.Remove
+            .Where(a => roles.ContainsKey(a.RoleId) && items.ContainsKey(a.MenuItemPkid))
+            .Select(a => (RoleId: roles[a.RoleId], a.MenuItemPkid)).Distinct().ToList();
         if (add.Intersect(remove).Any())
             return "同一個角色的同一個選單項目不可同時新增及移除";
         if (add.Any(a => a.RoleId == RoleNames.Admin))
             return $"{RoleNames.Admin} 角色一律可看到所有選單項目，不可指派";
-        if (add.Select(a => items[a.MenuItemPkid]).FirstOrDefault(i => IsAdminOnly(i.Route)) is { } adminOnly)
+        if (add.Select(a => items[a.MenuItemPkid]).FirstOrDefault(i => MenuPages.IsAdminOnly(i.Route)) is { } adminOnly)
             return $"「{adminOnly.LabelZh} {adminOnly.LabelEn}」僅限 {RoleNames.Admin} 角色使用，不可指派";
 
         foreach (var (roleId, menuItemPkid) in remove)

@@ -20,9 +20,9 @@ Row Audit, API:
       commit: a failed change leaves no audit row.
 - [ ] Log a private `AuditRow` class holding exactly the table's columns in table order, read with
       `AuditSnapshot.ReadAsync`, not the API model. Insert: read it after. Update: before and after. Delete: before.
-- The writer fills the rest; never insert into `RowAudit` yourself. ActionDesc = first string column (Insert / Delete) or
-  comma-separated changed column names (Update; no change, no row). PrimaryKeyValues = pkid as a string.
-  UserName = the JWT `name`, else `system`. RowAudit's own `pkid` is IDENTITY.
+- The writer fills the rest; never insert into `RowAudit` yourself. ActionDesc = first string column (Insert / Delete;
+  `AppRoleMenuItem` passes its own `description`) or comma-separated changed column names (Update; no change, no row).
+  PrimaryKeyValues = pkid as a string. UserName = the JWT `name`, else `system`. RowAudit's own `pkid` is IDENTITY.
 
 Row Audit, UI:
 - [ ] Every detail and edit form page has `<app-row-audit-badge tableName="..." [pkid]="..." />` (`RowAuditBadge`) right

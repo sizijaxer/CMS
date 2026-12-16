@@ -98,8 +98,8 @@ Spec: `spec/menu/menu.spec.md`.
   new order, and raises equal ones only where the order needs it. Each changed group gets one RowAudit row; at the edge, none.
 - 選單權限 Menu Authorization (`/menu-authorizations`): one grid of items by role. `PUT /api/menu-authorizations` takes
   only the changes, `{ add, remove }` lists of `{ roleId, menuItemPkid }`, all or none. 400: adding to `Admin`, adding an
-  Admin-only page, an unknown role or item, or the same pair in both lists. Adding what exists or removing what does not is
-  no error. Saves lock the roles, then the items, so overlapping saves wait for each other.
+  Admin-only page, adding to a role or item that does not exist, or the same pair in both lists. Adding what exists or
+  removing what does not (its role or item may be gone too) is no error. Saves lock the roles, then the items, so overlapping saves wait for each other.
 - After a save, failed or not, the page reloads the grid behind the unsaved ticks, and drops only the ticks whose role or
   item is gone.
 - `AppRoleMenuItems` (API) is the one place that adds and deletes assignments, with their audit rows. Lock the role or item
@@ -124,6 +124,6 @@ Spec: `spec/menu/menu.spec.md`.
   signed-in user. ActionDesc is `varchar(1000)` in CP950, so long Chinese text is trimmed to fit its bytes.
 - Viewing: `GET /api/row-audits?tableName=Course&pkid=123` returns DateTime, UserName, ActionType and ActionDesc,
   newest first (ties by RowAudit.pkid); unknown tables give an empty list. `RowAuditBadge` (`core/components/`) sits
-  in the page header of every detail and edit form, and in the FeaturedPromoItem inline form when editing: it shows
+  in the page header of every detail and edit form, and in the FeaturedPromoItem inline form and the menu group dialog when editing: it shows
   the latest row and opens a `p-dialog` with the full history, reloaded on open. Any signed-in user can read any
   table's history, including AppRole and AppUser, whose own APIs are Admin-only. RowAudit has no index on TableName / PrimaryKeyValues.

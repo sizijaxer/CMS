@@ -42,7 +42,7 @@ public class MenuRepository(IDbConnectionFactory db) : IMenuRepository
                 WHERE a.MenuItemPkid = i.pkid AND ur.UserId = @userId))
             ORDER BY g.DisplayOrder, g.pkid, i.DisplayOrder, i.pkid
             """,
-            new { isAdmin, userId, assignable = MenuPages.All.Where(p => !p.AdminOnly).Select(p => p.Route) });
+            new { isAdmin, userId, assignable = MenuPages.Assignable });
 
         // GroupBy keeps the query's order; a group without visible items has no row, so it is left out.
         var groups = rows

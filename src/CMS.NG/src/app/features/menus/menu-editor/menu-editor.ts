@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   OnInit,
@@ -34,6 +35,7 @@ export class MenuEditor implements OnInit {
   private readonly messages = inject(MessageService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private destroyed = false;
 
   /** Null until it has loaded. */
   protected readonly groups = signal<MenuGroupNode[] | null>(null);
@@ -47,6 +49,13 @@ export class MenuEditor implements OnInit {
   protected readonly editing = signal<MenuGroupNode | null>(null);
   protected readonly deleteTarget = signal<MenuGroupNode | null>(null);
 
+  /** A confirmed delete that waits for the action under way. */
+  private waiting: (() => void) | null = null;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+  }
+
   ngOnInit(): void {
     this.load();
   }
@@ -56,15 +65,22 @@ export class MenuEditor implements OnInit {
       next: (groups) => {
         this.groups.set(groups);
         this.error.set(null);
-        this.working.set(false);
-        shown?.();
+        if (!this.destroyed) shown?.();
+        this.finish();
       },
       error: (error) => {
         this.groups.set(null);
         this.error.set(apiErrorMessage(error));
-        this.working.set(false);
+        this.finish();
       },
     });
+  }
+
+  private finish(): void {
+    this.working.set(false);
+    const waiting = this.waiting;
+    this.waiting = null;
+    waiting?.();
   }
 
   protected openDialog(group: MenuGroupNode | null): void {
@@ -97,6 +113,13 @@ export class MenuEditor implements OnInit {
   }
 
   protected confirmDelete(group: MenuGroupNode): void {
+    const remove = () =>
+      this.run(
+        () => this.service.delete(group.pkid),
+        '刪除失敗',
+        () =>
+          this.messages.add({ severity: 'success', summary: '已刪除', detail: this.name(group) }),
+      );
     this.deleteTarget.set(group);
     this.confirmation.confirm({
       header: '刪除確認',
@@ -105,13 +128,11 @@ export class MenuEditor implements OnInit {
       acceptButtonProps: { severity: 'danger' },
       rejectButtonProps: { severity: 'secondary' },
       defaultFocus: 'reject',
-      accept: () =>
-        this.run(
-          () => this.service.delete(group.pkid),
-          '刪除失敗',
-          () =>
-            this.messages.add({ severity: 'success', summary: '已刪除', detail: this.name(group) }),
-        ),
+      // Never dropped: the user has confirmed it and sees the dialog close.
+      accept: () => {
+        if (this.working()) this.waiting = remove;
+        else remove();
+      },
     });
   }
 

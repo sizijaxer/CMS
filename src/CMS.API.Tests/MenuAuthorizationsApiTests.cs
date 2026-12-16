@@ -192,13 +192,38 @@ public class MenuAuthorizationsApiTests(CmsApiFixture fixture) : IClassFixture<C
     }
 
     [Theory]
-    [InlineData("Nobody: /courses", "角色「Nobody」不存在")]
-    [InlineData("User: /nowhere", "選單項目")]
-    public async Task Removing_from_an_unknown_role_or_item_is_400(string refused, string text)
+    [InlineData("Nobody: /courses")]
+    [InlineData("User: /nowhere")]
+    public async Task Removing_from_a_role_or_item_that_is_gone_does_not_stop_the_other_changes(string gone)
+    {
+        await AssertSaved(add: ["User: /publish-statuses"], remove: [gone, "User: /courses"]);
+
+        Assert.Equal(
+            ["AppRoleMenuItem Helen Delete User: /courses", "AppRoleMenuItem Helen Insert User: /publish-statuses"],
+            (await Audits()).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_save_that_fails_halfway_leaves_no_change_and_no_audit_row()
     {
         var before = await Stored();
+        await Execute("""
+            CREATE TRIGGER FailInsert ON AppRoleMenuItem AFTER INSERT AS
+            IF EXISTS (SELECT 1 FROM inserted WHERE RoleId = N'User') THROW 50000, 'test failure', 1;
+            """);
+        try
+        {
+            var response = await Save(
+                add: ["Guest_1: /publish-statuses", "User: /publish-statuses"], remove: ["User: /courses"]);
+            Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        }
+        finally
+        {
+            await Execute("DROP TRIGGER FailInsert");
+        }
 
-        await AssertRefused(await Save(add: ["User: /publish-statuses"], remove: [refused]), text, before);
+        Assert.Equal(before, await Stored());
+        Assert.Empty(await Audits());
     }
 
     [Fact]

@@ -324,6 +324,19 @@ describe('MenuEditor', () => {
       expect(service.move).toHaveBeenCalledTimes(2);
     });
 
+    it('finishes quietly when the user leaves the page meanwhile', async () => {
+      const answer = new Subject<void>();
+      service.move.and.returnValue(answer);
+      await render();
+      await click('下移 系統管理 Admin');
+      fixture.destroy();
+
+      answer.next();
+      expect(menu.load).toHaveBeenCalledTimes(1);
+      // RxJS throws a subscriber's error in a timer; Jasmine fails the test on it.
+      await new Promise((resolve) => setTimeout(resolve));
+    });
+
     it('shows why a move failed, and refreshes the tree', async () => {
       service.move.and.returnValue(refuse(404, '找不到選單群組「2」'));
       await render();
@@ -352,6 +365,23 @@ describe('MenuEditor', () => {
       expect(service.delete).toHaveBeenCalledOnceWith(3);
       expect(headings()).toEqual(['系統管理 Admin', '課程管理 Course']);
       expect(menu.load).toHaveBeenCalledTimes(1);
+    });
+
+    it('deletes after a move that is still under way', async () => {
+      const answer = new Subject<void>();
+      service.move.and.returnValue(answer);
+      await render();
+      await click('下移 系統管理 Admin');
+      await click('刪除 <b>空的</b> Empty');
+      await click('刪除');
+      expect(service.delete).not.toHaveBeenCalled();
+
+      answer.next();
+      await settle();
+      expect(service.delete).toHaveBeenCalledOnceWith(3);
+      expect(messages.add).toHaveBeenCalledOnceWith(
+        jasmine.objectContaining({ summary: '已刪除' }),
+      );
     });
 
     it('says why a group with items was not deleted', async () => {
