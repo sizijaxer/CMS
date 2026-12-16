@@ -50,7 +50,7 @@ public class MenuGroupsApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
 
         Assert.Equal(
             [
-                "系統管理 Admin: /app-roles, /app-users, /publish-statuses, /menus",
+                "系統管理 Admin: /app-roles, /app-users, /publish-statuses, /menus, /menu-authorizations",
                 "課程管理 Course: /partners, /courses, /course-groups",
                 "空的 Empty: ",
                 "首頁 Home: /featured-promo-items",

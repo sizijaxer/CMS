@@ -94,6 +94,14 @@ export const routes: Routes = [
           import('./features/menus/menu-editor/menu-editor').then((m) => m.MenuEditor),
       },
       {
+        path: 'menu-authorizations',
+        title: '選單權限 Menu Authorization',
+        loadComponent: () =>
+          import('./features/menu-authorizations/menu-authorization/menu-authorization').then(
+            (m) => m.MenuAuthorizationPage,
+          ),
+      },
+      {
         path: 'publish-statuses',
         children: [
           {

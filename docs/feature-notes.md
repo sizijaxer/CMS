@@ -9,7 +9,7 @@ Reference implementation for new features: list with filters, view, add, edit, d
 - The primary key is `RoleId` (string), not `pkid`. It identifies the role in URLs and in the `PUT` body, and cannot
   be changed after creation. It may not contain `/` or be `.` or `..`; the rule is in both `AppRoleRequest` and `AppRoleForm`.
 - Users (`AppUserRole`) are saved as `UserIds: List<string>`, since the junction table references `AppUser.UserId`.
-- A role that still has users cannot be deleted (409).
+- A role that still has users cannot be deleted (409). Deleting a role also removes its menu assignments.
 - `Description` is optional, following the schema rather than the UI sample.
 
 ## AppUser (`系統管理 Admin\使用者 AppUser`)
@@ -51,8 +51,9 @@ Tokens
   read on every login: `sub` = UserId, `name`, `role` = every RoleId (absent if none), 24 h. No issuer or audience.
 - Validation reads the same key through `SysConfigSigningKeyManager`, cached 1 minute; a missing key refuses every token.
   Claims keep their JWT names (`MapInboundClaims = false`, `RoleClaimType = "role"`).
-- Every controller needs a token; only login is `[AllowAnonymous]`. The AppRole, AppUser and
-  menu group APIs and the two lookups need the `Admin` role (403 otherwise); every other API accepts any signed-in user.
+- Every controller needs a token; only login is `[AllowAnonymous]`. The AppRole, AppUser, menu group and menu
+  authorization APIs, and the AppRole and AppUser lookups, need the `Admin` role (403 otherwise); every other API accepts
+  any signed-in user.
   `AuthorizationTests` lists both, so a new exception must be added there on purpose. Swagger is public.
 - A token outlives deactivation, role changes and renames for its 24 h. No rate limit on wrong passwords.
 - Test clients carry a token for helen (Admin); key `test-signing-key-0123456789abcdef`. Set
@@ -95,6 +96,14 @@ Spec: `spec/menu/menu.spec.md`.
   A group with items cannot be deleted (409). Its items are read-only.
 - `PUT /api/menu-groups/{pkid}/move` `{ "direction": "up" | "down" }` gives the existing `DisplayOrder` values out again in the
   new order, and raises equal ones only where the order needs it. Each changed group gets one RowAudit row; at the edge, none.
+- 選單權限 Menu Authorization (`/menu-authorizations`): one grid of items by role. `PUT /api/menu-authorizations` takes
+  only the changes, `{ add, remove }` lists of `{ roleId, menuItemPkid }`, all or none. 400: adding to `Admin`, adding an
+  Admin-only page, an unknown role or item, or the same pair in both lists. Adding what exists or removing what does not is
+  no error. Saves lock the roles, then the items, so overlapping saves wait for each other.
+- After a save, failed or not, the page reloads the grid behind the unsaved ticks, and drops only the ticks whose role or
+  item is gone.
+- `AppRoleMenuItems` (API) is the one place that adds and deletes assignments, with their audit rows. Lock the role or item
+  row first.
 - `database/menu.sql` creates the tables and the starting menu, and gives the Course and Home items to every role that exists
   then, except `Admin`. Running it again changes nothing. Do not run it on `CMS` until the whole feature is done
   (issue #10): it adds starting items only to an empty menu.
@@ -106,7 +115,9 @@ Spec: `spec/menu/menu.spec.md`.
   with `AuditSnapshot.ReadAsync`), so ActionDesc follows table column order, not the API model.
 - ActionDesc: the first string column for Insert and Delete; the changed column names, comma-separated, for Update.
   An Update that changes no column writes no row. Junction tables (role users, course certifications and job
-  categories) are not audited, so changing only those writes nothing.
+  categories) are not audited, so changing only those writes nothing. The exception is `AppRoleMenuItem`: one Insert or
+  Delete row per assignment, also when its role is deleted, with the ActionDesc `User: /courses` (role and page) passed as
+  the writer's optional `description`.
 - Also audited: AppUser reset password and Auth profile / change password (`AppUser` Update rows, the password
   hash named but never written), and FeaturedPromoItem slot moves (one Update row per row moved, so a swap writes two).
 - UserName is the token's `name`, which stays old after a profile rename until the next login; `system` without a
