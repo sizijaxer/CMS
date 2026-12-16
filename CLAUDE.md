@@ -10,6 +10,33 @@ existing SQL Server database. `database/*.sql` is the schema source of truth.
 - Every API endpoint needs a JWT. Never answer 401 for a business error: the UI signs out on any 401.
 - Before upgrading a package, read "Package versions" in `docs/setup-notes.md`.
 
+## Cross-Cutting Conventions
+
+Checklist for every feature. Copy AppRole; background is in `docs/feature-notes.md`.
+
+Row Audit, API:
+- [ ] Every repository Insert / Update / Delete calls `IRowAuditWriter` (`LogInsertAsync` / `LogUpdateAsync` /
+      `LogDeleteAsync`) with the real table name, passing the change's own connection and transaction, before the
+      commit: a failed change leaves no audit row.
+- [ ] Log a private `AuditRow` class holding exactly the table's columns in table order, read with
+      `AuditSnapshot.ReadAsync`, not the API model. Insert: read it after. Update: before and after. Delete: before.
+- The writer fills the rest; never insert into `RowAudit` yourself. ActionDesc = first string column (Insert / Delete) or
+  comma-separated changed column names (Update; no change, no row). PrimaryKeyValues = pkid as a string.
+  UserName = the JWT `name`, else `system`. RowAudit's own `pkid` is IDENTITY.
+
+Row Audit, UI:
+- [ ] Every detail and edit form page has `<app-row-audit-badge tableName="..." [pkid]="..." />` (`RowAuditBadge`) right
+      after the `<h1>` in `.page-header` (our toolbar; there is no `p-toolbar`), only once the record is loaded. It shows the
+      latest change and opens the full trail (`GET /api/row-audits?tableName=&pkid=`).
+
+Exceptions:
+- [ ] No try/catch for unexpected errors in controllers or repositories: `UseExceptionHandler` logs them in full and
+      `UnhandledExceptionHandler` returns the generic 500. Catch only what has its own answer (duplicate key, foreign key).
+- [ ] Never put exception text, a stack trace, SQL or connection details in a response. 401, 403 and validation
+      responses stay as they are.
+- [ ] In Angular, `authInterceptor` shows the toast for any 5xx and sends a 401 to Login. Pages toast their other
+      failures with `showApiError`, which skips 5xx; validation errors stay on the form.
+
 ## Commands (repository root)
 
 ```powershell
