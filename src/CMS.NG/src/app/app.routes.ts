@@ -88,6 +88,12 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'menus',
+        title: '選單維護 Menu',
+        loadComponent: () =>
+          import('./features/menus/menu-editor/menu-editor').then((m) => m.MenuEditor),
+      },
+      {
         path: 'publish-statuses',
         children: [
           {

@@ -64,6 +64,7 @@ BEGIN
 		(N'Admin', N'角色', N'AppRole', N'/app-roles', 'pi-id-card', 1),
 		(N'Admin', N'使用者', N'AppUser', N'/app-users', 'pi-users', 2),
 		(N'Admin', N'發布狀態', N'PublishStatus', N'/publish-statuses', 'pi-flag', 3),
+		(N'Admin', N'選單維護', N'Menu', N'/menus', 'pi-list', 4),
 		(N'Course', N'合作廠商', N'Partner', N'/partners', 'pi-building', 1),
 		(N'Course', N'課程群組', N'CourseGroup', N'/course-groups', 'pi-sitemap', 2),
 		(N'Course', N'課程', N'Course', N'/courses', 'pi-book', 3),

@@ -51,8 +51,8 @@ Tokens
   read on every login: `sub` = UserId, `name`, `role` = every RoleId (absent if none), 24 h. No issuer or audience.
 - Validation reads the same key through `SysConfigSigningKeyManager`, cached 1 minute; a missing key refuses every token.
   Claims keep their JWT names (`MapInboundClaims = false`, `RoleClaimType = "role"`).
-- Every controller needs a token; only login is `[AllowAnonymous]`. The AppRole and AppUser APIs and
-  their two lookups need the `Admin` role (403 otherwise); every other API accepts any signed-in user.
+- Every controller needs a token; only login is `[AllowAnonymous]`. The AppRole, AppUser and
+  menu group APIs and the two lookups need the `Admin` role (403 otherwise); every other API accepts any signed-in user.
   `AuthorizationTests` lists both, so a new exception must be added there on purpose. Swagger is public.
 - A token outlives deactivation, role changes and renames for its 24 h. No rate limit on wrong passwords.
 - Test clients carry a token for helen (Admin); key `test-signing-key-0123456789abcdef`. Set
@@ -90,6 +90,11 @@ Spec: `spec/menu/menu.spec.md`.
   without a page. Home skips an item whose page the running frontend does not have, or the two would redirect forever.
 - `MenuService` loads the menu at sign-in and on refresh, and drops it on logout. A failed load keeps the user signed in and
   shows an error with 重試 in the sidebar; there is no built-in menu.
+- The menu editor (`/menus`, `系統管理 Admin\選單維護 Menu`) uses `/api/menu-groups`, Admin only: the full tree, and adding,
+  renaming, moving and deleting groups. Each action saves at once, then reloads the tree and the Admin's own sidebar.
+  A group with items cannot be deleted (409). Its items are read-only.
+- `PUT /api/menu-groups/{pkid}/move` `{ "direction": "up" | "down" }` gives the existing `DisplayOrder` values out again in the
+  new order, and raises equal ones only where the order needs it. Each changed group gets one RowAudit row; at the edge, none.
 - `database/menu.sql` creates the tables and the starting menu, and gives the Course and Home items to every role that exists
   then, except `Admin`. Running it again changes nothing. Do not run it on `CMS` until the whole feature is done
   (issue #10): it adds starting items only to an empty menu.

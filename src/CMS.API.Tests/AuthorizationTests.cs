@@ -28,6 +28,7 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
         "/api/app-roles", "/api/app-users", "/api/publish-statuses", "/api/partners", "/api/course-groups",
         "/api/courses", "/api/lookups/app-roles", "/api/lookups/promotions?promoCode=x", "/api/auth/me",
         "/api/row-audits?tableName=Course&pkid=1", "/api/menu",
+        "/api/menu-groups",
     ];
 
     [Fact]
@@ -62,6 +63,8 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
                 "AppUsers.Create", "AppUsers.Delete", "AppUsers.Get", "AppUsers.GetAll", "AppUsers.Query",
                 "AppUsers.ResetPassword", "AppUsers.Update",
                 "Lookups.GetAppRoles", "Lookups.GetAppUsers",
+                "MenuGroups.Create", "MenuGroups.Delete", "MenuGroups.Get", "MenuGroups.GetAll", "MenuGroups.Move",
+                "MenuGroups.Update",
             ],
             withRoles.Order(StringComparer.Ordinal));
     }
