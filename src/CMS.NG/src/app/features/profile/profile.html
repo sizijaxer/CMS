@@ -1,0 +1,39 @@
+<form [formGroup]="form" (ngSubmit)="save()">
+  <header class="page-header">
+    <h1>我的資料</h1>
+    <span class="subtitle">My Profile</span>
+    <div class="actions">
+      <p-button
+        type="submit"
+        label="儲存"
+        icon="pi pi-check"
+        [disabled]="form.pristine"
+        [loading]="saving()"
+      />
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="field">
+      <label for="userId">使用者帳號</label>
+      <input pInputText id="userId" [value]="auth.profile()?.userId ?? ''" readonly disabled />
+    </div>
+    <div class="field">
+      <label for="userName">使用者名稱 <span class="required">*</span></label>
+      <input pInputText id="userName" formControlName="userName" autocomplete="name" />
+      @if (showError()) {
+        <small class="error">必填，最多 200 字</small>
+      }
+    </div>
+    <div class="field">
+      <span class="label" id="roles-label">角色</span>
+      <div class="roles" aria-labelledby="roles-label">
+        @for (role of auth.roles(); track role) {
+          <p-tag severity="secondary" [value]="role" />
+        } @empty {
+          <span class="none">（無）</span>
+        }
+      </div>
+    </div>
+  </section>
+</form>

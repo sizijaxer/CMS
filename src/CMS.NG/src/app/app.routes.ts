@@ -15,6 +15,11 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: homeRedirect },
       {
+        path: 'profile',
+        title: '我的資料 My Profile',
+        loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),
+      },
+      {
         path: 'app-roles',
         children: [
           {

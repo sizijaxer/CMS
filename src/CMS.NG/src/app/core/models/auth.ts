@@ -9,3 +9,13 @@ export interface UserProfile {
   userName: string;
   accessToken: string;
 }
+
+/** PUT /api/auth/profile. The user is the one in the token; only the name can change. */
+export interface ProfileRequest {
+  userName: string;
+}
+
+export interface ProfileResponse {
+  userId: string;
+  userName: string;
+}

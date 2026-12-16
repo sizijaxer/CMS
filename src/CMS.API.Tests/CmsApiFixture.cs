@@ -39,10 +39,11 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     }
 
     /// <summary>A token like POST /api/auth/login issues, signed with <paramref name="key"/>.</summary>
-    public static string CreateToken(string key = SigningKey, DateTime? expires = null, params string[] roles)
+    public static string CreateToken(
+        string key = SigningKey, DateTime? expires = null, string userId = "helen", params string[] roles)
     {
         var expiry = expires ?? DateTime.UtcNow.AddHours(24);
-        var claims = new Dictionary<string, object> { ["sub"] = "helen", ["name"] = "Helen" };
+        var claims = new Dictionary<string, object> { ["sub"] = userId, ["name"] = "Helen" };
         claims["role"] = roles.Length > 0 ? roles : ["Admin"];
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {

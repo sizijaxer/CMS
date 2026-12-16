@@ -44,4 +44,23 @@ public class AuthController(IAuthRepository repository, IAccessTokenService toke
         User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? "",
         User.FindFirstValue(JwtRegisteredClaimNames.Name) ?? "",
         User.FindAll("role").Select(c => c.Value).ToList());
+
+    /// <summary>
+    /// Changes the signed-in user's UserName. The user is the token's `sub`; nothing in the body can name another
+    /// user or change roles. The token keeps the old name until the next login.
+    /// </summary>
+    [HttpPut("profile")]
+    [ProducesResponseType<ProfileResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ProfileResponse>> UpdateProfile(ProfileRequest request)
+    {
+        if (User.FindFirstValue(JwtRegisteredClaimNames.Sub) is not { Length: > 0 } userId)
+            return Unauthorized();
+
+        return await repository.UpdateUserNameAsync(userId, request.UserName)
+            ? new ProfileResponse(userId, request.UserName)
+            : Problem(detail: "找不到使用者，或帳號已停用", statusCode: StatusCodes.Status404NotFound);
+    }
 }

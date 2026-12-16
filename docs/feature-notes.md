@@ -60,6 +60,10 @@ Custom page, not the usual list/detail/form. Spec: `spec/custom/FeaturedPromoIte
 - The test fixture seeds the key `test-signing-key-0123456789abcdef`, and its clients send a token for helen (Admin)
   by default; clear `DefaultRequestHeaders.Authorization` to test anonymous calls.
 - Roles are not enforced by the API: any signed-in user may call any endpoint, including the Admin ones.
+- `PUT /api/auth/profile` `{ userName }` renames the token's user (`sub`, exact match) and returns `{ userId, userName }`.
+  The body has no other member, so a UserId or roles sent with it are ignored. The name is trimmed, then required and at
+  most 200 characters (400). An inactive or unknown user is 404. The token's `name` (and so `GET /api/auth/me`) keeps
+  the old name until the next login.
 
 ## Login page and session (Angular)
 
@@ -72,3 +76,5 @@ Custom page, not the usual list/detail/form. Spec: `spec/custom/FeaturedPromoIte
 - The sidebar shows the user name and a logout button. 系統管理 Admin (`adminOnly` in `navGroups`) shows only when the
   token's `role` claims include `Admin` (case-sensitive). That hides the menu; the pages are still reachable by URL.
 - `/` opens 角色 AppRole for an Admin and 合作廠商 Partner for anyone else.
+- 我的資料 My Profile (`/profile`, linked from the user name in the sidebar) shows UserId and the token's roles read-only
+  and saves UserName; on success the sidebar and `auth.profile` in session storage get the new name, the token does not.

@@ -33,4 +33,14 @@ public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
 
         return new AuthenticatedUser(candidate.UserId, candidate.UserName, roleIds);
     }
+
+    public async Task<bool> UpdateUserNameAsync(string userId, string userName)
+    {
+        await using var connection = await db.OpenAsync();
+        // COLLATE: the column ignores case, but the token's UserId names exactly one user.
+        return await connection.ExecuteAsync("""
+            UPDATE AppUser SET UserName = @userName
+            WHERE UserId = @userId COLLATE Latin1_General_100_BIN2 AND IsActive = 1
+            """, new { userId, userName }) > 0;
+    }
 }

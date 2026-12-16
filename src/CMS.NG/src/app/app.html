@@ -14,8 +14,17 @@
     <aside class="sidebar" id="sidebar">
       <div class="brand">CMS</div>
       <div class="user">
-        <i class="pi pi-user"></i>
-        <span class="user-name">{{ auth.userName() }}</span>
+        <a
+          class="user-link"
+          routerLink="/profile"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          title="我的資料 My Profile"
+        >
+          <i class="pi pi-user"></i>
+          <span class="user-name">{{ auth.userName() }}</span>
+          <span class="visually-hidden">（我的資料 My Profile）</span>
+        </a>
         <button type="button" class="logout" title="登出" aria-label="登出" (click)="auth.logout()">
           <i class="pi pi-sign-out"></i>
         </button>

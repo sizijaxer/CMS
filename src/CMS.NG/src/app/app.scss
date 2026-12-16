@@ -47,12 +47,47 @@ $slide: 0.3s cubic-bezier(0, 0, 0.2, 1);
   border-bottom: 1px solid #e2e8f0;
   color: #475569;
 
-  .user-name {
+  .user-link {
+    display: flex;
     overflow: hidden;
     flex: 1;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 6px;
+    margin-left: -6px;
+    border-radius: 6px;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      background: #f1f5f9;
+    }
+
+    &.active {
+      background: var(--p-primary-50);
+      color: var(--p-primary-900);
+      font-weight: 700;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--p-primary-500);
+    }
+  }
+
+  .user-name {
+    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
+
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .logout {

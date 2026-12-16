@@ -4,11 +4,12 @@ import { Router } from '@angular/router';
 import { environment } from '@env/environment';
 import { Observable, tap } from 'rxjs';
 
-import { LoginRequest, UserProfile } from '../models/auth';
+import { LoginRequest, ProfileResponse, UserProfile } from '../models/auth';
 import { loadSession, saveSession } from '../utils/session-storage.util';
 
 export const PROFILE_KEY = 'auth.profile';
 export const LOGIN_URL = `${environment.apiUrl}/auth/login`;
+export const PROFILE_URL = `${environment.apiUrl}/auth/profile`;
 
 /** The JWT payload's claims, or null if the token cannot be read. */
 export function decodeToken(token: string): Record<string, unknown> | null {
@@ -62,6 +63,22 @@ export class AuthService {
         sessionStorage.clear();
         saveSession(PROFILE_KEY, profile);
         this.profileState.set(profile);
+      }),
+    );
+  }
+
+  /**
+   * Saves the signed-in user's name. On success the shell and session storage show the new name at once; the
+   * token keeps the old one until the next login.
+   */
+  updateProfile(userName: string): Observable<ProfileResponse> {
+    return this.http.put<ProfileResponse>(PROFILE_URL, { userName }).pipe(
+      tap((saved) => {
+        const profile = this.profileState();
+        if (!profile) return;
+        const updated = { ...profile, userName: saved.userName };
+        saveSession(PROFILE_KEY, updated);
+        this.profileState.set(updated);
       }),
     );
   }
