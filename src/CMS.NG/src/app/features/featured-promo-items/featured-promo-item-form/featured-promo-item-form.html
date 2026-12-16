@@ -1,0 +1,53 @@
+<form [formGroup]="form" (ngSubmit)="save()">
+  <div class="field">
+    <label for="promoCode">PromoCode <span class="required">*</span></label>
+    <p-autocomplete
+      inputId="promoCode"
+      formControlName="promotion"
+      [suggestions]="suggestions()"
+      optionLabel="promoCode"
+      dataKey="pkid"
+      placeholder="輸入 PromoCode 查詢"
+      fluid
+      appendTo="body"
+      emptyMessage="查無 PromoCode"
+      (completeMethod)="search($event)"
+    >
+      <ng-template #item let-promotion>
+        <span>
+          {{ promotion.promoCode }} <small>{{ promotion.topic }}</small>
+        </span>
+      </ng-template>
+    </p-autocomplete>
+    @if (invalid('promotion')) {
+      <small class="error">
+        {{ form.controls.promotion.hasError('unknown') ? '找不到此 PromoCode' : '必填' }}
+      </small>
+    }
+  </div>
+  <div class="field">
+    <label for="topic">主題 Topic <span class="required">*</span></label>
+    <input pInputText id="topic" formControlName="topic" />
+    @if (invalid('topic')) {
+      <small class="error">必填，最多 100 字</small>
+    }
+  </div>
+  <div class="field">
+    <label for="description">說明 Description <span class="required">*</span></label>
+    <input pInputText id="description" formControlName="description" />
+    @if (invalid('description')) {
+      <small class="error">必填，最多 300 字</small>
+    }
+  </div>
+  <div class="form-actions">
+    <p-button type="submit" label="儲存" icon="pi pi-check" [loading]="saving()" />
+    <p-button
+      type="button"
+      label="取消"
+      icon="pi pi-times"
+      severity="secondary"
+      [disabled]="saving()"
+      (onClick)="cancelled.emit()"
+    />
+  </div>
+</form>

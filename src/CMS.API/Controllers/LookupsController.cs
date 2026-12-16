@@ -28,4 +28,11 @@ public class LookupsController(ILookupRepository repository) : ControllerBase
 
     [HttpGet("job-categories")]
     public Task<IEnumerable<JobCategoryLookup>> GetJobCategories() => repository.GetJobCategoriesAsync();
+
+    [HttpGet("training-centers")]
+    public Task<IEnumerable<TrainingCenterLookup>> GetTrainingCenters() => repository.GetTrainingCentersAsync();
+
+    /// <summary>At most 20 promotions whose PromoCode contains the keyword, an exact match first.</summary>
+    [HttpGet("promotions")]
+    public Task<IEnumerable<PromotionLookup>> GetPromotions(string? promoCode) => repository.GetPromotionsAsync(promoCode);
 }

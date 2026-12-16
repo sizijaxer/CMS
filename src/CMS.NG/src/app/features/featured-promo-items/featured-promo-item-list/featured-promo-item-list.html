@@ -1,0 +1,159 @@
+<header class="page-header">
+  <h1>上稿作業 FeaturedPromoItem</h1>
+  <span class="subtitle">首頁精選活動</span>
+</header>
+
+@if (centerPkid() !== null) {
+  <p-tabs [value]="centerPkid()!" (valueChange)="selectCenter(+$event!)" scrollable>
+    <p-tablist>
+      @for (center of centers(); track center.pkid) {
+        <p-tab [value]="center.pkid" [disabled]="locked()">{{ center.name }}</p-tab>
+      }
+    </p-tablist>
+  </p-tabs>
+
+  <div class="week">
+    <p-button
+      icon="pi pi-angle-double-left"
+      severity="secondary"
+      text
+      rounded
+      ariaLabel="上一週"
+      [disabled]="locked()"
+      (onClick)="moveWeek(-1)"
+    />
+    <span aria-live="polite">{{ weekLabel() }}</span>
+    <p-button
+      icon="pi pi-angle-double-right"
+      severity="secondary"
+      text
+      rounded
+      ariaLabel="下一週"
+      [disabled]="locked()"
+      (onClick)="moveWeek(1)"
+    />
+  </div>
+}
+
+@if (error()) {
+  <section class="card" role="alert">{{ error() }}</section>
+} @else if (days(); as days) {
+  <div class="schedule">
+    <table>
+      <thead>
+        <tr>
+          <th class="slot">版位</th>
+          <th class="actions">操作</th>
+          <th class="code">PromoCode</th>
+          <th class="topic">主題 Topic</th>
+          <th>說明 Description</th>
+        </tr>
+      </thead>
+      @for (day of days; track day.scheduleOn) {
+        <tbody>
+          <tr class="day">
+            <th colspan="5" scope="rowgroup">{{ day.label }}</th>
+          </tr>
+          @for (row of day.rows; track row.slot) {
+            @if (isEditing(day.scheduleOn, row.slot)) {
+              <tr>
+                <td class="slot">{{ row.slot }}</td>
+                <td colspan="4">
+                  <app-featured-promo-item-form
+                    [place]="editing()!.place"
+                    [pkid]="editing()!.pkid"
+                    [initial]="editing()!.initial"
+                    (saved)="onSaved()"
+                    (failed)="refresh()"
+                    (cancelled)="editing.set(null)"
+                  />
+                </td>
+              </tr>
+            } @else {
+              <tr class="slot-row">
+                <td class="slot">{{ row.slot }}</td>
+                <td class="actions">
+                  <p-button
+                    icon="pi pi-plus"
+                    severity="secondary"
+                    text
+                    size="small"
+                    title="下移"
+                    [ariaLabel]="row.name + ' 下移'"
+                    [disabled]="locked() || !row.item || row.slot === 3"
+                    (onClick)="move(row.item!, row.slot + 1)"
+                  />
+                  <p-button
+                    icon="pi pi-minus"
+                    severity="secondary"
+                    text
+                    size="small"
+                    title="上移"
+                    [ariaLabel]="row.name + ' 上移'"
+                    [disabled]="locked() || !row.item || row.slot === 1"
+                    (onClick)="move(row.item!, row.slot - 1)"
+                  />
+                  <p-button
+                    label="編輯"
+                    severity="info"
+                    text
+                    size="small"
+                    [ariaLabel]="row.name + ' 編輯'"
+                    [disabled]="locked()"
+                    (onClick)="edit(day.scheduleOn, row)"
+                  />
+                  @if (row.item; as item) {
+                    <p-button
+                      label="複製"
+                      severity="secondary"
+                      text
+                      size="small"
+                      [ariaLabel]="row.name + ' 複製'"
+                      [disabled]="locked()"
+                      (onClick)="copy(item)"
+                    />
+                    <p-button
+                      label="刪除"
+                      severity="danger"
+                      text
+                      size="small"
+                      [ariaLabel]="row.name + ' 刪除'"
+                      [disabled]="locked()"
+                      (onClick)="confirmDelete(item)"
+                    />
+                  } @else {
+                    <p-button
+                      label="貼上"
+                      severity="secondary"
+                      text
+                      size="small"
+                      [ariaLabel]="row.name + ' 貼上'"
+                      [disabled]="locked() || !copied()"
+                      (onClick)="edit(day.scheduleOn, row, copied())"
+                    />
+                  }
+                </td>
+                <td class="code">{{ row.item?.promoCode }}</td>
+                <td class="topic">{{ row.item?.topic }}</td>
+                <td>{{ row.item?.description }}</td>
+              </tr>
+            }
+          }
+        </tbody>
+      }
+    </table>
+  </div>
+} @else {
+  <section class="card">載入中…</section>
+}
+
+<p-confirmDialog>
+  <!-- A template rather than a message string, which PrimeNG would render as HTML. -->
+  <ng-template #message>
+    <i class="pi pi-exclamation-triangle"></i>
+    <span>
+      確定要刪除 {{ deleteTarget()?.scheduleOn }} 版位 {{ deleteTarget()?.slot }} 的
+      <b>{{ deleteTarget()?.promoCode }}</b> {{ deleteTarget()?.topic }}？
+    </span>
+  </ng-template>
+</p-confirmDialog>

@@ -43,3 +43,16 @@ public class JobCategoryLookup
     public short Pkid { get; set; }
     public string Description { get; set; } = "";
 }
+
+public class TrainingCenterLookup
+{
+    public short Pkid { get; set; }
+    public string Name { get; set; } = "";
+}
+
+public class PromotionLookup
+{
+    public int Pkid { get; set; }
+    public string PromoCode { get; set; } = "";
+    public string Topic { get; set; } = "";
+}

@@ -31,6 +31,16 @@ export class App {
         { label: '課程 Course', icon: 'pi pi-book', link: '/courses' },
       ],
     },
+    {
+      label: '首頁 Home',
+      items: [
+        {
+          label: '上稿作業 FeaturedPromoItem',
+          icon: 'pi pi-calendar',
+          link: '/featured-promo-items',
+        },
+      ],
+    },
   ];
 
   protected readonly menuHidden = signal(false);

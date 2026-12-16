@@ -13,6 +13,8 @@ public interface ILookupRepository
     Task<IEnumerable<CourseGroupLookup>> GetCourseGroupsAsync();
     Task<IEnumerable<CertificationLookup>> GetCertificationsAsync();
     Task<IEnumerable<JobCategoryLookup>> GetJobCategoriesAsync();
+    Task<IEnumerable<TrainingCenterLookup>> GetTrainingCentersAsync();
+    Task<IEnumerable<PromotionLookup>> GetPromotionsAsync(string? promoCode);
 }
 
 public class LookupRepository(IDbConnectionFactory db) : ILookupRepository
@@ -68,5 +70,23 @@ public class LookupRepository(IDbConnectionFactory db) : ILookupRepository
         await using var connection = await db.OpenAsync();
         return await connection.QueryAsync<JobCategoryLookup>(
             "SELECT pkid, Description FROM JobCategory ORDER BY pkid");
+    }
+
+    public async Task<IEnumerable<TrainingCenterLookup>> GetTrainingCentersAsync()
+    {
+        await using var connection = await db.OpenAsync();
+        return await connection.QueryAsync<TrainingCenterLookup>(
+            "SELECT pkid, Name FROM TrainingCenter ORDER BY DisplayOrder, pkid");
+    }
+
+    public async Task<IEnumerable<PromotionLookup>> GetPromotionsAsync(string? promoCode)
+    {
+        await using var connection = await db.OpenAsync();
+        return await connection.QueryAsync<PromotionLookup>("""
+            SELECT TOP 20 pkid, PromoCode, Topic
+            FROM Promotion2
+            WHERE @Pattern IS NULL OR PromoCode LIKE @Pattern
+            ORDER BY CASE WHEN PromoCode = @Exact THEN 0 ELSE 1 END, pkid DESC
+            """, new { Pattern = SqlHelper.ToLikePattern(promoCode), Exact = promoCode?.Trim() });
     }
 }

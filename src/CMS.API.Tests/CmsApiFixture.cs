@@ -9,8 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CMS.API.Tests;
 
 /// <summary>
-/// Hosts the API against a throwaway database built from database/admin.sql and course.sql, so the
-/// tests run the real SQL without touching the CMS database. Set CMS_TEST_SERVER to use another SQL Server.
+/// Hosts the API against a throwaway database built from database/admin.sql, course.sql and
+/// promotion.sql, so the tests run the real SQL without touching the CMS database. Set CMS_TEST_SERVER to use another SQL Server.
 /// </summary>
 public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -37,7 +37,7 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
         await using var connection = Connect();
         await connection.OpenAsync();
-        foreach (var file in new[] { "admin.sql", "course.sql" })
+        foreach (var file in new[] { "admin.sql", "course.sql", "promotion.sql" })
             await RunScriptAsync(connection, file);
     }
 
@@ -51,10 +51,12 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
             if (string.IsNullOrWhiteSpace(sql))
                 continue;
 
-            // Each script is a standalone export, so tables such as PublishStatus appear in more than one.
-            var table = Regex.Match(sql, @"CREATE\s+TABLE\s+\[dbo\]\.\[(\w+)\]", RegexOptions.IgnoreCase);
-            if (table.Success && await connection.ExecuteScalarAsync<int?>(
-                    "SELECT OBJECT_ID(@name, 'U')", new { name = table.Groups[1].Value }) is not null)
+            // Each script is a standalone export, so tables such as PublishStatus, and their
+            // constraints, appear in more than one.
+            var created = Regex.Match(
+                sql, @"(?:CREATE\s+TABLE\s+\[dbo\]\.|ADD\s+CONSTRAINT\s+)\[(\w+)\]", RegexOptions.IgnoreCase);
+            if (created.Success && await connection.ExecuteScalarAsync<int?>(
+                    "SELECT OBJECT_ID(@name)", new { name = created.Groups[1].Value }) is not null)
                 continue;
 
             await connection.ExecuteAsync(sql);
@@ -66,6 +68,9 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await using var connection = Connect();
         await connection.ExecuteAsync("""
+            DELETE FROM FeaturedPromoItem;
+            DELETE FROM Promotion2;
+            DELETE FROM TrainingCenter;
             DELETE FROM CourseFAQ;
             DELETE FROM CourseRelatedLink;
             DELETE FROM LinkDefinition;

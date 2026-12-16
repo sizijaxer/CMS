@@ -1,4 +1,4 @@
-import { addYears, parseIsoDate, toIsoDate } from './date.util';
+import { addDays, addYears, parseIsoDate, startOfWeek, toIsoDate } from './date.util';
 
 describe('date.util', () => {
   it('formats the local date, padding month and day', () => {
@@ -28,5 +28,21 @@ describe('date.util', () => {
     expect(toIsoDate(addYears(new Date(2026, 5, 3), 10))).toBe('2036-06-03');
     expect(toIsoDate(addYears(new Date(2028, 1, 29), 10))).toBe('2038-02-28');
     expect(toIsoDate(addYears(new Date(2028, 1, 29), 4))).toBe('2032-02-29');
+  });
+
+  it('adds days across month and year ends', () => {
+    expect(toIsoDate(addDays(new Date(2026, 11, 30), 7))).toBe('2027-01-06');
+    expect(toIsoDate(addDays(new Date(2026, 2, 1), -1))).toBe('2026-02-28');
+  });
+
+  it('starts the week on Monday, with Sunday as its last day', () => {
+    const monday = (day: number) => toIsoDate(startOfWeek(new Date(2026, 2, day)));
+    expect([15, 16, 18, 22, 23].map(monday)).toEqual([
+      '2026-03-09',
+      '2026-03-16',
+      '2026-03-16',
+      '2026-03-16',
+      '2026-03-23',
+    ]);
   });
 });

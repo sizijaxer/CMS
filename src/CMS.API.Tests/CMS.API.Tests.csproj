@@ -26,6 +26,7 @@
   <ItemGroup>
     <None Include="..\..\database\admin.sql" Link="admin.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\database\course.sql" Link="course.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\database\promotion.sql" Link="promotion.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

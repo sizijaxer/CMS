@@ -1,0 +1,66 @@
+.week {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+
+  span {
+    min-width: 8rem;
+    text-align: center;
+  }
+}
+
+.schedule {
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+}
+
+table {
+  width: 100%;
+  min-width: 70rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+th {
+  padding: 0.6rem 0.75rem;
+  text-align: left;
+  font-weight: 600;
+}
+
+td {
+  padding: 0.25rem 0.75rem;
+  border-top: 1px solid #f1f5f9;
+  overflow-wrap: anywhere;
+}
+
+.day th {
+  background: #e2e8f0;
+}
+
+.slot {
+  width: 4rem;
+  text-align: center;
+}
+
+.actions {
+  width: 18rem;
+  white-space: nowrap;
+}
+
+.code {
+  width: 14rem;
+}
+
+.topic {
+  width: 16rem;
+}
+
+.slot-row:hover {
+  background: #f8fafc;
+}

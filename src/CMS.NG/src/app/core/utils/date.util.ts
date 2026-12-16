@@ -16,6 +16,16 @@ export function parseIsoDate(value: string | null | undefined): Date | null {
     : null;
 }
 
+/** Adds calendar days; a daylight saving change does not shift the date. */
+export function addDays(date: Date, days: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+/** The Monday of the Monday-to-Sunday week the date is in. */
+export function startOfWeek(date: Date): Date {
+  return addDays(date, -((date.getDay() + 6) % 7));
+}
+
 /** Adds whole years; 29 February becomes 28 February when the target year has none. */
 export function addYears(date: Date, years: number): Date {
   const lastDay = new Date(date.getFullYear() + years, date.getMonth() + 1, 0).getDate();

@@ -7,6 +7,7 @@ import { AppUserLookup } from '../models/app-role';
 import { AppRoleLookup } from '../models/app-user';
 import { CertificationLookup, JobCategoryLookup } from '../models/course';
 import { CourseGroupLookup } from '../models/course-group';
+import { PromotionLookup, TrainingCenterLookup } from '../models/featured-promo-item';
 import { PartnerLookup } from '../models/partner';
 import { PublishStatusLookup } from '../models/publish-status';
 
@@ -41,5 +42,16 @@ export class LookupService {
 
   getJobCategories(): Observable<JobCategoryLookup[]> {
     return this.http.get<JobCategoryLookup[]>(`${this.url}/job-categories`);
+  }
+
+  getTrainingCenters(): Observable<TrainingCenterLookup[]> {
+    return this.http.get<TrainingCenterLookup[]>(`${this.url}/training-centers`);
+  }
+
+  /** At most 20 promotions whose PromoCode contains the text, an exact match first. */
+  getPromotions(promoCode: string): Observable<PromotionLookup[]> {
+    // Encoded here: HttpParams leaves "+" as it is, which the server reads as a space.
+    const query = `promoCode=${encodeURIComponent(promoCode)}`;
+    return this.http.get<PromotionLookup[]>(`${this.url}/promotions?${query}`);
   }
 }

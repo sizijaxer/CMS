@@ -30,7 +30,7 @@ describe('App', () => {
   it('lists every page under its group', () => {
     const texts = (selector: string) =>
       Array.from(element.querySelectorAll(selector)).map((item) => item.textContent!.trim());
-    expect(texts('.nav-heading')).toEqual(['系統管理 Admin', '課程管理 Course']);
+    expect(texts('.nav-heading')).toEqual(['系統管理 Admin', '課程管理 Course', '首頁 Home']);
     expect(texts('.nav-item')).toEqual([
       '角色 AppRole',
       '使用者 AppUser',
@@ -38,6 +38,7 @@ describe('App', () => {
       '合作廠商 Partner',
       '課程群組 CourseGroup',
       '課程 Course',
+      '上稿作業 FeaturedPromoItem',
     ]);
     const links = Array.from(element.querySelectorAll('.nav-item')).map((a) =>
       a.getAttribute('href'),
@@ -49,6 +50,7 @@ describe('App', () => {
       '/partners',
       '/course-groups',
       '/courses',
+      '/featured-promo-items',
     ]);
   });
 
