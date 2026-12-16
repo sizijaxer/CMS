@@ -19,6 +19,9 @@ describe('MenuGroupService', () => {
     service.getAll().subscribe();
     http.expectOne({ method: 'GET', url }).flush([]);
 
+    service.get(4).subscribe();
+    http.expectOne({ method: 'GET', url: `${url}/4` });
+
     service.create(labels).subscribe();
     expect(http.expectOne({ method: 'POST', url }).request.body).toEqual(labels);
 

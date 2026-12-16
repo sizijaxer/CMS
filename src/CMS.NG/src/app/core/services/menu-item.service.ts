@@ -4,13 +4,17 @@ import { environment } from '@env/environment';
 import { Observable } from 'rxjs';
 
 import { MoveDirection } from '../models/menu-group';
-import { MenuItemRequest, MenuItemUpdateRequest } from '../models/menu-item';
+import { MenuItemDetail, MenuItemRequest, MenuItemUpdateRequest } from '../models/menu-item';
 
-/** The menu editor's items. They are read with their groups, by `MenuGroupService`. */
+/** The menu editor's items. `MenuGroupService` reads the tree they are shown in. */
 @Injectable({ providedIn: 'root' })
 export class MenuItemService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/menu-items`;
+
+  get(pkid: number): Observable<MenuItemDetail> {
+    return this.http.get<MenuItemDetail>(`${this.url}/${pkid}`);
+  }
 
   create(request: MenuItemRequest): Observable<unknown> {
     return this.http.post(this.url, request);

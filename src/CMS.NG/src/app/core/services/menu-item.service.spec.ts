@@ -23,6 +23,9 @@ describe('MenuItemService', () => {
       icon: 'pi-book',
     };
 
+    service.get(4).subscribe();
+    http.expectOne({ method: 'GET', url: `${url}/4` });
+
     service.create(item).subscribe();
     expect(http.expectOne({ method: 'POST', url }).request.body).toEqual(item);
 

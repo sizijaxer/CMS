@@ -4,7 +4,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 
 import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
-import { MenuGroupLabels, MenuGroupNode } from '../../../core/models/menu-group';
+import { MenuLabels, MenuGroupNode } from '../../../core/models/menu-group';
 import { menuLabel } from '../menu-label.validator';
 
 /** The content of the add / edit dialog. The editor saves, and closes the dialog. */
@@ -20,7 +20,7 @@ export class MenuGroupForm implements OnInit {
   readonly saving = input(false);
 
   /** The trimmed labels of a valid form. */
-  readonly save = output<MenuGroupLabels>();
+  readonly save = output<MenuLabels>();
   readonly cancelled = output<void>();
 
   protected readonly form = new FormGroup({

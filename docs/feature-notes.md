@@ -99,8 +99,9 @@ Spec: `spec/menu/menu.spec.md`.
   item, or one given another group, goes last in its group. Deleting an item deletes its assignments, each audited.
 - The items of the two menu pages cannot be deleted or given another page (409, `MenuPages.IsProtected`), and an item
   assigned to roles cannot be given an Admin-only page (409).
-- Menu writes lock in the order AppRole, MenuGroup, MenuItem, then write. Keep to it, or they deadlock with each other and
-  with deleting a role; `MenuItemsApiTests` runs them at the same time.
+- Menu writes lock in the order AppRole, MenuGroup, MenuItem, then write, and menu reads query one table at a time, without
+  joins. Keep to both, or they deadlock (a 500); `MenuItemsApiTests` runs reads and writes at the same time.
+- The edit dialogs read their record when they open: a save sends every field, so old data would undo others' changes.
 - `PUT .../{pkid}/move` `{ "direction": "up" | "down" }` moves a group among the groups, or an item within its group. It gives the existing `DisplayOrder` values out again in the
   new order, and raises equal ones only where the order needs it. Each changed row gets one RowAudit row; at the edge, none.
 - 選單權限 Menu Authorization (`/menu-authorizations`): one grid of items by role. `PUT /api/menu-authorizations` takes
@@ -131,6 +132,6 @@ Spec: `spec/menu/menu.spec.md`.
   signed-in user. ActionDesc is `varchar(1000)` in CP950, so long Chinese text is trimmed to fit its bytes.
 - Viewing: `GET /api/row-audits?tableName=Course&pkid=123` returns DateTime, UserName, ActionType and ActionDesc,
   newest first (ties by RowAudit.pkid); unknown tables give an empty list. `RowAuditBadge` (`core/components/`) sits
-  in the page header of every detail and edit form, and in the FeaturedPromoItem inline form and the menu group dialog when editing: it shows
+  in the page header of every detail and edit form, and in the FeaturedPromoItem inline form and the menu group and item dialogs when editing: it shows
   the latest row and opens a `p-dialog` with the full history, reloaded on open. Any signed-in user can read any
   table's history, including AppRole and AppUser, whose own APIs are Admin-only. RowAudit has no index on TableName / PrimaryKeyValues.

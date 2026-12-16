@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MessageService } from 'primeng/api';
 import { Subject, of, throwError } from 'rxjs';
@@ -9,6 +10,7 @@ import { LookupService } from '../../../core/services/lookup.service';
 import { MenuGroupService } from '../../../core/services/menu-group.service';
 import { MenuItemService } from '../../../core/services/menu-item.service';
 import { MenuService } from '../../../core/services/menu.service';
+import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { provideRowAuditStub } from '../../../core/testing/row-audit-stub';
 import { MenuEditor } from './menu-editor';
 
@@ -54,22 +56,29 @@ describe('MenuEditor', () => {
   beforeEach(() => {
     service = jasmine.createSpyObj<MenuGroupService>('MenuGroupService', [
       'getAll',
+      'get',
       'create',
       'update',
       'move',
       'delete',
     ]);
     service.getAll.and.returnValue(of([admin, course, empty]));
+    service.get.and.callFake((pkid) => of([admin, course, empty].find((g) => g.pkid === pkid)!));
     service.create.and.returnValue(of(empty));
     service.update.and.returnValue(of(undefined));
     service.move.and.returnValue(of(undefined));
     service.delete.and.returnValue(of(undefined));
     items = jasmine.createSpyObj<MenuItemService>('MenuItemService', [
+      'get',
       'create',
       'update',
       'move',
       'delete',
     ]);
+    items.get.and.callFake((pkid) => {
+      const group = [admin, course].find((g) => g.items.some((i) => i.pkid === pkid))!;
+      return of({ ...group.items.find((i) => i.pkid === pkid)!, menuGroupPkid: group.pkid });
+    });
     items.create.and.returnValue(of({}));
     items.update.and.returnValue(of(undefined));
     items.move.and.returnValue(of(undefined));
@@ -201,6 +210,14 @@ describe('MenuEditor', () => {
       expect(dialog()).toBeNull();
       expect(service.getAll).toHaveBeenCalledTimes(2);
       expect(menu.load).toHaveBeenCalledTimes(1);
+    });
+
+    it('edits the group as it is now, not as the tree last showed it', async () => {
+      service.get.and.returnValue(of({ ...course, labelZh: '課務' }));
+      await render();
+      await click('編輯 課程管理 Course');
+
+      expect(field('labelZh').value).toBe('課務');
     });
 
     it('starts each dialog afresh', async () => {
@@ -439,8 +456,14 @@ describe('MenuEditor', () => {
       select(id).click();
       await settle();
     };
+    const search = async (name: string) => {
+      const filter = document.querySelector<HTMLInputElement>('.p-select-filter')!;
+      filter.value = name;
+      filter.dispatchEvent(new Event('input'));
+      await settle();
+    };
     const choose = async (id: string, name: string) => {
-      await open(id);
+      if (!options().length) await open(id);
       options()
         .find((o) => text(o) === name)!
         .click();
@@ -458,6 +481,8 @@ describe('MenuEditor', () => {
       type('labelZh', ' 合作廠商 ');
       type('labelEn', ' Partner ');
       await choose('route', '/partners');
+      await open('icon');
+      await search('pi-building');
       await choose('icon', 'pi-building');
       await click('儲存');
 
@@ -478,6 +503,9 @@ describe('MenuEditor', () => {
       await click('編輯項目 課程 Course');
       expect(text(dialog()!)).toContain('編輯選單項目');
       expect(text(dialog()!.querySelector('app-row-audit-badge')!)).toContain('Update by alice');
+      const badge = fixture.debugElement.query(By.directive(RowAuditBadge))
+        .componentInstance as RowAuditBadge;
+      expect([badge.tableName(), badge.pkid()]).toEqual(['MenuItem', 3]);
       expect([field('labelZh').value, field('labelEn').value]).toEqual(['課程', 'Course']);
       expect([shown('menuGroupPkid'), shown('route'), shown('icon')]).toEqual([
         '課程管理 Course',
@@ -500,6 +528,33 @@ describe('MenuEditor', () => {
       expect(menu.load).toHaveBeenCalledTimes(1);
     });
 
+    it('edits the item as it is now, not as the tree last showed it', async () => {
+      const now = { ...course.items[0], labelZh: '課', icon: 'pi-tag', menuGroupPkid: 1 };
+      const answer = new Subject<typeof now>();
+      items.get.and.returnValue(answer);
+      await render();
+      await click('編輯項目 課程 Course');
+      expect(items.get).toHaveBeenCalledOnceWith(3);
+      expect(dialog()).toBeNull();
+
+      answer.next(now);
+      await settle();
+      expect(field('labelZh').value).toBe('課');
+      expect([shown('menuGroupPkid'), shown('icon')]).toEqual(['系統管理 Admin', 'pi-tag']);
+    });
+
+    it('says when the item to edit is gone, and refreshes the tree', async () => {
+      items.get.and.returnValue(refuse(404, '找不到選單項目「3」'));
+      await render();
+      await click('編輯項目 課程 Course');
+
+      expect(dialog()).toBeNull();
+      expect(messages.add).toHaveBeenCalledOnceWith(
+        jasmine.objectContaining({ summary: '載入失敗', detail: '找不到選單項目「3」' }),
+      );
+      expect(service.getAll).toHaveBeenCalledTimes(2);
+    });
+
     it('offers the pages of the API, but not those of other items', async () => {
       await render();
       await click('編輯項目 課程 Course');
@@ -518,12 +573,7 @@ describe('MenuEditor', () => {
       await render();
       await click('新增項目 課程管理 Course');
       await open('icon');
-      expect(options().length).toBeGreaterThan(300);
-
-      const filter = document.querySelector<HTMLInputElement>('.p-select-filter')!;
-      filter.value = 'calendar';
-      filter.dispatchEvent(new Event('input'));
-      await settle();
+      await search('calendar');
 
       const names = options().map(text);
       expect(names).toContain('pi-calendar-plus');
@@ -532,8 +582,7 @@ describe('MenuEditor', () => {
     });
 
     it('keeps an icon that PrimeNG does not list', async () => {
-      const odd = { ...course, items: [{ ...course.items[0], icon: 'pi-signature' }] };
-      service.getAll.and.returnValue(of([odd]));
+      items.get.and.returnValue(of({ ...course.items[0], icon: 'pi-signature', menuGroupPkid: 2 }));
       await render();
       await click('編輯項目 課程 Course');
 

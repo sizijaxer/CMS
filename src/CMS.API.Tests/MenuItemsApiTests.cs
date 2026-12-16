@@ -333,22 +333,38 @@ public class MenuItemsApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixt
     }
 
     [Fact]
-    public async Task Deleting_items_while_roles_are_deleted_and_assigned_is_never_a_500()
+    public async Task Writes_and_reads_of_the_menu_at_the_same_time_are_never_a_500()
     {
+        var reader = fixture.CreateClient();
+        reader.DefaultRequestHeaders.Authorization = new("Bearer", CmsApiFixture.CreateToken(userId: "olga", roles: "Guest_1"));
         for (var round = 0; round < 10; round++)
         {
             await fixture.ResetDataAsync();
             await fixture.RunMenuScriptAsync();
+            await Execute("""
+                INSERT INTO AppUser (UserId, UserName, IsActive, PasswordHash) VALUES (N'olga', N'Olga', 1, N'secret-hash');
+                INSERT INTO AppUserRole (UserId, RoleId) VALUES (N'olga', N'Guest_1');
+                """);
             var courses = await Item("/courses");
             var partners = await Item("/partners");
             var status = await Item("/publish-statuses");
+            var courseGroups = await Item("/course-groups");
             var group = await Group("Course");
+            var home = await Group("Home");
 
+            var reads = Enumerable.Range(0, 12).Select(i => i % 3 == 0
+                ? _client.GetAsync("/api/menu-authorizations")
+                : reader.GetAsync("/api/menu")).ToList();
+            var regrouped = _client.PutAsJsonAsync(Url, new
+            {
+                pkid = courseGroups, menuGroupPkid = home, labelZh = "課程群組", labelEn = "CourseGroup", route = "/course-groups",
+                icon = "pi-sitemap",
+            });
+            var groupDeleted = _client.DeleteAsync($"/api/menu-groups/{group}");
             var responses = await Task.WhenAll(
                 _client.DeleteAsync($"{Url}/{courses}"),
                 _client.DeleteAsync("/api/app-roles/User"),
                 _client.DeleteAsync($"{Url}/{partners}"),
-                _client.DeleteAsync($"/api/menu-groups/{group}"),
                 _client.PutAsJsonAsync($"{Url}/{status}/move", new { direction = "up" }),
                 _client.PutAsJsonAsync("/api/menu-authorizations", new
                 {
@@ -356,9 +372,10 @@ public class MenuItemsApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixt
                     remove = new[] { new { roleId = "User", menuItemPkid = partners }, new { roleId = "Guest_1", menuItemPkid = courses } },
                 }));
 
-            Assert.Equal(
-                ["NoContent", "NoContent", "NoContent", "Conflict", "NoContent", "NoContent"],
-                responses.Select(r => r.StatusCode.ToString()));
+            Assert.All(await Task.WhenAll(reads), r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+            Assert.All([.. responses, await regrouped], AssertDone);
+            // It is empty only if the three items have left it by then.
+            Assert.Contains((await groupDeleted).StatusCode, new[] { HttpStatusCode.NoContent, HttpStatusCode.Conflict });
         }
     }
 

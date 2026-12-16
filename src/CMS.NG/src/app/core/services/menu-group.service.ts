@@ -4,7 +4,7 @@ import { environment } from '@env/environment';
 import { Observable } from 'rxjs';
 
 import {
-  MenuGroupLabels,
+  MenuLabels,
   MenuGroupNode,
   MenuGroupUpdateRequest,
   MoveDirection,
@@ -21,7 +21,11 @@ export class MenuGroupService {
     return this.http.get<MenuGroupNode[]>(this.url);
   }
 
-  create(request: MenuGroupLabels): Observable<MenuGroupNode> {
+  get(pkid: number): Observable<MenuGroupNode> {
+    return this.http.get<MenuGroupNode>(`${this.url}/${pkid}`);
+  }
+
+  create(request: MenuLabels): Observable<MenuGroupNode> {
     return this.http.post<MenuGroupNode>(this.url, request);
   }
 

@@ -13,11 +13,11 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DialogModule } from 'primeng/dialog';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 
 import {
   MenuGroupItem,
-  MenuGroupLabels,
+  MenuLabels,
   MenuGroupNode,
   MoveDirection,
 } from '../../../core/models/menu-group';
@@ -72,6 +72,9 @@ export class MenuEditor implements OnInit {
   });
   protected readonly deleteTarget = signal<{ kind: Kind; name: string } | null>(null);
 
+  /** The record being read for the dialog. */
+  private opening?: Subscription;
+
   /** A confirmed delete that waits for the action under way. */
   private waiting: (() => void) | null = null;
 
@@ -106,14 +109,42 @@ export class MenuEditor implements OnInit {
     waiting?.();
   }
 
-  protected openGroup(group: MenuGroupNode | null): void {
-    this.editing.set({ kind: 'group', group });
+  protected addGroup(): void {
+    this.open({ kind: 'group', group: null });
+  }
+
+  protected addItem(groupPkid: number): void {
+    this.open({ kind: 'item', item: null, groupPkid });
+  }
+
+  protected editGroup(pkid: number): void {
+    this.openLoaded(this.groupService.get(pkid), (group) => ({ kind: 'group', group }));
+  }
+
+  protected editItem(pkid: number): void {
+    this.openLoaded(this.itemService.get(pkid), (item) => ({
+      kind: 'item',
+      item,
+      groupPkid: item.menuGroupPkid,
+    }));
+  }
+
+  private open(editing: Editing): void {
+    this.opening?.unsubscribe();
+    this.editing.set(editing);
     this.dialogVisible.set(true);
   }
 
-  protected openItem(item: MenuGroupItem | null, groupPkid: number): void {
-    this.editing.set({ kind: 'item', item, groupPkid });
-    this.dialogVisible.set(true);
+  /** Reads the record first: a save sends every field, so one from an old tree would undo what others changed. */
+  private openLoaded<T>(record: Observable<T>, editing: (record: T) => Editing): void {
+    this.opening?.unsubscribe();
+    this.opening = record.subscribe({
+      next: (loaded) => this.open(editing(loaded)),
+      error: (error) => {
+        showApiError(this.messages, '載入失敗', error);
+        if (!this.working()) this.load(); // it may be gone; an action under way reloads the tree itself
+      },
+    });
   }
 
   /** Not while saving: the answer may be an error, which leaves the input to correct. */
@@ -121,7 +152,7 @@ export class MenuEditor implements OnInit {
     if (!this.working()) this.dialogVisible.set(false);
   }
 
-  protected saveGroup(group: MenuGroupNode | null, labels: MenuGroupLabels): void {
+  protected saveGroup(group: MenuGroupNode | null, labels: MenuLabels): void {
     this.save(labels, () =>
       group
         ? this.groupService.update({ pkid: group.pkid, ...labels })
@@ -137,7 +168,7 @@ export class MenuEditor implements OnInit {
     );
   }
 
-  private save(labels: MenuGroupLabels, action: () => Observable<unknown>): void {
+  private save(labels: MenuLabels, action: () => Observable<unknown>): void {
     this.run(action, '儲存失敗', () => {
       this.messages.add({ severity: 'success', summary: '已儲存', detail: this.name(labels) });
       this.dialogVisible.set(false);
@@ -181,7 +212,7 @@ export class MenuEditor implements OnInit {
     });
   }
 
-  protected name({ labelZh, labelEn }: MenuGroupLabels): string {
+  protected name({ labelZh, labelEn }: MenuLabels): string {
     return `${labelZh} ${labelEn}`;
   }
 

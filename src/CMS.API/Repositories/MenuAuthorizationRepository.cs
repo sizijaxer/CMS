@@ -13,40 +13,34 @@ public interface IMenuAuthorizationRepository
     Task<string?> SaveAsync(MenuAuthorizationRequest request);
 }
 
-public class MenuAuthorizationRepository(IDbConnectionFactory db, IRowAuditWriter audit) : IMenuAuthorizationRepository
+public class MenuAuthorizationRepository(IDbConnectionFactory db, IMenuGroupRepository tree, IRowAuditWriter audit)
+    : IMenuAuthorizationRepository
 {
-    private sealed record ItemRow(
-        int GroupPkid, string GroupLabelZh, string GroupLabelEn, int Pkid, string LabelZh, string LabelEn, string Route);
-
     public async Task<MenuAuthorization> GetAsync()
     {
         await using var connection = await db.OpenAsync();
-        var roles = await connection.QueryAsync<(string RoleId, string RoleName)>(
-            "SELECT RoleId, RoleName FROM AppRole ORDER BY RoleId");
-        var items = await connection.QueryAsync<ItemRow>("""
-            SELECT g.pkid AS GroupPkid, g.LabelZh AS GroupLabelZh, g.LabelEn AS GroupLabelEn,
-                   i.pkid, i.LabelZh, i.LabelEn, i.Route
-            FROM MenuItem i
-            JOIN MenuGroup g ON g.pkid = i.MenuGroupPkid
-            ORDER BY g.DisplayOrder, g.pkid, i.DisplayOrder, i.pkid
-            """);
-        // The RoleId as AppRole spells it: the foreign key ignores case, but the page matches the two as text.
-        var assignments = await connection.QueryAsync<MenuAuthorizationAssignment>("""
-            SELECT r.RoleId, a.MenuItemPkid
-            FROM AppRoleMenuItem a
-            JOIN AppRole r ON r.RoleId = a.RoleId
-            ORDER BY r.RoleId, a.MenuItemPkid
-            """);
+        // One table at a time: a query that joins them can deadlock with a change to the menu or its assignments.
+        var roles = (await connection.QueryAsync<(string RoleId, string RoleName)>(
+            "SELECT RoleId, RoleName FROM AppRole ORDER BY RoleId")).AsList();
+        var assignments = await connection.QueryAsync<(string RoleId, int MenuItemPkid)>(
+            "SELECT RoleId, MenuItemPkid FROM AppRoleMenuItem ORDER BY RoleId, MenuItemPkid");
+        var groups = await tree.GetAllAsync();
 
+        // The RoleId as AppRole spells it: the foreign key ignores case, but the page matches the two as text.
+        var spelling = roles.ToDictionary(r => r.RoleId, r => r.RoleId, StringComparer.OrdinalIgnoreCase);
         return new MenuAuthorization(
             roles.Select(r => new MenuAuthorizationRole(r.RoleId, r.RoleName, r.RoleId == RoleNames.Admin)).ToList(),
-            items
-                .GroupBy(i => (i.GroupPkid, i.GroupLabelZh, i.GroupLabelEn))
-                .Select(g => new MenuAuthorizationGroup(g.Key.GroupPkid, g.Key.GroupLabelZh, g.Key.GroupLabelEn,
-                    g.Select(i => new MenuAuthorizationItem(i.Pkid, i.LabelZh, i.LabelEn, i.Route, MenuPages.IsAdminOnly(i.Route)))
-                        .ToList()))
+            groups
+                .Where(g => g.Items.Count > 0)
+                .Select(g => new MenuAuthorizationGroup(g.Pkid, g.LabelZh, g.LabelEn, g.Items
+                    .Select(i => new MenuAuthorizationItem(
+                        i.Pkid, i.LabelZh, i.LabelEn, i.Route, MenuPages.IsAdminOnly(i.Route)))
+                    .ToList()))
                 .ToList(),
-            assignments.AsList());
+            assignments
+                .Where(a => spelling.ContainsKey(a.RoleId)) // else the role was deleted since it was read
+                .Select(a => new MenuAuthorizationAssignment { RoleId = spelling[a.RoleId], MenuItemPkid = a.MenuItemPkid })
+                .ToList());
     }
 
     private sealed record LockedItem(int Pkid, string LabelZh, string LabelEn, string Route);

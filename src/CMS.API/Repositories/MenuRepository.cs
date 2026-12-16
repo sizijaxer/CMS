@@ -12,12 +12,8 @@ public interface IMenuRepository
 }
 
 /// <summary>Reads the menu by the user's roles in the database, so a role change does not wait for a new token.</summary>
-public class MenuRepository(IDbConnectionFactory db) : IMenuRepository
+public class MenuRepository(IDbConnectionFactory db, IMenuGroupRepository tree) : IMenuRepository
 {
-    private sealed record Row(
-        int GroupPkid, string GroupLabelZh, string GroupLabelEn,
-        int Pkid, string LabelZh, string LabelEn, string Route, string Icon);
-
     public async Task<Menu?> GetForUserAsync(string userId)
     {
         await using var connection = await db.OpenAsync();
@@ -28,27 +24,19 @@ public class MenuRepository(IDbConnectionFactory db) : IMenuRepository
             """, new { userId }) is null)
             return null;
 
-        var isAdmin = (await connection.QueryAsync<string>(
-            "SELECT RoleId FROM AppUserRole WHERE UserId = @userId", new { userId })).Contains(RoleNames.Admin);
-        var rows = await connection.QueryAsync<Row>("""
-            SELECT g.pkid AS GroupPkid, g.LabelZh AS GroupLabelZh, g.LabelEn AS GroupLabelEn,
-                   i.pkid, i.LabelZh, i.LabelEn, i.Route, i.Icon
-            FROM MenuItem i
-            JOIN MenuGroup g ON g.pkid = i.MenuGroupPkid
-            WHERE @isAdmin = 1 OR (i.Route IN @assignable AND EXISTS (
-                SELECT 1
-                FROM AppRoleMenuItem a
-                JOIN AppUserRole ur ON ur.RoleId = a.RoleId
-                WHERE a.MenuItemPkid = i.pkid AND ur.UserId = @userId))
-            ORDER BY g.DisplayOrder, g.pkid, i.DisplayOrder, i.pkid
-            """,
-            new { isAdmin, userId, assignable = MenuPages.Assignable });
+        // One table at a time: a query that joins them can deadlock with a change to the menu or its assignments.
+        var roles = (await connection.QueryAsync<string>(
+            "SELECT RoleId FROM AppUserRole WHERE UserId = @userId", new { userId })).AsList();
+        var isAdmin = roles.Contains(RoleNames.Admin);
+        var assigned = (await connection.QueryAsync<int>(
+            "SELECT MenuItemPkid FROM AppRoleMenuItem WHERE RoleId IN @roles", new { roles })).ToHashSet();
 
-        // GroupBy keeps the query's order; a group without visible items has no row, so it is left out.
-        var groups = rows
-            .GroupBy(r => (r.GroupPkid, r.GroupLabelZh, r.GroupLabelEn))
-            .Select(g => new MenuGroup(g.Key.GroupPkid, g.Key.GroupLabelZh, g.Key.GroupLabelEn,
-                g.Select(r => new MenuItem(r.Pkid, r.LabelZh, r.LabelEn, r.Route, r.Icon)).ToList()))
+        var groups = (await tree.GetAllAsync())
+            .Select(g => new MenuGroup(g.Pkid, g.LabelZh, g.LabelEn, g.Items
+                .Where(i => isAdmin || (assigned.Contains(i.Pkid) && !MenuPages.IsAdminOnly(i.Route)))
+                .Select(i => new MenuItem(i.Pkid, i.LabelZh, i.LabelEn, i.Route, i.Icon))
+                .ToList()))
+            .Where(g => g.Items.Count > 0)
             .ToList();
         return new Menu(isAdmin, groups);
     }

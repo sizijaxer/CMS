@@ -18,12 +18,13 @@ export interface MenuGroupItem {
   displayOrder: number;
 }
 
-export interface MenuGroupLabels {
+/** A group's or an item's. */
+export interface MenuLabels {
   labelZh: string;
   labelEn: string;
 }
 
-export interface MenuGroupUpdateRequest extends MenuGroupLabels {
+export interface MenuGroupUpdateRequest extends MenuLabels {
   pkid: number;
 }
 
