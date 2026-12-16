@@ -1,208 +1,224 @@
 import { Routes } from '@angular/router';
 
+import { authGuard, homeRedirect } from './core/guards/auth.guard';
+
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'app-roles' },
   {
-    path: 'app-roles',
+    path: 'login',
+    title: '登入',
+    loadComponent: () => import('./features/login/login').then((m) => m.Login),
+  },
+  {
+    // Every app page needs a token in session storage.
+    path: '',
+    canActivateChild: [authGuard],
     children: [
+      { path: '', pathMatch: 'full', redirectTo: homeRedirect },
       {
-        path: '',
-        title: '角色 AppRole',
-        loadComponent: () =>
-          import('./features/app-roles/app-role-list/app-role-list').then((m) => m.AppRoleList),
+        path: 'app-roles',
+        children: [
+          {
+            path: '',
+            title: '角色 AppRole',
+            loadComponent: () =>
+              import('./features/app-roles/app-role-list/app-role-list').then((m) => m.AppRoleList),
+          },
+          {
+            path: 'new',
+            title: '新增角色',
+            loadComponent: () =>
+              import('./features/app-roles/app-role-form/app-role-form').then((m) => m.AppRoleForm),
+          },
+          {
+            path: ':id',
+            title: '檢視角色',
+            loadComponent: () =>
+              import('./features/app-roles/app-role-detail/app-role-detail').then(
+                (m) => m.AppRoleDetail,
+              ),
+          },
+          {
+            path: ':id/edit',
+            title: '編輯角色',
+            loadComponent: () =>
+              import('./features/app-roles/app-role-form/app-role-form').then((m) => m.AppRoleForm),
+          },
+        ],
       },
       {
-        path: 'new',
-        title: '新增角色',
-        loadComponent: () =>
-          import('./features/app-roles/app-role-form/app-role-form').then((m) => m.AppRoleForm),
+        path: 'app-users',
+        children: [
+          {
+            path: '',
+            title: '使用者 AppUser',
+            loadComponent: () =>
+              import('./features/app-users/app-user-list/app-user-list').then((m) => m.AppUserList),
+          },
+          {
+            path: 'new',
+            title: '新增使用者',
+            loadComponent: () =>
+              import('./features/app-users/app-user-form/app-user-form').then((m) => m.AppUserForm),
+          },
+          {
+            path: ':id',
+            title: '檢視使用者',
+            loadComponent: () =>
+              import('./features/app-users/app-user-detail/app-user-detail').then(
+                (m) => m.AppUserDetail,
+              ),
+          },
+          {
+            path: ':id/edit',
+            title: '編輯使用者',
+            loadComponent: () =>
+              import('./features/app-users/app-user-form/app-user-form').then((m) => m.AppUserForm),
+          },
+        ],
       },
       {
-        path: ':id',
-        title: '檢視角色',
+        path: 'publish-statuses',
+        children: [
+          {
+            path: '',
+            title: '發布狀態 PublishStatus',
+            loadComponent: () =>
+              import('./features/publish-statuses/publish-status-list/publish-status-list').then(
+                (m) => m.PublishStatusList,
+              ),
+          },
+          {
+            path: 'new',
+            title: '新增發布狀態',
+            loadComponent: () =>
+              import('./features/publish-statuses/publish-status-form/publish-status-form').then(
+                (m) => m.PublishStatusForm,
+              ),
+          },
+          {
+            path: ':id',
+            title: '檢視發布狀態',
+            loadComponent: () =>
+              import('./features/publish-statuses/publish-status-detail/publish-status-detail').then(
+                (m) => m.PublishStatusDetail,
+              ),
+          },
+          {
+            path: ':id/edit',
+            title: '編輯發布狀態',
+            loadComponent: () =>
+              import('./features/publish-statuses/publish-status-form/publish-status-form').then(
+                (m) => m.PublishStatusForm,
+              ),
+          },
+        ],
+      },
+      {
+        path: 'partners',
+        children: [
+          {
+            path: '',
+            title: '合作廠商 Partner',
+            loadComponent: () =>
+              import('./features/partners/partner-list/partner-list').then((m) => m.PartnerList),
+          },
+          {
+            path: 'new',
+            title: '新增合作廠商',
+            loadComponent: () =>
+              import('./features/partners/partner-form/partner-form').then((m) => m.PartnerForm),
+          },
+          {
+            path: ':id',
+            title: '檢視合作廠商',
+            loadComponent: () =>
+              import('./features/partners/partner-detail/partner-detail').then(
+                (m) => m.PartnerDetail,
+              ),
+          },
+          {
+            path: ':id/edit',
+            title: '編輯合作廠商',
+            loadComponent: () =>
+              import('./features/partners/partner-form/partner-form').then((m) => m.PartnerForm),
+          },
+        ],
+      },
+      {
+        path: 'course-groups',
+        children: [
+          {
+            path: '',
+            title: '課程群組 CourseGroup',
+            loadComponent: () =>
+              import('./features/course-groups/course-group-list/course-group-list').then(
+                (m) => m.CourseGroupList,
+              ),
+          },
+          {
+            path: 'new',
+            title: '新增課程群組',
+            loadComponent: () =>
+              import('./features/course-groups/course-group-form/course-group-form').then(
+                (m) => m.CourseGroupForm,
+              ),
+          },
+          {
+            path: ':id',
+            title: '檢視課程群組',
+            loadComponent: () =>
+              import('./features/course-groups/course-group-detail/course-group-detail').then(
+                (m) => m.CourseGroupDetail,
+              ),
+          },
+          {
+            path: ':id/edit',
+            title: '編輯課程群組',
+            loadComponent: () =>
+              import('./features/course-groups/course-group-form/course-group-form').then(
+                (m) => m.CourseGroupForm,
+              ),
+          },
+        ],
+      },
+      {
+        path: 'courses',
+        children: [
+          {
+            path: '',
+            title: '課程 Course',
+            loadComponent: () =>
+              import('./features/courses/course-list/course-list').then((m) => m.CourseList),
+          },
+          {
+            path: 'new',
+            title: '新增課程',
+            loadComponent: () =>
+              import('./features/courses/course-form/course-form').then((m) => m.CourseForm),
+          },
+          {
+            path: ':id',
+            title: '檢視課程',
+            loadComponent: () =>
+              import('./features/courses/course-detail/course-detail').then((m) => m.CourseDetail),
+          },
+          {
+            path: ':id/edit',
+            title: '編輯課程',
+            loadComponent: () =>
+              import('./features/courses/course-form/course-form').then((m) => m.CourseForm),
+          },
+        ],
+      },
+      {
+        path: 'featured-promo-items',
+        title: '上稿作業 FeaturedPromoItem',
         loadComponent: () =>
-          import('./features/app-roles/app-role-detail/app-role-detail').then(
-            (m) => m.AppRoleDetail,
+          import('./features/featured-promo-items/featured-promo-item-list/featured-promo-item-list').then(
+            (m) => m.FeaturedPromoItemList,
           ),
       },
-      {
-        path: ':id/edit',
-        title: '編輯角色',
-        loadComponent: () =>
-          import('./features/app-roles/app-role-form/app-role-form').then((m) => m.AppRoleForm),
-      },
+      { path: '**', redirectTo: homeRedirect },
     ],
   },
-  {
-    path: 'app-users',
-    children: [
-      {
-        path: '',
-        title: '使用者 AppUser',
-        loadComponent: () =>
-          import('./features/app-users/app-user-list/app-user-list').then((m) => m.AppUserList),
-      },
-      {
-        path: 'new',
-        title: '新增使用者',
-        loadComponent: () =>
-          import('./features/app-users/app-user-form/app-user-form').then((m) => m.AppUserForm),
-      },
-      {
-        path: ':id',
-        title: '檢視使用者',
-        loadComponent: () =>
-          import('./features/app-users/app-user-detail/app-user-detail').then(
-            (m) => m.AppUserDetail,
-          ),
-      },
-      {
-        path: ':id/edit',
-        title: '編輯使用者',
-        loadComponent: () =>
-          import('./features/app-users/app-user-form/app-user-form').then((m) => m.AppUserForm),
-      },
-    ],
-  },
-  {
-    path: 'publish-statuses',
-    children: [
-      {
-        path: '',
-        title: '發布狀態 PublishStatus',
-        loadComponent: () =>
-          import('./features/publish-statuses/publish-status-list/publish-status-list').then(
-            (m) => m.PublishStatusList,
-          ),
-      },
-      {
-        path: 'new',
-        title: '新增發布狀態',
-        loadComponent: () =>
-          import('./features/publish-statuses/publish-status-form/publish-status-form').then(
-            (m) => m.PublishStatusForm,
-          ),
-      },
-      {
-        path: ':id',
-        title: '檢視發布狀態',
-        loadComponent: () =>
-          import('./features/publish-statuses/publish-status-detail/publish-status-detail').then(
-            (m) => m.PublishStatusDetail,
-          ),
-      },
-      {
-        path: ':id/edit',
-        title: '編輯發布狀態',
-        loadComponent: () =>
-          import('./features/publish-statuses/publish-status-form/publish-status-form').then(
-            (m) => m.PublishStatusForm,
-          ),
-      },
-    ],
-  },
-  {
-    path: 'partners',
-    children: [
-      {
-        path: '',
-        title: '合作廠商 Partner',
-        loadComponent: () =>
-          import('./features/partners/partner-list/partner-list').then((m) => m.PartnerList),
-      },
-      {
-        path: 'new',
-        title: '新增合作廠商',
-        loadComponent: () =>
-          import('./features/partners/partner-form/partner-form').then((m) => m.PartnerForm),
-      },
-      {
-        path: ':id',
-        title: '檢視合作廠商',
-        loadComponent: () =>
-          import('./features/partners/partner-detail/partner-detail').then((m) => m.PartnerDetail),
-      },
-      {
-        path: ':id/edit',
-        title: '編輯合作廠商',
-        loadComponent: () =>
-          import('./features/partners/partner-form/partner-form').then((m) => m.PartnerForm),
-      },
-    ],
-  },
-  {
-    path: 'course-groups',
-    children: [
-      {
-        path: '',
-        title: '課程群組 CourseGroup',
-        loadComponent: () =>
-          import('./features/course-groups/course-group-list/course-group-list').then(
-            (m) => m.CourseGroupList,
-          ),
-      },
-      {
-        path: 'new',
-        title: '新增課程群組',
-        loadComponent: () =>
-          import('./features/course-groups/course-group-form/course-group-form').then(
-            (m) => m.CourseGroupForm,
-          ),
-      },
-      {
-        path: ':id',
-        title: '檢視課程群組',
-        loadComponent: () =>
-          import('./features/course-groups/course-group-detail/course-group-detail').then(
-            (m) => m.CourseGroupDetail,
-          ),
-      },
-      {
-        path: ':id/edit',
-        title: '編輯課程群組',
-        loadComponent: () =>
-          import('./features/course-groups/course-group-form/course-group-form').then(
-            (m) => m.CourseGroupForm,
-          ),
-      },
-    ],
-  },
-  {
-    path: 'courses',
-    children: [
-      {
-        path: '',
-        title: '課程 Course',
-        loadComponent: () =>
-          import('./features/courses/course-list/course-list').then((m) => m.CourseList),
-      },
-      {
-        path: 'new',
-        title: '新增課程',
-        loadComponent: () =>
-          import('./features/courses/course-form/course-form').then((m) => m.CourseForm),
-      },
-      {
-        path: ':id',
-        title: '檢視課程',
-        loadComponent: () =>
-          import('./features/courses/course-detail/course-detail').then((m) => m.CourseDetail),
-      },
-      {
-        path: ':id/edit',
-        title: '編輯課程',
-        loadComponent: () =>
-          import('./features/courses/course-form/course-form').then((m) => m.CourseForm),
-      },
-    ],
-  },
-  {
-    path: 'featured-promo-items',
-    title: '上稿作業 FeaturedPromoItem',
-    loadComponent: () =>
-      import('./features/featured-promo-items/featured-promo-item-list/featured-promo-item-list').then(
-        (m) => m.FeaturedPromoItemList,
-      ),
-  },
-  { path: '**', redirectTo: 'app-roles' },
 ];

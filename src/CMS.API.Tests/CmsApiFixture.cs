@@ -1,4 +1,7 @@
+using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 using Dapper;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -24,6 +27,33 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
         builder.UseSetting("ConnectionStrings:CMS", ConnectionString(_databaseName));
+
+    /// <summary>appConfig.symmetricSecurityKey as seeded by <see cref="ResetDataAsync"/>.</summary>
+    public const string SigningKey = "test-signing-key-0123456789abcdef";
+
+    /// <summary>Every API endpoint but login needs a bearer token: clients start with one for helen (Admin).</summary>
+    protected override void ConfigureClient(HttpClient client)
+    {
+        base.ConfigureClient(client);
+        client.DefaultRequestHeaders.Authorization = new("Bearer", CreateToken());
+    }
+
+    /// <summary>A token like POST /api/auth/login issues, signed with <paramref name="key"/>.</summary>
+    public static string CreateToken(string key = SigningKey, DateTime? expires = null, params string[] roles)
+    {
+        var expiry = expires ?? DateTime.UtcNow.AddHours(24);
+        var claims = new Dictionary<string, object> { ["sub"] = "helen", ["name"] = "Helen" };
+        claims["role"] = roles.Length > 0 ? roles : ["Admin"];
+        return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Claims = claims,
+            IssuedAt = expiry.AddHours(-24),
+            NotBefore = expiry.AddHours(-24),
+            Expires = expiry,
+            SigningCredentials = new SigningCredentials(
+                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)), SecurityAlgorithms.HmacSha256),
+        });
+    }
 
     public async Task InitializeAsync()
     {

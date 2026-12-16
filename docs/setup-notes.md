@@ -35,7 +35,8 @@ To try a change in the browser without writing to `CMS`:
   other ports, for example 5055 and 4300.
 - Create a scratch database and run `database/admin.sql`, `course.sql` and `promotion.sql` with the `USE` line
   removed. Shared tables appear in more than one script, so "already exists" errors (Msg 2714) are expected. Run
-  `sqlcmd` from PowerShell; Git Bash mangles its options. Seed rows like `CmsApiFixture.ResetDataAsync`.
+  `sqlcmd` from PowerShell; Git Bash mangles its options. Seed rows like `CmsApiFixture.ResetDataAsync`. To sign in,
+  `appConfig` needs a `symmetricSecurityKey` of 32+ characters, and a user needs `PasswordHash` = SHA-256 lowercase hex of a password you choose.
 - API: build to its own folder (`dotnet build src\CMS.API -o <dir>`, since a running API locks `bin\Debug`), then
   set `ConnectionStrings__CMS` and `ASPNETCORE_URLS` and run `dotnet <dir>\CMS.API.dll`.
 - Frontend: `apiUrl` is fixed at build time. Copy `src\CMS.NG` without `node_modules`, link `node_modules` with a
@@ -51,6 +52,5 @@ To try a change in the browser without writing to `CMS`:
 
 ## Not implemented
 
-- Authorization: JwtBearer validates login tokens, but only `GET /api/auth/me` requires one; the other endpoints are open
-  and the Angular UI has no login page.
+- Role-based authorization: the API accepts any valid token on every endpoint; only the Angular menu checks for `Admin`.
 - `RowAudit` logging: it requires a user name, so it depends on authentication.

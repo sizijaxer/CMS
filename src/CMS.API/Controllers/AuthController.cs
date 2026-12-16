@@ -13,6 +13,7 @@ namespace CMS.API.Controllers;
 public class AuthController(IAuthRepository repository, IAccessTokenService tokens) : ControllerBase
 {
     /// <summary>Checks the credentials and returns the user profile with a 24-hour access token.</summary>
+    [AllowAnonymous]
     [HttpPost("login")]
     [ProducesResponseType<UserProfile>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -35,8 +36,7 @@ public class AuthController(IAuthRepository repository, IAccessTokenService toke
         }
     }
 
-    /// <summary>The caller, from the bearer token's claims. 401 without a valid token.</summary>
-    [Authorize]
+    /// <summary>The caller, from the bearer token's claims. 401 without a valid token (global policy).</summary>
     [HttpGet("me")]
     [ProducesResponseType<CurrentUser>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

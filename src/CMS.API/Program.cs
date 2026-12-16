@@ -82,7 +82,8 @@ app.UseSwaggerUI();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapControllers();
+// Every controller needs a valid bearer token; only POST /api/auth/login is [AllowAnonymous].
+app.MapControllers().RequireAuthorization();
 
 app.Run();
 

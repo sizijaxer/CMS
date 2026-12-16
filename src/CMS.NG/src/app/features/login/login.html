@@ -1,0 +1,33 @@
+<div class="login-page">
+  <form class="card login-card" [formGroup]="form" (ngSubmit)="submit()">
+    <div class="brand">CMS</div>
+    <h1>登入</h1>
+
+    @if (error()) {
+      <p class="login-error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="field">
+      <label for="userId">帳號 <span class="required">*</span></label>
+      <input pInputText id="userId" formControlName="userId" autocomplete="username" autofocus />
+      @if (showError('userId')) {
+        <small class="error">必填</small>
+      }
+    </div>
+    <div class="field">
+      <label for="password">密碼 <span class="required">*</span></label>
+      <input
+        pInputText
+        id="password"
+        type="password"
+        formControlName="password"
+        autocomplete="current-password"
+      />
+      @if (showError('password')) {
+        <small class="error">必填</small>
+      }
+    </div>
+
+    <p-button type="submit" label="登入" icon="pi pi-sign-in" [loading]="submitting()" fluid />
+  </form>
+</div>

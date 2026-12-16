@@ -11,10 +11,18 @@ namespace CMS.API.Tests;
 
 public class AuthApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixture>, IAsyncLifetime
 {
-    private readonly HttpClient _client = fixture.CreateClient();
+    // Anonymous: login must work without a token, and each /me test sends its own.
+    private readonly HttpClient _client = AnonymousClient(fixture);
+
+    private static HttpClient AnonymousClient(CmsApiFixture fixture)
+    {
+        var client = fixture.CreateClient();
+        client.DefaultRequestHeaders.Authorization = null;
+        return client;
+    }
 
     private const string Password = "P@ssw0rd!";
-    private const string SigningKey = "test-signing-key-0123456789abcdef"; // seeded by CmsApiFixture
+    private const string SigningKey = CmsApiFixture.SigningKey;
 
     public async Task InitializeAsync()
     {
@@ -259,13 +267,6 @@ public class AuthApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixture>,
     [InlineData("")]
     public async Task Malformed_token_is_401(string token) =>
         Assert.Equal(HttpStatusCode.Unauthorized, (await Me(token)).StatusCode);
-
-    [Fact]
-    public async Task Other_endpoints_stay_open_for_now()
-    {
-        var response = await _client.GetAsync("/api/app-roles");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    }
 
     [Theory]
     [InlineData("""{"defaultPassword":"Test@1234"}""")]                    // no key

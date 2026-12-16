@@ -50,10 +50,25 @@ Custom page, not the usual list/detail/form. Spec: `spec/custom/FeaturedPromoIte
 - The JWT is HS256, signed with `symmetricSecurityKey` from the `appConfig` JSON in `SysConfig`, read on every login. A
   missing key, or one under 32 bytes, is 500. Claims: `sub` = UserId, `name` = UserName, `role` = an array of every
   `AppUserRole.RoleId` (left out when there are none), `iat`/`nbf`/`exp` with a 24-hour lifetime. No issuer or audience.
-- Validation (JwtBearer): `GET /api/auth/me` is the only `[Authorize]` endpoint; everything else is still open. The key comes from
+- Every controller needs a bearer token (`MapControllers().RequireAuthorization()`); only login is `[AllowAnonymous]`.
+  `GET /api/auth/me` returns the caller from the token. Swagger itself stays public. The validation key comes from
   `SysConfig` through `SysConfigSigningKeyManager`, cached for 1 minute, so a changed key takes up to a minute to apply
   to validation (login uses it at once). A missing key is not cached and every token is refused. HS256 only, `exp`
   required, 1-minute clock skew, claims kept as issued (`MapInboundClaims = false`, `RoleClaimType = "role"`).
   A token stays valid for its 24 hours even if the user is deactivated.
 - Swagger UI has an Authorize button: paste the `accessToken`.
-- The test fixture seeds the key `test-signing-key-0123456789abcdef`.
+- The test fixture seeds the key `test-signing-key-0123456789abcdef`, and its clients send a token for helen (Admin)
+  by default; clear `DefaultRequestHeaders.Authorization` to test anonymous calls.
+- Roles are not enforced by the API: any signed-in user may call any endpoint, including the Admin ones.
+
+## Login page and session (Angular)
+
+- `/login` is the only public route; the others sit under `authGuard`, which needs a token in session storage
+  (`auth.profile`) that is not past its `exp`, and otherwise opens `/login?returnUrl=...`. Login only follows a
+  `returnUrl` inside the app.
+- `authInterceptor` adds `Authorization: Bearer` to requests under `apiUrl` only. A 401 from any of them but login
+  clears all of session storage (saved list filters too) and opens the login page. Logout does the same; so does a
+  new login, so one user's filters never carry over to the next.
+- The sidebar shows the user name and a logout button. 系統管理 Admin (`adminOnly` in `navGroups`) shows only when the
+  token's `role` claims include `Admin` (case-sensitive). That hides the menu; the pages are still reachable by URL.
+- `/` opens 角色 AppRole for an Admin and 合作廠商 Partner for anyone else.
