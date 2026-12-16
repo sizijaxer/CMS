@@ -1,0 +1,47 @@
+using CMS.API.Models;
+using CMS.API.Repositories;
+using CMS.API.Services;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.JsonWebTokens;
+
+namespace CMS.API.Controllers;
+
+[ApiController]
+[Route("api/auth")]
+public class AuthController(IAuthRepository repository, IAccessTokenService tokens) : ControllerBase
+{
+    /// <summary>Checks the credentials and returns the user profile with a 24-hour access token.</summary>
+    [HttpPost("login")]
+    [ProducesResponseType<UserProfile>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult<UserProfile>> Login(LoginRequest request)
+    {
+        // One answer for an unknown user, an inactive user and a wrong password.
+        if (await repository.AuthenticateAsync(request.UserId, request.Password) is not { } user)
+            return Problem(detail: "帳號或密碼錯誤 (invalid credentials)", statusCode: StatusCodes.Status401Unauthorized);
+
+        try
+        {
+            return new UserProfile(user.UserId, user.UserName, await tokens.CreateTokenAsync(user));
+        }
+        catch (SigningKeyNotConfiguredException)
+        {
+            return Problem(detail: "系統設定 appConfig 缺少有效的 symmetricSecurityKey，無法登入",
+                statusCode: StatusCodes.Status500InternalServerError);
+        }
+    }
+
+    /// <summary>The caller, from the bearer token's claims. 401 without a valid token.</summary>
+    [Authorize]
+    [HttpGet("me")]
+    [ProducesResponseType<CurrentUser>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public CurrentUser Me() => new(
+        User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? "",
+        User.FindFirstValue(JwtRegisteredClaimNames.Name) ?? "",
+        User.FindAll("role").Select(c => c.Value).ToList());
+}

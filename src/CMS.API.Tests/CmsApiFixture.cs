@@ -87,7 +87,7 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
             DELETE FROM AppRole;
             DELETE FROM PublishStatus;
             DELETE FROM SysConfig;
-            INSERT INTO SysConfig (configKey, configValue) VALUES (N'appConfig', N'{"defaultPassword":"Test@1234"}');
+            INSERT INTO SysConfig (configKey, configValue) VALUES (N'appConfig', N'{"defaultPassword":"Test@1234","symmetricSecurityKey":"test-signing-key-0123456789abcdef"}');
             INSERT INTO AppRole (RoleId, RoleName, PermissionLevel, Description) VALUES
                 (N'User', N'User', 100, N'一般使用者'),
                 (N'Admin', N'Administrator', 1, N'系統管理員'),

@@ -51,5 +51,6 @@ To try a change in the browser without writing to `CMS`:
 
 ## Not implemented
 
-- Authentication and authorization: the API is open.
+- Authorization: JwtBearer validates login tokens, but only `GET /api/auth/me` requires one; the other endpoints are open
+  and the Angular UI has no login page.
 - `RowAudit` logging: it requires a user name, so it depends on authentication.

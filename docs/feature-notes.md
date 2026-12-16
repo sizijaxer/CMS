@@ -41,3 +41,19 @@ Custom page, not the usual list/detail/form. Spec: `spec/custom/FeaturedPromoIte
 - `PUT /{id}/slot` moves an item within its day and swaps it with the item already there, in one `UPDATE` so the unique index holds.
 - `GET /api/lookups/promotions?promoCode=` returns at most 20 matches, the exact one first. The form relies on that to accept a code typed in full.
 - While the inline form is open, the other rows, the tabs and the week buttons are disabled.
+
+## Login (`POST /api/auth/login`)
+
+- Body `{ userId, password }`; returns `{ userId, userName, accessToken }`. UserId must match exactly (ordinal: the column
+  collation ignores case and `=` ignores trailing spaces), `IsActive = 1`, and `PasswordHash` = SHA-256 lowercase hex of the
+  password. Every failure is the same 401 "帳號或密碼錯誤 (invalid credentials)".
+- The JWT is HS256, signed with `symmetricSecurityKey` from the `appConfig` JSON in `SysConfig`, read on every login. A
+  missing key, or one under 32 bytes, is 500. Claims: `sub` = UserId, `name` = UserName, `role` = an array of every
+  `AppUserRole.RoleId` (left out when there are none), `iat`/`nbf`/`exp` with a 24-hour lifetime. No issuer or audience.
+- Validation (JwtBearer): `GET /api/auth/me` is the only `[Authorize]` endpoint; everything else is still open. The key comes from
+  `SysConfig` through `SysConfigSigningKeyManager`, cached for 1 minute, so a changed key takes up to a minute to apply
+  to validation (login uses it at once). A missing key is not cached and every token is refused. HS256 only, `exp`
+  required, 1-minute clock skew, claims kept as issued (`MapInboundClaims = false`, `RoleClaimType = "role"`).
+  A token stays valid for its 24 hours even if the user is deactivated.
+- Swagger UI has an Authorize button: paste the `accessToken`.
+- The test fixture seeds the key `test-signing-key-0123456789abcdef`.

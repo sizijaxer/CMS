@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using CMS.API.Data;
 using Dapper;
 
@@ -30,34 +29,6 @@ public class DefaultPasswordProvider(IDbConnectionFactory db) : IDefaultPassword
     public static string Hash(string password) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(password)));
 
-    private static string ReadDefaultPassword(string? json)
-    {
-        if (string.IsNullOrWhiteSpace(json))
-            throw new DefaultPasswordNotConfiguredException();
-
-        try
-        {
-            using var document = JsonDocument.Parse(json);
-            if (document.RootElement.ValueKind == JsonValueKind.Object)
-            {
-                foreach (var property in document.RootElement.EnumerateObject())
-                {
-                    if (property.NameEquals("defaultPassword") ||
-                        property.Name.Equals("defaultPassword", StringComparison.OrdinalIgnoreCase))
-                    {
-                        if (property.Value.ValueKind == JsonValueKind.String &&
-                            !string.IsNullOrEmpty(property.Value.GetString()))
-                            return property.Value.GetString()!;
-                        break;
-                    }
-                }
-            }
-        }
-        catch (JsonException)
-        {
-            // Falls through to the exception below; the content is never put in a message.
-        }
-
-        throw new DefaultPasswordNotConfiguredException();
-    }
+    private static string ReadDefaultPassword(string? json) =>
+        AppConfig.ReadString(json, "defaultPassword") ?? throw new DefaultPasswordNotConfiguredException();
 }
