@@ -77,10 +77,10 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await using var connection = Connect();
         await connection.OpenAsync();
-        await RunScriptAsync(connection, "menu.sql");
+        await RunScriptAsync(connection, "menu.sql", skipExisting: false);
     }
 
-    private static async Task RunScriptAsync(SqlConnection connection, string file)
+    private static async Task RunScriptAsync(SqlConnection connection, string file, bool skipExisting = true)
     {
         var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, file));
         foreach (var batch in Regex.Split(script, @"^\s*GO\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase))
@@ -94,7 +94,7 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
             // constraints, appear in more than one.
             var created = Regex.Match(
                 sql, @"(?:CREATE\s+TABLE\s+\[dbo\]\.|ADD\s+CONSTRAINT\s+)\[(\w+)\]", RegexOptions.IgnoreCase);
-            if (created.Success && await connection.ExecuteScalarAsync<int?>(
+            if (skipExisting && created.Success && await connection.ExecuteScalarAsync<int?>(
                     "SELECT OBJECT_ID(@name)", new { name = created.Groups[1].Value }) is not null)
                 continue;
 

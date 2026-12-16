@@ -1,7 +1,8 @@
 ﻿USE [CMS]
 GO
 /*
-  Menu tables and the starting menu. Run it once, before starting the version that reads them.
+  Menu tables and the starting menu. Run it once, before starting the version that reads them, but not on the real
+  database until the whole menu feature is done (issue #10): starting items added here later would be left out.
   Safe to run again: tables are created only if missing, and the starting rows are added only while the menu is
   empty, so later edits are kept. The file is UTF-8: with sqlcmd, use -f 65001.
 */

@@ -97,6 +97,19 @@ public class MenuApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixture>,
     }
 
     [Fact]
+    public async Task Script_assigns_four_items_to_each_existing_role_but_Admin_and_none_to_later_roles()
+    {
+        await Execute("INSERT INTO AppRole (RoleId, RoleName, PermissionLevel) VALUES (N'Later', N'Later', 100)");
+
+        await fixture.RunMenuScriptAsync();
+
+        await using var connection = fixture.Connect();
+        var counts = await connection.QueryAsync<(string RoleId, int Items)>(
+            "SELECT RoleId, COUNT(*) FROM AppRoleMenuItem GROUP BY RoleId ORDER BY RoleId");
+        Assert.Equal([("Guest_1", 4), ("User", 4)], counts);
+    }
+
+    [Fact]
     public async Task Menu_is_the_union_of_the_users_roles_in_menu_order_without_empty_groups()
     {
         await AddOlga("User", "Guest_1");
