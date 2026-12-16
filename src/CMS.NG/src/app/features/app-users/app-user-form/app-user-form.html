@@ -2,6 +2,18 @@
   <header class="page-header">
     <h1>{{ id() === undefined ? '新增使用者' : '編輯使用者' }}</h1>
     <div class="actions">
+      @if (id() !== undefined && auth.isAdmin()) {
+        <p-button
+          type="button"
+          label="重設為預設密碼"
+          icon="pi pi-refresh"
+          severity="warn"
+          styleClass="reset-password"
+          [disabled]="!ready() || saving()"
+          [loading]="resetting()"
+          (onClick)="confirmResetPassword()"
+        />
+      }
       <p-button
         type="button"
         label="取消"
@@ -68,3 +80,15 @@
     </section>
   }
 </form>
+
+<p-confirmDialog>
+  <!-- A template rather than a message string, which PrimeNG would render as HTML. -->
+  <ng-template #message>
+    <i class="pi pi-exclamation-triangle"></i>
+    <span>
+      確定要將使用者 <b>{{ id() }}</b>「{{
+        form.controls.userName.value
+      }}」的密碼重設為系統預設密碼？
+    </span>
+  </ng-template>
+</p-confirmDialog>

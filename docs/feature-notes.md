@@ -18,7 +18,9 @@ Reference implementation for new features: list with filters, view, add, edit, d
 - `PasswordHash` is backend only: not in any API model, lookup or Angular model. Create stores the SHA-256 (lowercase hex, unsalted)
   of `defaultPassword` from the JSON in `SysConfig` where `configKey = 'appConfig'`, and sets `PasswordUpdatedTime`. If that is missing
   the API answers 500 and saves nothing. Update never touches either column.
-- `POST /api/app-users/{id}/reset-password` sets the default password again. There is no button for it in the UI.
+- `POST /api/app-users/{id}/reset-password` sets the default password again (read from `SysConfig` per request) and
+  `PasswordUpdatedTime`; 204, no body. Admin role only (`[Authorize(Roles = "Admin")]`, 403 otherwise). The edit form
+  shows 重設為預設密碼 to Admins only and confirms first; it sends only the UserId.
 - The test fixture seeds `SysConfig` with `{"defaultPassword":"Test@1234"}`.
 
 ## Course (`課程管理 Course\課程 Course`)
@@ -59,7 +61,8 @@ Custom page, not the usual list/detail/form. Spec: `spec/custom/FeaturedPromoIte
 - Swagger UI has an Authorize button: paste the `accessToken`.
 - The test fixture seeds the key `test-signing-key-0123456789abcdef`, and its clients send a token for helen (Admin)
   by default; clear `DefaultRequestHeaders.Authorization` to test anonymous calls.
-- Roles are not enforced by the API: any signed-in user may call any endpoint, including the Admin ones.
+- Roles are enforced only on AppUser reset-password (Admin). Any other endpoint, including the other Admin pages' API,
+  accepts any signed-in user. Roles come from the token, so a role change takes effect at the next login.
 - `PUT /api/auth/profile` `{ userName }` renames the token's user (`sub`, exact match) and returns `{ userId, userName }`.
   The body has no other member, so a UserId or roles sent with it are ignored. The name is trimmed, then required and at
   most 200 characters (400). An inactive or unknown user is 404. The token's `name` (and so `GET /api/auth/me`) keeps

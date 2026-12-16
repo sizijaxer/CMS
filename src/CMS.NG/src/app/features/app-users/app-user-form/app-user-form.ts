@@ -1,15 +1,18 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { Observable, forkJoin, of } from 'rxjs';
 
 import { AppRoleLookup, AppUser, AppUserRequest } from '../../../core/models/app-user';
 import { AppUserService } from '../../../core/services/app-user.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { LookupService } from '../../../core/services/lookup.service';
 import { apiErrorMessage } from '../../../core/utils/api-error.util';
 
@@ -24,17 +27,22 @@ const USER_ID = /^(?!\s*\.{1,2}\s*$)[^/]+$/;
     RouterLink,
     ButtonModule,
     CheckboxModule,
+    ConfirmDialogModule,
     InputTextModule,
     MultiSelectModule,
   ],
   templateUrl: './app-user-form.html',
   styleUrl: './app-user-form.scss',
+  providers: [ConfirmationService],
 })
 export class AppUserForm implements OnInit {
   private readonly userService = inject(AppUserService);
   private readonly lookupService = inject(LookupService);
   private readonly router = inject(Router);
   private readonly messages = inject(MessageService);
+  private readonly confirmation = inject(ConfirmationService);
+  /** The reset button shows only for Admin; the API enforces the role too. */
+  protected readonly auth = inject(AuthService);
 
   /** Route parameter: the UserId when editing, absent when adding. */
   readonly id = input<string>();
@@ -43,6 +51,7 @@ export class AppUserForm implements OnInit {
   protected readonly ready = signal(false);
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
+  protected readonly resetting = signal(false);
 
   // No password control: the API sets it (default password on create) and never accepts one.
   protected readonly form = new FormGroup({
@@ -120,6 +129,42 @@ export class AppUserForm implements OnInit {
           severity: 'error',
           summary: '儲存失敗',
           detail: apiErrorMessage(error),
+          life: 6000,
+        });
+      },
+    });
+  }
+
+  protected confirmResetPassword(): void {
+    const userId = this.id();
+    if (userId === undefined || this.resetting()) return;
+    this.confirmation.confirm({
+      header: '重設密碼確認',
+      acceptLabel: '重設',
+      rejectLabel: '取消',
+      acceptButtonProps: { severity: 'danger' },
+      rejectButtonProps: { severity: 'secondary' },
+      defaultFocus: 'reject',
+      accept: () => this.resetPassword(userId),
+    });
+  }
+
+  private resetPassword(userId: string): void {
+    this.resetting.set(true);
+    this.userService.resetPassword(userId).subscribe({
+      next: () => {
+        this.resetting.set(false);
+        this.messages.add({ severity: 'success', summary: '已重設為預設密碼', detail: userId });
+      },
+      error: (error: unknown) => {
+        this.resetting.set(false);
+        this.messages.add({
+          severity: 'error',
+          summary: '重設密碼失敗',
+          detail:
+            error instanceof HttpErrorResponse && error.status === 403
+              ? '只有系統管理員 (Admin) 可以重設密碼'
+              : apiErrorMessage(error),
           life: 6000,
         });
       },

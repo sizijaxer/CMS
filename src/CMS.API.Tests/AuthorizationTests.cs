@@ -47,6 +47,17 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
             x => Assert.NotEmpty(x.Endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>()));
     }
 
+    [Fact]
+    public void Only_reset_password_requires_the_Admin_role()
+    {
+        var withRoles = fixture.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .Where(e => e.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(a => !string.IsNullOrEmpty(a.Roles)))
+            .Select(e => e.Metadata.GetMetadata<ControllerActionDescriptor>())
+            .Select(a => $"{a!.ControllerName}.{a.ActionName}");
+
+        Assert.Equal(["AppUsers.ResetPassword"], withRoles);
+    }
+
     [Theory]
     [MemberData(nameof(ProtectedGets))]
     public async Task Get_without_token_is_401(string url)

@@ -397,4 +397,104 @@ public class AppUsersApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixtu
         await AssertProblem(response, HttpStatusCode.InternalServerError, "無法重設密碼");
         Assert.Equal("secret-hash", (await ReadPassword("helen")).Hash);
     }
+
+    private HttpClient ClientWith(params string[] roles)
+    {
+        var client = fixture.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", CmsApiFixture.CreateToken(roles: roles));
+        return client;
+    }
+
+    private static readonly DateTime LongAgo = new(2020, 1, 1);
+
+    private async Task SetPasswordTime(DateTime time)
+    {
+        await using var connection = fixture.Connect();
+        await connection.ExecuteAsync("UPDATE AppUser SET PasswordUpdatedTime = @time", new { time });
+    }
+
+    [Theory]
+    [InlineData("User")]
+    [InlineData("admin")]          // role names are case-sensitive
+    [InlineData("Guest_1", "User")]
+    public async Task ResetPassword_by_a_non_Admin_is_403_and_changes_nothing(params string[] roles)
+    {
+        await SetPasswordTime(LongAgo);
+
+        var response = await ClientWith(roles).PostAsync("/api/app-users/miles@example.com/reset-password", null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(("secret-hash", (DateTime?)LongAgo), await ReadPassword("miles@example.com"));
+    }
+
+    [Fact]
+    public async Task ResetPassword_with_no_role_claim_is_403()
+    {
+        var client = fixture.CreateClient();
+        // CreateToken always adds a role; a token like login issues for a user with no roles has none.
+        client.DefaultRequestHeaders.Authorization = new("Bearer", new Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler()
+            .CreateToken(new Microsoft.IdentityModel.Tokens.SecurityTokenDescriptor
+            {
+                Claims = new Dictionary<string, object> { ["sub"] = "helen", ["name"] = "Helen" },
+                Expires = DateTime.UtcNow.AddHours(1),
+                SigningCredentials = new(new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(
+                    System.Text.Encoding.UTF8.GetBytes(CmsApiFixture.SigningKey)), "HS256"),
+            }));
+
+        var response = await client.PostAsync("/api/app-users/helen/reset-password", null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal("secret-hash", (await ReadPassword("helen")).Hash);
+    }
+
+    [Fact]
+    public async Task ResetPassword_without_a_token_is_401()
+    {
+        var client = fixture.CreateClient();
+        client.DefaultRequestHeaders.Authorization = null;
+
+        var response = await client.PostAsync("/api/app-users/helen/reset-password", null);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal("secret-hash", (await ReadPassword("helen")).Hash);
+    }
+
+    [Fact]
+    public async Task ResetPassword_by_an_Admin_uses_the_default_password_read_from_SysConfig_now()
+    {
+        // Changed after start-up: the API must read it per request, not cache or hard-code it.
+        await SetConfig("""{"defaultPassword":"Changed#2026","symmetricSecurityKey":"test-signing-key-0123456789abcdef"}""");
+        await SetPasswordTime(LongAgo);
+        var before = DateTime.Now;
+
+        var response = await ClientWith("User", "Admin").PostAsync("/api/app-users/miles@example.com/reset-password", null);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var (hash, time) = await ReadPassword("miles@example.com");
+        Assert.Equal(DefaultPasswordProvider.Hash("Changed#2026"), hash);
+        Assert.InRange(time!.Value, before.AddSeconds(-5), DateTime.Now.AddSeconds(5));
+        // Only the target user.
+        Assert.Equal(("secret-hash", (DateTime?)LongAgo), await ReadPassword("helen"));
+    }
+
+    [Fact]
+    public async Task ResetPassword_returns_no_password_or_hash()
+    {
+        var hash = DefaultPasswordProvider.Hash(DefaultPassword);
+        var responses = new[]
+        {
+            await _client.PostAsync("/api/app-users/helen/reset-password", null),
+            await _client.PostAsync("/api/app-users/nobody/reset-password", null),
+            await ClientWith("User").PostAsync("/api/app-users/helen/reset-password", null),
+        };
+
+        foreach (var response in responses)
+        {
+            var text = await response.Content.ReadAsStringAsync();
+            Assert.DoesNotContain(DefaultPassword, text);
+            Assert.DoesNotContain(hash, text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("password", text.Replace("reset-password", ""), StringComparison.OrdinalIgnoreCase);
+        }
+        Assert.Equal("", await responses[0].Content.ReadAsStringAsync());
+    }
 }

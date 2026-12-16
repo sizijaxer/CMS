@@ -52,5 +52,6 @@ To try a change in the browser without writing to `CMS`:
 
 ## Not implemented
 
-- Role-based authorization: the API accepts any valid token on every endpoint; only the Angular menu checks for `Admin`.
+- Role-based authorization beyond AppUser reset-password: the other endpoints accept any valid token; the Angular
+  menu hides 系統管理 Admin from non-Admins.
 - `RowAudit` logging: it requires a user name, so it depends on authentication.

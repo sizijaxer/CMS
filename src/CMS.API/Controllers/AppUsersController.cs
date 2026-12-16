@@ -2,6 +2,7 @@ using CMS.API.Data;
 using CMS.API.Models;
 using CMS.API.Repositories;
 using CMS.API.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 
@@ -83,9 +84,15 @@ public class AppUsersController(IAppUserRepository repository) : ControllerBase
         }
     }
 
-    /// <summary>Sets the password back to the system default. Backend only; the UI has no button for it.</summary>
+    /// <summary>
+    /// Sets the password back to SysConfig appConfig.defaultPassword (read now) and PasswordUpdatedTime to now.
+    /// Admin role only (403 otherwise). 204 with no body: no password or hash is ever returned.
+    /// </summary>
+    [Authorize(Roles = "Admin")]
     [HttpPost("{id}/reset-password")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult> ResetPassword(string id)
