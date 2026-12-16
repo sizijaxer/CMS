@@ -1,0 +1,116 @@
+<header class="page-header">
+  <h1>選單維護 Menu</h1>
+  <span class="subtitle">側邊選單的群組與項目</span>
+  <div class="actions">
+    <p-button
+      label="新增群組"
+      icon="pi pi-plus"
+      [disabled]="groups() === null"
+      (onClick)="openDialog(null)"
+    />
+  </div>
+</header>
+
+@if (error()) {
+  <section class="card" role="alert">{{ error() }}</section>
+} @else if (groups(); as groups) {
+  @for (group of groups; track group.pkid) {
+    <section class="card" [attr.aria-labelledby]="'group-' + group.pkid">
+      <div class="group-header">
+        <h2 [id]="'group-' + group.pkid">{{ name(group) }}</h2>
+        <!-- Not disabled while an action is under way: a disabled button loses the keyboard focus. -->
+        <p-button
+          icon="pi pi-arrow-up"
+          severity="secondary"
+          text
+          rounded
+          title="上移"
+          [ariaLabel]="'上移 ' + name(group)"
+          [attr.data-move]="'up-' + group.pkid"
+          [disabled]="$first"
+          (onClick)="move(group, 'up')"
+        />
+        <p-button
+          icon="pi pi-arrow-down"
+          severity="secondary"
+          text
+          rounded
+          title="下移"
+          [ariaLabel]="'下移 ' + name(group)"
+          [attr.data-move]="'down-' + group.pkid"
+          [disabled]="$last"
+          (onClick)="move(group, 'down')"
+        />
+        <p-button
+          icon="pi pi-pencil"
+          severity="info"
+          text
+          rounded
+          title="編輯"
+          [ariaLabel]="'編輯 ' + name(group)"
+          (onClick)="openDialog(group)"
+        />
+        <p-button
+          icon="pi pi-trash"
+          severity="danger"
+          text
+          rounded
+          title="刪除"
+          [ariaLabel]="'刪除 ' + name(group)"
+          (onClick)="confirmDelete(group)"
+        />
+      </div>
+      @if (group.items.length) {
+        <ul>
+          @for (item of group.items; track item.pkid) {
+            <li>
+              <i class="pi pi-fw" [class]="item.icon" aria-hidden="true"></i>
+              <span>{{ item.labelZh }} {{ item.labelEn }}</span>
+              <span class="route">{{ item.route }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty">尚無選單項目</p>
+      }
+    </section>
+  } @empty {
+    <section class="card">尚無群組</section>
+  }
+} @else {
+  <section class="card">載入中…</section>
+}
+
+<p-dialog
+  [header]="editing() ? '編輯群組' : '新增群組'"
+  [visible]="dialogVisible()"
+  (visibleChange)="closeDialog()"
+  modal
+  appendTo="body"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '36rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+>
+  @if (dialogVisible()) {
+    <app-menu-group-form
+      [group]="editing()"
+      [saving]="working()"
+      (save)="save($event)"
+      (cancelled)="closeDialog()"
+    />
+  }
+</p-dialog>
+
+<p-confirmDialog>
+  <!-- A template rather than a message string, which PrimeNG would render as HTML. -->
+  <ng-template #message>
+    <i class="pi pi-exclamation-triangle"></i>
+    @if (deleteTarget(); as group) {
+      <span>
+        確定要刪除群組「<b>{{ name(group) }}</b
+        >」？
+      </span>
+    }
+  </ng-template>
+</p-confirmDialog>

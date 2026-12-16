@@ -47,7 +47,7 @@ public class MenuApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixture>,
     {
         Assert.Equal(
             [
-                "系統管理 Admin: /app-roles, /app-users, /publish-statuses",
+                "系統管理 Admin: /app-roles, /app-users, /publish-statuses, /menus",
                 "課程管理 Course: /partners, /course-groups, /courses",
                 "首頁 Home: /featured-promo-items",
             ],
@@ -133,7 +133,7 @@ public class MenuApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixture>,
         Assert.Equal(
             [
                 "首頁 Home: /featured-promo-items",
-                "系統管理 Admin: /app-roles, /app-users, /publish-statuses",
+                "系統管理 Admin: /app-roles, /app-users, /publish-statuses, /menus",
                 "課程管理 Course: /partners, /courses, /course-groups",
             ],
             await Menu("helen"));
