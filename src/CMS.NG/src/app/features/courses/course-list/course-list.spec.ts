@@ -2,7 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Router, provideRouter } from '@angular/router';
+import Aura from '@primeuix/themes/aura';
 import { MessageService } from 'primeng/api';
+import { providePrimeNG } from 'primeng/config';
 import { of, throwError } from 'rxjs';
 
 import { Course, CourseListItem } from '../../../core/models/course';
@@ -408,6 +410,33 @@ describe('CourseList', () => {
         expect(cell(0, col).querySelector(selector)).withContext(`column ${col}`).toBeNull();
       }
       expect(service.update).not.toHaveBeenCalled();
+    });
+
+    it('keeps the column widths while a cell is edited, with or without an error', async () => {
+      // The widths depend on the editors' styling, so use the app's theme.
+      TestBed.configureTestingModule({
+        providers: [
+          providePrimeNG({ theme: { preset: Aura, options: { darkModeSelector: false } } }),
+        ],
+      });
+      await render();
+      const widths = () =>
+        Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('thead th')).map((th) =>
+          Math.round(th.getBoundingClientRect().width),
+        );
+      const before = widths();
+
+      for (const col of [1, 3, 4, 7, 8, 9, 10, 11, 12, 13]) {
+        await dblclick(0, col);
+        expect(fixture.nativeElement.querySelector('td.editing')).not.toBeNull();
+        expect(widths()).withContext(`editing column ${col}`).toEqual(before);
+        cell(0, col).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await settle();
+      }
+
+      await change(0, 10, '-1');
+      expect(error(0, 10)).toBe('時數不可為負數');
+      expect(widths()).withContext('with an error').toEqual(before);
     });
 
     it('does not edit 主代碼, 簡介代碼, 原廠 or 課程群組', async () => {
