@@ -2,13 +2,14 @@ import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 
+import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { CourseGroup } from '../../../core/models/course-group';
 import { CourseGroupService } from '../../../core/services/course-group.service';
 import { apiErrorMessage } from '../../../core/utils/api-error.util';
 
 @Component({
   selector: 'app-course-group-detail',
-  imports: [RouterLink, ButtonModule],
+  imports: [RowAuditBadge, RouterLink, ButtonModule],
   templateUrl: './course-group-detail.html',
   styleUrl: './course-group-detail.scss',
 })

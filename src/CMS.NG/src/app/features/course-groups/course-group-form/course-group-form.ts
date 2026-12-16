@@ -6,6 +6,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { Observable, map } from 'rxjs';
 
+import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { CourseGroupRequest } from '../../../core/models/course-group';
 import { CourseGroupService } from '../../../core/services/course-group.service';
 import { apiErrorMessage } from '../../../core/utils/api-error.util';
@@ -14,7 +15,7 @@ const NOT_BLANK = /\S/;
 
 @Component({
   selector: 'app-course-group-form',
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule],
+  imports: [RowAuditBadge, ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule],
   templateUrl: './course-group-form.html',
 })
 export class CourseGroupForm implements OnInit {
@@ -29,7 +30,7 @@ export class CourseGroupForm implements OnInit {
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
   /** The loaded group's pkid; the database assigns it when adding. */
-  private pkid = 0;
+  protected readonly pkid = signal<number | null>(null);
 
   protected readonly form = new FormGroup({
     description: new FormControl('', {
@@ -46,7 +47,7 @@ export class CourseGroupForm implements OnInit {
     }
     this.service.get(id).subscribe({
       next: (group) => {
-        this.pkid = group.pkid;
+        this.pkid.set(group.pkid);
         this.form.patchValue(group);
         this.ready.set(true);
       },
@@ -67,7 +68,7 @@ export class CourseGroupForm implements OnInit {
     }
 
     const request: CourseGroupRequest = {
-      pkid: this.pkid,
+      pkid: this.pkid() ?? 0,
       description: this.form.getRawValue().description.trim(),
     };
     const save$: Observable<number> =

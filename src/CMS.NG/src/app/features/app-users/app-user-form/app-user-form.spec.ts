@@ -10,6 +10,7 @@ import { AppUser } from '../../../core/models/app-user';
 import { AppUserService } from '../../../core/services/app-user.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { LookupService } from '../../../core/services/lookup.service';
+import { provideRowAuditStub } from '../../../core/testing/row-audit-stub';
 import { AppUserForm } from './app-user-form';
 
 describe('AppUserForm', () => {
@@ -46,6 +47,7 @@ describe('AppUserForm', () => {
     TestBed.configureTestingModule({
       imports: [AppUserForm],
       providers: [
+        provideRowAuditStub(),
         provideRouter([]),
         provideNoopAnimations(),
         { provide: AppUserService, useValue: service },

@@ -7,6 +7,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { Observable, map } from 'rxjs';
 
+import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { PartnerRequest } from '../../../core/models/partner';
 import { PartnerService } from '../../../core/services/partner.service';
 import { apiErrorMessage } from '../../../core/utils/api-error.util';
@@ -29,7 +30,14 @@ type FieldName =
 
 @Component({
   selector: 'app-partner-form',
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule],
+  imports: [
+    RowAuditBadge,
+    ReactiveFormsModule,
+    RouterLink,
+    ButtonModule,
+    InputNumberModule,
+    InputTextModule,
+  ],
   templateUrl: './partner-form.html',
 })
 export class PartnerForm implements OnInit {
@@ -44,7 +52,7 @@ export class PartnerForm implements OnInit {
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
   /** The loaded partner's pkid; the database assigns it when adding. */
-  private pkid = 0;
+  protected readonly pkid = signal<number | null>(null);
 
   protected readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: requiredText(50) }),
@@ -70,7 +78,7 @@ export class PartnerForm implements OnInit {
     }
     this.service.get(id).subscribe({
       next: (partner) => {
-        this.pkid = partner.pkid;
+        this.pkid.set(partner.pkid);
         this.form.patchValue(partner);
         this.ready.set(true);
       },
@@ -92,7 +100,7 @@ export class PartnerForm implements OnInit {
 
     const value = this.form.getRawValue();
     const request: PartnerRequest = {
-      pkid: this.pkid,
+      pkid: this.pkid() ?? 0,
       name: value.name.trim(),
       appKey: value.appKey.trim(),
       nameOnPartnerMenu: value.nameOnPartnerMenu.trim(),

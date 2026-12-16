@@ -10,6 +10,7 @@ import {
 } from '../../../core/models/featured-promo-item';
 import { FeaturedPromoItemService } from '../../../core/services/featured-promo-item.service';
 import { LookupService } from '../../../core/services/lookup.service';
+import { provideRowAuditStub } from '../../../core/testing/row-audit-stub';
 import { FeaturedPromoItemForm } from './featured-promo-item-form';
 
 describe('FeaturedPromoItemForm', () => {
@@ -43,6 +44,7 @@ describe('FeaturedPromoItemForm', () => {
     TestBed.configureTestingModule({
       imports: [FeaturedPromoItemForm],
       providers: [
+        provideRowAuditStub(),
         provideNoopAnimations(),
         { provide: FeaturedPromoItemService, useValue: service },
         { provide: LookupService, useValue: lookups },

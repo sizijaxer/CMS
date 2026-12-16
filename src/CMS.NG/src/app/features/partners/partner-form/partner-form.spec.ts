@@ -7,6 +7,7 @@ import { of, throwError } from 'rxjs';
 
 import { Partner } from '../../../core/models/partner';
 import { PartnerService } from '../../../core/services/partner.service';
+import { provideRowAuditStub } from '../../../core/testing/row-audit-stub';
 import { PartnerForm } from './partner-form';
 
 describe('PartnerForm', () => {
@@ -34,6 +35,7 @@ describe('PartnerForm', () => {
     TestBed.configureTestingModule({
       imports: [PartnerForm],
       providers: [
+        provideRowAuditStub(),
         provideRouter([]),
         provideNoopAnimations(),
         { provide: PartnerService, useValue: service },

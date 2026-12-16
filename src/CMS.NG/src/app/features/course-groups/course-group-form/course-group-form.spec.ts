@@ -7,6 +7,7 @@ import { of, throwError } from 'rxjs';
 
 import { CourseGroup } from '../../../core/models/course-group';
 import { CourseGroupService } from '../../../core/services/course-group.service';
+import { provideRowAuditStub } from '../../../core/testing/row-audit-stub';
 import { CourseGroupForm } from './course-group-form';
 
 describe('CourseGroupForm', () => {
@@ -35,6 +36,7 @@ describe('CourseGroupForm', () => {
     TestBed.configureTestingModule({
       imports: [CourseGroupForm],
       providers: [
+        provideRowAuditStub(),
         provideRouter([]),
         provideNoopAnimations(),
         { provide: CourseGroupService, useValue: service },

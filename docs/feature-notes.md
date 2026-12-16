@@ -84,3 +84,8 @@ Angular
   hash named but never written), and FeaturedPromoItem slot moves (one Update row per row moved, so a swap writes two).
 - UserName is the token's `name`, which stays old after a profile rename until the next login; `system` without a
   signed-in user. ActionDesc is `varchar(1000)` in CP950, so long Chinese text is trimmed to fit its bytes.
+- Viewing: `GET /api/row-audits?tableName=Course&pkid=123` returns DateTime, UserName, ActionType and ActionDesc,
+  newest first (ties by RowAudit.pkid); unknown tables give an empty list. `RowAuditBadge` (`core/components/`) sits
+  in the page header of every detail and edit form, and in the FeaturedPromoItem inline form when editing: it shows
+  the latest row and opens a `p-dialog` with the full history, reloaded on open. Any signed-in user can read any
+  table's history, like the Admin pages themselves. RowAudit has no index on TableName / PrimaryKeyValues.

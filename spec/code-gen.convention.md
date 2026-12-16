@@ -33,6 +33,11 @@
   - `p-select` in drawer: always `appendTo="body"`; mapped `{ pkid, label }[]` getter; `[filter]="true"` for 10+ options
   - `p-select` / `p-multiselect` with 100+ items: add `[virtualScroll]="true" [virtualScrollItemSize]="43"`
 
+  ### Detail and form pages
+  - `.page-header`: `<app-row-audit-badge tableName="{TABLE}" [pkid]="..." />` right after the `<h1>`, only for a
+    loaded record (inside `@if (record(); as record)` on detail, `@if (pkid(); as pkid)` on edit forms). Page specs
+    add `provideRowAuditStub()`.
+
   ### Form page
   - Reactive Forms; `forkJoin` for parallel lookup calls on init
   - `p-datepicker`: convert ISO string ↔ `Date` on load/save

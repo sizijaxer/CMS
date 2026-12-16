@@ -1,0 +1,67 @@
+:host {
+  display: inline-flex;
+  min-width: 0;
+}
+
+.row-audit-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  padding: 0.3rem 0.7rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  cursor: pointer;
+
+  &:hover {
+    background: #e2e8f0;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
+  }
+
+  .label {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .latest {
+    overflow: hidden;
+    color: #64748b;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &::before {
+      content: '|';
+      margin-right: 0.4rem;
+      color: #cbd5e1;
+    }
+  }
+}
+
+// The dialog is appended to <body>, outside this component's view: reach it through ::ng-deep.
+::ng-deep .row-audit-table {
+  .time {
+    white-space: nowrap;
+  }
+
+  .desc {
+    overflow-wrap: anywhere;
+  }
+
+  .empty {
+    padding: 2rem 1rem;
+    color: #64748b;
+    text-align: center;
+  }
+}
+
+.error {
+  color: var(--p-red-600, #dc2626);
+}

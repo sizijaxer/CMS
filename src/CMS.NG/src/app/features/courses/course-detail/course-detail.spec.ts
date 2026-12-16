@@ -5,6 +5,7 @@ import { of, throwError } from 'rxjs';
 
 import { Course } from '../../../core/models/course';
 import { CourseService } from '../../../core/services/course.service';
+import { provideRowAuditStub } from '../../../core/testing/row-audit-stub';
 import { CourseDetail } from './course-detail';
 
 const COURSE: Course = {
@@ -49,7 +50,11 @@ describe('CourseDetail', () => {
     service = jasmine.createSpyObj<CourseService>('CourseService', ['get']);
     TestBed.configureTestingModule({
       imports: [CourseDetail],
-      providers: [provideRouter([]), { provide: CourseService, useValue: service }],
+      providers: [
+        provideRowAuditStub(),
+        provideRouter([]),
+        { provide: CourseService, useValue: service },
+      ],
     });
   });
 

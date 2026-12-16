@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { PublishStatusService } from '../../../core/services/publish-status.service';
+import { provideRowAuditStub } from '../../../core/testing/row-audit-stub';
 import { PublishStatusDetail } from './publish-status-detail';
 
 describe('PublishStatusDetail', () => {
@@ -13,7 +14,11 @@ describe('PublishStatusDetail', () => {
     service = jasmine.createSpyObj<PublishStatusService>('PublishStatusService', ['get']);
     TestBed.configureTestingModule({
       imports: [PublishStatusDetail],
-      providers: [provideRouter([]), { provide: PublishStatusService, useValue: service }],
+      providers: [
+        provideRowAuditStub(),
+        provideRouter([]),
+        { provide: PublishStatusService, useValue: service },
+      ],
     });
   });
 
@@ -50,5 +55,21 @@ describe('PublishStatusDetail', () => {
     const text = render().textContent;
     expect(text).toContain('找不到發布狀態');
     expect(text).not.toContain('編輯');
+    expect(text).not.toContain('異動紀錄');
+  });
+
+  it('shows the history badge of the status in the page header', () => {
+    service.get.and.returnValue(
+      of({
+        pkid: 2,
+        description: '上架中',
+        isDraft: false,
+        isPublished: true,
+        isDiscontinued: false,
+      }),
+    );
+    const badge = render().querySelector('.page-header app-row-audit-badge');
+    expect(badge?.textContent).toContain('異動紀錄 History');
+    expect(badge?.textContent).toContain('尚無紀錄 No history');
   });
 });

@@ -19,6 +19,7 @@ import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { Observable, forkJoin, map, of } from 'rxjs';
 
+import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { DateInput } from '../../../core/directives/date-input.directive';
 import {
   CertificationLookup,
@@ -82,6 +83,7 @@ type FieldName =
 @Component({
   selector: 'app-course-form',
   imports: [
+    RowAuditBadge,
     ReactiveFormsModule,
     RouterLink,
     ButtonModule,
@@ -110,7 +112,7 @@ export class CourseForm implements OnInit {
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
   /** The loaded course's pkid; the database assigns it when adding. */
-  private pkid = 0;
+  protected readonly pkid = signal<number | null>(null);
 
   protected readonly partners = signal<PartnerLookup[]>([]);
   protected readonly courseGroups = signal<CourseGroupLookup[]>([]);
@@ -201,7 +203,7 @@ export class CourseForm implements OnInit {
   }
 
   private fill(course: Course): void {
-    this.pkid = course.pkid;
+    this.pkid.set(course.pkid);
     this.form.patchValue(
       {
         ...course,
@@ -238,7 +240,7 @@ export class CourseForm implements OnInit {
     const value = this.form.getRawValue();
     const text = (v: string | null) => v?.trim() || null;
     const request: CourseRequest = {
-      pkid: this.pkid,
+      pkid: this.pkid() ?? 0,
       title: value.title.trim(),
       officialTitle: text(value.officialTitle),
       courseId: value.courseId.trim(),

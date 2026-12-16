@@ -11,6 +11,7 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { Observable, forkJoin, of } from 'rxjs';
 
 import { AppRoleLookup, AppUser, AppUserRequest } from '../../../core/models/app-user';
+import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { AppUserService } from '../../../core/services/app-user.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { LookupService } from '../../../core/services/lookup.service';
@@ -23,6 +24,7 @@ const USER_ID = /^(?!\s*\.{1,2}\s*$)[^/]+$/;
 @Component({
   selector: 'app-app-user-form',
   imports: [
+    RowAuditBadge,
     ReactiveFormsModule,
     RouterLink,
     ButtonModule,
@@ -48,6 +50,8 @@ export class AppUserForm implements OnInit {
   readonly id = input<string>();
 
   protected readonly roleOptions = signal<AppRoleLookup[]>([]);
+  /** The loaded record's pkid, for its RowAudit history; null when adding. */
+  protected readonly pkid = signal<number | null>(null);
   protected readonly ready = signal(false);
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
@@ -81,6 +85,7 @@ export class AppUserForm implements OnInit {
       next: ({ roles, user }) => {
         this.roleOptions.set(roles);
         if (user) {
+          this.pkid.set(user.pkid);
           this.form.patchValue({
             userId: user.userId,
             userName: user.userName,

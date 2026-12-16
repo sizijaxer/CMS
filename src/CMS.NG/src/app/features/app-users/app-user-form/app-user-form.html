@@ -1,6 +1,9 @@
 <form [formGroup]="form" (ngSubmit)="save()">
   <header class="page-header">
     <h1>{{ id() === undefined ? '新增使用者' : '編輯使用者' }}</h1>
+    @if (pkid(); as pkid) {
+      <app-row-audit-badge tableName="AppUser" [pkid]="pkid" />
+    }
     <div class="actions">
       @if (id() !== undefined && auth.isAdmin()) {
         <p-button

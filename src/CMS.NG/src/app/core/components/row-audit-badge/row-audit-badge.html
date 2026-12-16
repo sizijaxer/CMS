@@ -1,0 +1,64 @@
+<!-- type="button": the badge sits inside form headers, where a plain button would submit. -->
+<button type="button" class="row-audit-badge" (click)="open()" title="檢視異動紀錄 View history">
+  <i class="pi pi-history" aria-hidden="true"></i>
+  <span class="label">異動紀錄 History</span>
+  <span class="latest" data-testid="latest">
+    @if (latest(); as latest) {
+      {{ latest.actionType }} by {{ latest.userName }} ·
+      {{ latest.dateTime | date: 'yyyy-MM-dd HH:mm' }}
+    } @else if (error() && history() === null) {
+      無法載入 Unavailable
+    } @else if (history() === null) {
+      載入中… Loading
+    } @else {
+      尚無紀錄 No history
+    }
+  </span>
+</button>
+
+<p-dialog
+  header="異動紀錄 History"
+  [(visible)]="dialogVisible"
+  [modal]="true"
+  [dismissableMask]="true"
+  appendTo="body"
+  [style]="{ width: '56rem' }"
+  [breakpoints]="{ '960px': '95vw' }"
+>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <p-table
+    [value]="history() ?? []"
+    [loading]="loading()"
+    size="small"
+    [scrollable]="true"
+    scrollHeight="60vh"
+    styleClass="row-audit-table"
+  >
+    <ng-template #header>
+      <tr>
+        <th class="time">時間 Time</th>
+        <th>使用者 User</th>
+        <th>動作 Action</th>
+        <th>說明 Description</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-row>
+      <tr>
+        <td class="time">{{ row.dateTime | date: 'yyyy-MM-dd HH:mm:ss' }}</td>
+        <td>{{ row.userName }}</td>
+        <td><p-tag [value]="row.actionType" [severity]="severity(row.actionType)" /></td>
+        <td class="desc">{{ row.actionDesc || '—' }}</td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="4" class="empty">
+          <i class="pi pi-inbox" aria-hidden="true"></i>
+          尚無異動紀錄 No history yet
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-dialog>

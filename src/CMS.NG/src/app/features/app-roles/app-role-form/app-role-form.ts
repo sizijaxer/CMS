@@ -9,6 +9,7 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { Observable, forkJoin, of } from 'rxjs';
 
 import { AppRole, AppRoleRequest } from '../../../core/models/app-role';
+import { RowAuditBadge } from '../../../core/components/row-audit-badge/row-audit-badge';
 import { AppRoleService } from '../../../core/services/app-role.service';
 import { LookupService } from '../../../core/services/lookup.service';
 import { apiErrorMessage } from '../../../core/utils/api-error.util';
@@ -20,6 +21,7 @@ const ROLE_ID = /^(?!\s*\.{1,2}\s*$)[^/]+$/;
 @Component({
   selector: 'app-app-role-form',
   imports: [
+    RowAuditBadge,
     ReactiveFormsModule,
     RouterLink,
     ButtonModule,
@@ -40,6 +42,8 @@ export class AppRoleForm implements OnInit {
   readonly id = input<string>();
 
   protected readonly userOptions = signal<{ userId: string; label: string }[]>([]);
+  /** The loaded record's pkid, for its RowAudit history; null when adding. */
+  protected readonly pkid = signal<number | null>(null);
   protected readonly ready = signal(false);
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
@@ -65,7 +69,8 @@ export class AppRoleForm implements OnInit {
 
   ngOnInit(): void {
     const id = this.id();
-    const role$: Observable<AppRole | null> = id === undefined ? of(null) : this.roleService.get(id);
+    const role$: Observable<AppRole | null> =
+      id === undefined ? of(null) : this.roleService.get(id);
 
     forkJoin({ users: this.lookupService.getAppUsers(), role: role$ }).subscribe({
       next: ({ users, role }) => {
@@ -76,6 +81,7 @@ export class AppRoleForm implements OnInit {
           })),
         );
         if (role) {
+          this.pkid.set(role.pkid);
           this.form.patchValue({ ...role, userIds: role.users.map((user) => user.userId) });
           this.form.controls.roleId.disable();
         }
