@@ -27,6 +27,21 @@ Setup details and one-time context. Code rules are in the `CLAUDE.md` files; fea
 - `CmsApiFixture` creates a `CMS_Test_{guid}` database from `database/admin.sql`, `course.sql` and `promotion.sql` (with `USE` removed; a table or constraint already created by an earlier script is skipped) and drops it
   afterwards. It needs permission to create databases. `CMS_TEST_SERVER` selects another server.
 
+## Manual checks (scratch database)
+
+To try a change in the browser without writing to `CMS`:
+
+- The developer may already have the API on 5000 and `ng serve` on 4200, against `CMS`. Leave them running and use
+  other ports, for example 5055 and 4300.
+- Create a scratch database and run `database/admin.sql`, `course.sql` and `promotion.sql` with the `USE` line
+  removed. Shared tables appear in more than one script, so "already exists" errors (Msg 2714) are expected. Run
+  `sqlcmd` from PowerShell; Git Bash mangles its options. Seed rows like `CmsApiFixture.ResetDataAsync`.
+- API: build to its own folder (`dotnet build src\CMS.API -o <dir>`, since a running API locks `bin\Debug`), then
+  set `ConnectionStrings__CMS` and `ASPNETCORE_URLS` and run `dotnet <dir>\CMS.API.dll`.
+- Frontend: `apiUrl` is fixed at build time. Copy `src\CMS.NG` without `node_modules`, link `node_modules` with a
+  junction, point `environment.development.ts` at the scratch API and run `npx ng serve --port 4300`.
+- Drop the scratch database afterwards.
+
 ## Package versions
 
 - Keep `Microsoft.Data.SqlClient` on 7.x while targeting .NET 9. 8.0.0 only ships a .NET 10 build and throws

@@ -8,4 +8,3 @@
 - `.page-header`, `.card` and `.field` in `styles.scss` are the shared page layout.
 - The sidebar (`app.html`, `app.scss`) follows PrimeNG Ultima (https://ultima.primeng.org), not `spec/ui-sample-*.png`,
   which are style references only: white panel, always-open section headings, round edge button that hides the menu.
-- Keep all `@angular/*` packages on one version.

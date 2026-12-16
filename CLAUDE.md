@@ -1,29 +1,24 @@
 # CMS
 
-CMS over an existing SQL Server database: .NET 9 API with Dapper (`src/CMS.API`), Angular 20 + PrimeNG 20 (`src/CMS.NG`).
-UI text is Traditional Chinese. `database/*.sql` is the schema source of truth.
+.NET 9 + Dapper API (`src/CMS.API`) and Angular 20 + PrimeNG 20 UI (`src/CMS.NG`, Traditional Chinese) over an
+existing SQL Server database. `database/*.sql` is the schema source of truth.
 
 ## Always
 
-- The default connection is the real `CMS` database on `.\SQLEXPRESS`. Never write test data to it. For manual write
-  checks, use a scratch database and override `ConnectionStrings__CMS`.
+- `CMS` on `.\SQLEXPRESS` holds real data: never write to it. Manual write checks: `docs/setup-notes.md`.
 - Never return `AppUser.PasswordHash`.
-- Do not upgrade packages before reading "Package versions" in `docs/setup-notes.md`; several are pinned.
+- Before upgrading a package, read "Package versions" in `docs/setup-notes.md`.
 
-## Commands (from the repository root)
+## Commands (repository root)
 
 ```powershell
-dotnet run --project src\CMS.API
-dotnet test src\CMS.sln
-npm start --prefix src\CMS.NG
-npm run build --prefix src\CMS.NG
+dotnet run --project src\CMS.API ; dotnet test src\CMS.sln
+npm start --prefix src\CMS.NG ; npm run build --prefix src\CMS.NG
+cd src\CMS.NG ; npx ng test --watch=false --browsers=ChromeHeadless
 ```
-
-Frontend tests, from `src\CMS.NG`: `npx ng test --watch=false --browsers=ChromeHeadless`
 
 ## Read when needed
 
-- Backend or frontend code: `src/CMS.API/CLAUDE.md`, `src/CMS.NG/CLAUDE.md` (load by themselves once you read a file there)
-- Adding a feature: `spec/code-gen.convention.md`, both files above, then copy the AppRole feature
-- Changing AppRole, AppUser, Course or FeaturedPromoItem: `docs/feature-notes.md`
-- Layout, ports, test database, versions, what is not implemented: `docs/setup-notes.md`
+- New feature: `spec/code-gen.convention.md`, then copy AppRole.
+- AppRole, AppUser, Course, FeaturedPromoItem: `docs/feature-notes.md`.
+- Ports, test and scratch databases, versions, what is not implemented: `docs/setup-notes.md`.
