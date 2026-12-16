@@ -73,7 +73,7 @@ Angular
 - Login, logout and a 401 clear all of session storage, list filters included.
 - The AppUser reset button shows only for the `Admin` role (case-sensitive), read from the token. The sidebar
   is described in Menu below.
-- `/` opens 角色 AppRole for an Admin, 合作廠商 Partner otherwise. The user name in the sidebar links to `/profile`.
+- `/` opens the first item in the user's menu (`homeGuard`), or the no-pages notice. The user name in the sidebar links to `/profile`.
 
 ## Menu (`GET /api/menu`, the sidebar)
 
@@ -83,7 +83,11 @@ Spec: `spec/menu/menu.spec.md`.
   the union of their roles, and `Admin` gets every item by rule, without rows. Groups with no visible item are left out.
 - Roles are read from the database, not the token, so a change shows on the next refresh. An unknown or inactive user gets 404.
 - `MenuPages` (API code) lists every page an item can open. Its `AdminOnly` pages never reach another role, even if assigned.
-- The menu hides pages. It does not protect them: pages still open by URL, and the API does not look at assignments.
+- A page outside the menu does not open by URL: `authGuard` goes home with a toast. An item covers its sub-pages by whole
+  path segments. An Admin opens every page; `/` and `/profile` are open to everyone. This hides pages, it does not protect
+  their data: the API does not look at assignments.
+- `authGuard` waits for the menu, so after a failed load the page opens once 重試 works. Meanwhile `App` shows the sidebar
+  without a page. Home skips an item whose page the running frontend does not have, or the two would redirect forever.
 - `MenuService` loads the menu at sign-in and on refresh, and drops it on logout. A failed load keeps the user signed in and
   shows an error with 重試 in the sidebar; there is no built-in menu.
 - `database/menu.sql` creates the tables and the starting menu, and gives the Course and Home items to every role that exists

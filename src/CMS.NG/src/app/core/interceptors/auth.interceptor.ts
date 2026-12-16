@@ -27,7 +27,9 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   return next(sent).pipe(
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse && error.status === 401 && request.url !== LOGIN_URL) {
-        auth.logout(router.url);
+        // During a navigation (the menu loads before the first page), come back to where it was going.
+        const target = router.getCurrentNavigation()?.extractedUrl;
+        auth.logout(target ? router.serializeUrl(target) : router.url);
       } else if (isServerError(error)) {
         messages.add({
           severity: 'error',

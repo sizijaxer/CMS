@@ -64,7 +64,9 @@
     </aside>
 
     <main>
-      <router-outlet />
+      @if (showPage()) {
+        <router-outlet />
+      }
     </main>
   </div>
 } @else {

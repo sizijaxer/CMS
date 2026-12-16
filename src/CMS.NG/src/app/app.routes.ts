@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { authGuard, homeRedirect } from './core/guards/auth.guard';
+import { authGuard, homeGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -9,11 +9,17 @@ export const routes: Routes = [
     loadComponent: () => import('./features/login/login').then((m) => m.Login),
   },
   {
-    // Every app page needs a token in session storage.
+    // Every app page needs a token in session storage and, but for home and the profile, a menu item.
     path: '',
     canActivateChild: [authGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: homeRedirect },
+      {
+        path: '',
+        pathMatch: 'full',
+        title: '首頁',
+        canActivate: [homeGuard],
+        loadComponent: () => import('./features/no-pages/no-pages').then((m) => m.NoPages),
+      },
       {
         path: 'profile',
         title: '我的資料 My Profile',
@@ -223,7 +229,7 @@ export const routes: Routes = [
             (m) => m.FeaturedPromoItemList,
           ),
       },
-      { path: '**', redirectTo: homeRedirect },
+      { path: '**', redirectTo: '/' },
     ],
   },
 ];

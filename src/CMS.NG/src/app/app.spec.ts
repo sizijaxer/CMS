@@ -1,19 +1,31 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { Router, provideRouter } from '@angular/router';
+import { Router, Routes, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 
 import { App } from './app';
+import { routes } from './app.routes';
+import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { Menu } from './core/models/menu';
 import { AuthService, LOGIN_URL, PROFILE_KEY, PROFILE_URL } from './core/services/auth.service';
 import { MENU_URL } from './core/services/menu.service';
 import { fakeToken, signIn } from './core/testing/fake-token';
+import { NoPages } from './features/no-pages/no-pages';
 
 @Component({ template: 'page' })
 class Page {}
+
+/** The app's own routes and guards, with every guarded or public page replaced by a stub. */
+const stubPages = (all: Routes): Routes =>
+  all.map((route) => ({
+    ...route,
+    ...(route.children && { children: stubPages(route.children) }),
+    // The home route keeps its page, the no-pages notice, without the wait for a lazy chunk.
+    ...(route.loadComponent && { loadComponent: () => (route.canActivate ? NoPages : Page) }),
+  }));
 
 const menu: Menu = {
   isAdmin: true,
@@ -48,46 +60,54 @@ describe('App', () => {
   let element: HTMLElement;
   let http: HttpTestingController;
   let detectChanges: () => void;
-  let whenStable: () => Promise<unknown>;
 
   const render = async (url = '/courses') => {
     TestBed.configureTestingModule({
       imports: [App],
       providers: [
-        provideRouter([
-          { path: 'login', component: Page },
-          { path: '**', component: Page },
-        ]),
-        provideHttpClient(),
+        provideRouter(stubPages(routes)),
+        provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
         provideNoopAnimations(),
         MessageService,
       ],
     });
     http = TestBed.inject(HttpTestingController);
+    spyOn(TestBed.inject(MessageService), 'add');
     const fixture = TestBed.createComponent(App);
     element = fixture.nativeElement;
     detectChanges = () => fixture.detectChanges();
-    whenStable = () => fixture.whenStable();
-    await TestBed.inject(Router).navigateByUrl(url);
+    void TestBed.inject(Router).navigateByUrl(url);
+    await settle();
+  };
+
+  /** Lets a navigation run as far as it can. Not whenStable(): that waits for the menu too. */
+  const settle = async () => {
+    for (let i = 0; i < 3; i++) {
+      detectChanges();
+      await new Promise((resolve) => setTimeout(resolve));
+    }
     detectChanges();
   };
 
-  const flushMenu = (answer = menu) => {
+  const flushMenu = async (answer = menu) => {
     http.expectOne({ method: 'GET', url: MENU_URL }).flush(answer);
-    detectChanges();
+    await settle();
   };
 
   /** Signs in on the login page; with a null answer the menu request stays open. */
-  const logIn = async (userId: string, answer: Menu | null = menu) => {
+  const logIn = async (userId: string, answer: Menu | null = menu, returnUrl = '/courses') => {
     TestBed.inject(AuthService).login({ userId, password: 'x' }).subscribe();
     http
       .expectOne(LOGIN_URL)
       .flush({ userId, userName: userId, accessToken: fakeToken({ sub: userId }) });
-    await TestBed.inject(Router).navigateByUrl('/courses');
-    detectChanges();
-    if (answer) flushMenu(answer);
+    void TestBed.inject(Router).navigateByUrl(returnUrl);
+    await settle();
+    if (answer) await flushMenu(answer);
   };
+
+  const url = () => TestBed.inject(Router).url;
+  const page = () => element.querySelector('main')?.textContent?.trim();
 
   const texts = (selector: string) =>
     Array.from(element.querySelectorAll(selector)).map((item) => item.textContent!.trim());
@@ -99,7 +119,7 @@ describe('App', () => {
     beforeEach(async () => {
       signIn();
       await render();
-      flushMenu();
+      await flushMenu();
     });
 
     it('lists the groups and items of the menu in order, with both labels', () => {
@@ -146,11 +166,10 @@ describe('App', () => {
       sessionStorage.setItem('courses.filters', '{}');
 
       element.querySelector<HTMLButtonElement>('.logout')!.click();
-      await whenStable();
-      detectChanges();
+      await settle();
 
       expect(sessionStorage.length).toBe(0);
-      expect(TestBed.inject(Router).url).toBe('/login');
+      expect(url()).toBe('/login');
       expect(element.querySelector('.sidebar')).toBeNull();
     });
   });
@@ -171,15 +190,14 @@ describe('App', () => {
     it('forgets the menu on logout, so the next user never sees it', async () => {
       signIn();
       await render();
-      flushMenu();
+      await flushMenu();
       element.querySelector<HTMLButtonElement>('.logout')!.click();
-      await whenStable();
-      detectChanges();
+      await settle();
 
       await logIn('olga', null);
       expect(texts('.nav-heading')).toEqual([]);
 
-      flushMenu({ isAdmin: false, groups: [menu.groups[1]] });
+      await flushMenu({ isAdmin: false, groups: [menu.groups[1]] });
       expect(texts('.nav-heading')).toEqual(['課程管理 Course']);
     });
 
@@ -188,8 +206,7 @@ describe('App', () => {
       await render();
       const pending = http.expectOne(MENU_URL);
       element.querySelector<HTMLButtonElement>('.logout')!.click();
-      await whenStable();
-      detectChanges();
+      await settle();
 
       expect(pending.cancelled).toBeTrue();
     });
@@ -197,7 +214,7 @@ describe('App', () => {
     it('does not load the menu again when the user changes their name', async () => {
       signIn();
       await render();
-      flushMenu();
+      await flushMenu();
 
       TestBed.inject(AuthService).updateProfile('Helen Chen').subscribe();
       http.expectOne(PROFILE_URL).flush({ userId: 'helen', userName: 'Helen Chen' });
@@ -213,18 +230,162 @@ describe('App', () => {
       http
         .expectOne(MENU_URL)
         .flush({ detail: '系統忙碌中' }, { status: 500, statusText: 'Server Error' });
-      detectChanges();
+      await settle();
 
       expect(alert()!.textContent).toContain('選單載入失敗');
       expect(alert()!.textContent).toContain('系統忙碌中');
       expect(texts('.nav-item')).toEqual([]);
       expect(texts('.user-name')).toEqual(['Helen']);
+      expect(page()).toBe('');
 
       retry().click();
-      flushMenu();
+      await flushMenu();
 
       expect(alert()).toBeNull();
       expect(texts('.nav-item').length).toBe(3);
+      expect(url()).toBe('/courses');
+      expect(page()).toBe('page');
+    });
+  });
+
+  describe('opening pages', () => {
+    const add = () => TestBed.inject(MessageService).add as jasmine.Spy;
+    /** Not an Admin; only the Course group. */
+    const courseMenu: Menu = { isAdmin: false, groups: [menu.groups[1]] };
+
+    const open = async (path: string, answer: Menu) => {
+      signIn();
+      await render(path);
+      await flushMenu(answer);
+    };
+
+    for (const path of ['/courses', '/courses/new', '/courses/5/edit', '/courses/5?tab=1#top']) {
+      it(`opens ${path} for an assigned item`, async () => {
+        await open(path, courseMenu);
+
+        expect(url()).toBe(path);
+        expect(page()).toBe('page');
+        expect(add()).not.toHaveBeenCalled();
+      });
+    }
+
+    for (const path of ['/app-roles', '/course-groups', '/publish-statuses/1/edit']) {
+      it(`sends ${path} home with a no-permission toast`, async () => {
+        await open(path, courseMenu);
+
+        expect(url()).toBe('/partners');
+        expect(page()).toBe('page');
+        expect(add()).toHaveBeenCalledOnceWith(jasmine.objectContaining({ summary: '沒有權限' }));
+      });
+    }
+
+    it('matches whole path segments', async () => {
+      const item = { ...menu.groups[1].items[1], route: '/course' };
+      await open('/courses', { isAdmin: false, groups: [{ ...menu.groups[1], items: [item] }] });
+
+      expect(add()).toHaveBeenCalled();
+    });
+
+    it('checks the return link after login too', async () => {
+      await render('/login');
+      await logIn('olga', courseMenu, '/app-users/helen');
+
+      expect(url()).toBe('/partners');
+      expect(add()).toHaveBeenCalledOnceWith(jasmine.objectContaining({ summary: '沒有權限' }));
+    });
+
+    it('checks a link opened after the menu has loaded', async () => {
+      await open('/courses', courseMenu);
+
+      void TestBed.inject(Router).navigateByUrl('/app-roles');
+      await settle();
+
+      expect(url()).toBe('/partners');
+    });
+
+    it('opens every page for an Admin, with or without a menu item', async () => {
+      await open('/featured-promo-items', menu);
+
+      expect(url()).toBe('/featured-promo-items');
+      expect(add()).not.toHaveBeenCalled();
+    });
+
+    for (const path of ['/', '/no-such-page']) {
+      it(`opens the first menu item for ${path}`, async () => {
+        await open(path, courseMenu);
+
+        expect(url()).toBe('/partners');
+        expect(add()).not.toHaveBeenCalled();
+      });
+    }
+
+    it('skips a menu item whose page this version does not have', async () => {
+      const [first, second] = menu.groups[1].items;
+      const items = [{ ...first, route: '/not-released-yet' }, second];
+      await open('/', { isAdmin: false, groups: [{ ...menu.groups[1], items }] });
+
+      expect(url()).toBe('/courses');
+    });
+
+    it('shows a notice to a user with no items, who can still open the profile and log out', async () => {
+      await open('/', { isAdmin: false, groups: [] });
+
+      expect(url()).toBe('/');
+      expect(page()).toContain('請聯絡系統管理員');
+
+      element.querySelector<HTMLElement>('.user-link')!.click();
+      await settle();
+      expect(url()).toBe('/profile');
+
+      element.querySelector<HTMLButtonElement>('.logout')!.click();
+      await settle();
+      expect(url()).toBe('/login');
+    });
+
+    it('opens the profile without waiting for the menu', async () => {
+      signIn();
+      await render('/profile');
+
+      expect(url()).toBe('/profile');
+      expect(page()).toBe('page');
+      http.expectOne(MENU_URL);
+    });
+
+    it('shows the sidebar but no page while the menu loads', async () => {
+      await render('/login');
+      await logIn('olga', null);
+
+      expect(texts('.user-name')).toEqual(['olga']);
+      expect(page()).toBe('');
+      await flushMenu(courseMenu);
+      expect(url()).toBe('/courses');
+      expect(page()).toBe('page');
+    });
+
+    it('never uses the previous menu when another user signs in without a logout', async () => {
+      await open('/app-roles', menu);
+      void TestBed.inject(Router).navigateByUrl('/login');
+      await settle();
+
+      await logIn('olga', courseMenu, '/app-roles');
+
+      expect(url()).toBe('/partners');
+    });
+
+    it('goes to login, keeping the link, when signed out', async () => {
+      await render('/courses/5');
+
+      expect(url()).toBe('/login?returnUrl=%2Fcourses%2F5');
+      http.expectNone(MENU_URL);
+    });
+
+    it('keeps the link when the API refuses the token while the menu loads', async () => {
+      signIn();
+      await render('/courses/5');
+      http.expectOne(MENU_URL).flush(null, { status: 401, statusText: 'Unauthorized' });
+      await settle();
+
+      expect(url()).toBe('/login?returnUrl=%2Fcourses%2F5');
     });
   });
 

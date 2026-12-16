@@ -10,8 +10,9 @@ import {
 
 import { AuthService } from '../services/auth.service';
 import { signIn } from '../testing/fake-token';
-import { authGuard, homeRedirect } from './auth.guard';
+import { authGuard } from './auth.guard';
 
+/** Signing in. Which pages open for a signed-in user is in app.spec.ts, with the shell and the menu. */
 describe('authGuard', () => {
   const run = (url: string) =>
     TestBed.runInInjectionContext(() =>
@@ -33,13 +34,6 @@ describe('authGuard', () => {
     expect(serialize(result)).toBe('/login?returnUrl=%2Fcourses%2F5');
   });
 
-  it('lets a signed-in user through', () => {
-    signIn();
-    setUp();
-
-    expect(run('/courses')).toBeTrue();
-  });
-
   it('treats an expired token as none and clears the session', () => {
     signIn({ exp: Math.floor(Date.now() / 1000) - 60 });
     sessionStorage.setItem('courses.filters', '{}');
@@ -58,29 +52,5 @@ describe('authGuard', () => {
     setUp();
 
     expect(run('/courses')).toBeInstanceOf(UrlTree);
-  });
-});
-
-describe('homeRedirect', () => {
-  const run = () =>
-    TestBed.runInInjectionContext(() => homeRedirect({} as Parameters<typeof homeRedirect>[0]));
-  beforeEach(() => {
-    sessionStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient()] });
-  });
-  afterEach(() => sessionStorage.clear());
-
-  it('opens 角色 AppRole for an Admin', () => {
-    signIn({ role: ['Admin', 'User'] });
-    expect(run()).toBe('/app-roles');
-  });
-
-  it('opens the first visible page for other users', () => {
-    signIn({ role: ['User'] });
-    expect(run()).toBe('/partners');
-  });
-
-  it('goes to the login page when signed out', () => {
-    expect(run()).toBe('/login');
   });
 });
