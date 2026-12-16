@@ -12,10 +12,14 @@ public class LookupsController(ILookupRepository repository) : ControllerBase
 {
     [Authorize(Roles = RoleNames.Admin)]
     [HttpGet("app-roles")]
+    [ProducesResponseType<IEnumerable<AppRoleLookup>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public Task<IEnumerable<AppRoleLookup>> GetAppRoles() => repository.GetAppRolesAsync();
 
     [Authorize(Roles = RoleNames.Admin)]
     [HttpGet("app-users")]
+    [ProducesResponseType<IEnumerable<AppUserLookup>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public Task<IEnumerable<AppUserLookup>> GetAppUsers() => repository.GetAppUsersAsync();
 
     [HttpGet("publish-statuses")]

@@ -1,9 +1,10 @@
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Router, Routes, provideRouter } from '@angular/router';
+import { environment } from '@env/environment';
 import { MessageService } from 'primeng/api';
 
 import { App } from './app';
@@ -18,13 +19,19 @@ import { NoPages } from './features/no-pages/no-pages';
 @Component({ template: 'page' })
 class Page {}
 
+/** The lazy login page; replace it to keep the page loading. */
+let loginChunk: Promise<void>;
+
 /** The app's own routes and guards, with every guarded or public page replaced by a stub. */
 const stubPages = (all: Routes): Routes =>
   all.map((route) => ({
     ...route,
     ...(route.children && { children: stubPages(route.children) }),
     // The home route keeps its page, the no-pages notice, without the wait for a lazy chunk.
-    ...(route.loadComponent && { loadComponent: () => (route.canActivate ? NoPages : Page) }),
+    ...(route.loadComponent && {
+      loadComponent: () =>
+        route.path === 'login' ? loginChunk.then(() => Page) : route.canActivate ? NoPages : Page,
+    }),
   }));
 
 const menu: Menu = {
@@ -112,7 +119,10 @@ describe('App', () => {
   const texts = (selector: string) =>
     Array.from(element.querySelectorAll(selector)).map((item) => item.textContent!.trim());
 
-  beforeEach(() => sessionStorage.clear());
+  beforeEach(() => {
+    sessionStorage.clear();
+    loginChunk = Promise.resolve();
+  });
   afterEach(() => sessionStorage.clear());
 
   describe('when signed in', () => {
@@ -259,7 +269,13 @@ describe('App', () => {
       await flushMenu(answer);
     };
 
-    for (const path of ['/courses', '/courses/new', '/courses/5/edit', '/courses/5?tab=1#top']) {
+    for (const path of [
+      '/courses',
+      '/courses/new',
+      '/courses/5/edit',
+      '/courses/5?tab=1#top',
+      '/courses;a=1',
+    ]) {
       it(`opens ${path} for an assigned item`, async () => {
         await open(path, courseMenu);
 
@@ -372,11 +388,56 @@ describe('App', () => {
       expect(url()).toBe('/partners');
     });
 
+    it('keeps the sidebar when the user turns back before the login page has loaded', async () => {
+      loginChunk = new Promise(() => {});
+      await open('/courses', courseMenu);
+
+      void TestBed.inject(Router).navigateByUrl('/login');
+      await settle();
+      void TestBed.inject(Router).navigateByUrl('/courses');
+      await settle();
+
+      expect(url()).toBe('/courses');
+      expect(texts('.user-name')).toEqual(['Helen']);
+      expect(page()).toBe('page');
+    });
+
+    it('shows the login page again when the user turns back to it before the menu has loaded', async () => {
+      await render('/login');
+      await logIn('olga', null);
+
+      void TestBed.inject(Router).navigateByUrl('/login');
+      await settle();
+
+      expect(url()).toBe('/login');
+      expect(element.querySelector('.sidebar')).toBeNull();
+      expect(element.textContent).toContain('page');
+    });
+
     it('goes to login, keeping the link, when signed out', async () => {
       await render('/courses/5');
 
       expect(url()).toBe('/login?returnUrl=%2Fcourses%2F5');
       http.expectNone(MENU_URL);
+    });
+
+    it('keeps the link when the API refuses several requests of one page', async () => {
+      await open('/courses/5', courseMenu);
+      loginChunk = new Promise((resolve) => setTimeout(resolve, 20));
+      const client = TestBed.inject(HttpClient);
+      for (const path of ['courses', 'lookups/partners'])
+        client.get(`${environment.apiUrl}/${path}`).subscribe({ error: () => {} });
+
+      for (const path of ['courses', 'lookups/partners']) {
+        http
+          .expectOne(`${environment.apiUrl}/${path}`)
+          .flush(null, { status: 401, statusText: 'Unauthorized' });
+        await Promise.resolve();
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await settle();
+
+      expect(url()).toBe('/login?returnUrl=%2Fcourses%2F5');
     });
 
     it('keeps the link when the API refuses the token while the menu loads', async () => {

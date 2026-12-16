@@ -74,9 +74,14 @@ export class MenuService {
   }
 }
 
+/** The page part of a router URL: no matrix or query parameters, no fragment. */
+export function pagePath(url: string): string {
+  return url.split(/[;?#]/)[0];
+}
+
 /** Whether the menu lets the user open the URL: an Admin any page, others their items and those items' sub-pages. */
 export function canOpen(menu: Menu, url: string): boolean {
-  const path = url.split(/[?#]/)[0];
+  const path = pagePath(url);
   return (
     menu.isAdmin ||
     menu.groups.some((group) =>

@@ -164,7 +164,7 @@ For any special endpoints (copy, swap, etc.):
 - Response shape
 - Error conditions (409, 404, etc.)
 
-Auth exceptions: note if any endpoint requires `[Authorize(Roles="Admin")]` or `[AllowAnonymous]`.
+Auth exceptions: note if any endpoint requires `[Authorize(Roles = RoleNames.Admin)]` or `[AllowAnonymous]`.
 
 ---
 

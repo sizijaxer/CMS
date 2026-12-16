@@ -1,4 +1,4 @@
-/** GET /api/menu: the signed-in user's sidebar. `isAdmin` is from the database, not the token. */
+/** GET /api/menu: the signed-in user's sidebar, and so their home page and the pages they can open. `isAdmin` is from the database, not the token. */
 export interface Menu {
   isAdmin: boolean;
   groups: MenuGroup[];

@@ -4,7 +4,7 @@ import { MessageService } from 'primeng/api';
 import { map } from 'rxjs';
 
 import { AuthService } from '../services/auth.service';
-import { MenuService, canOpen } from '../services/menu.service';
+import { MenuService, canOpen, pagePath } from '../services/menu.service';
 
 /** Pages every signed-in user can open, whatever their menu: home and the profile. */
 const ALWAYS_OPEN = ['/', '/profile'];
@@ -23,7 +23,7 @@ export const authGuard: CanActivateFn = (_route, state) => {
     });
   }
 
-  if (ALWAYS_OPEN.includes(state.url.split(/[?#]/)[0])) return true;
+  if (ALWAYS_OPEN.includes(pagePath(state.url))) return true;
 
   const messages = inject(MessageService);
   return inject(MenuService)

@@ -2,6 +2,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   NavigationEnd,
+  NavigationError,
+  NavigationSkipped,
   NavigationStart,
   Router,
   RouterLink,
@@ -26,11 +28,20 @@ export class App {
   protected readonly auth = inject(AuthService);
   protected readonly menu = inject(MenuService);
 
-  /** Where the router is going, or went last. */
+  /**
+   * Whether the router is heading for the login page, or is on it. A navigation that is skipped (back to the current
+   * page while another is under way) or fails leaves the router where it was.
+   */
   private readonly toLoginPage = toSignal(
     this.router.events.pipe(
-      filter((event) => event instanceof NavigationStart),
-      map((event) => event.url.startsWith('/login')),
+      filter(
+        (event) =>
+          event instanceof NavigationStart ||
+          event instanceof NavigationSkipped ||
+          event instanceof NavigationError,
+      ),
+      map((event) => (event instanceof NavigationStart ? event.url : this.router.url)),
+      map((url) => url.startsWith('/login')),
     ),
     { initialValue: true },
   );

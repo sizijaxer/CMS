@@ -110,4 +110,4 @@ Spec: `spec/menu/menu.spec.md`.
   newest first (ties by RowAudit.pkid); unknown tables give an empty list. `RowAuditBadge` (`core/components/`) sits
   in the page header of every detail and edit form, and in the FeaturedPromoItem inline form when editing: it shows
   the latest row and opens a `p-dialog` with the full history, reloaded on open. Any signed-in user can read any
-  table's history, like the Admin pages themselves. RowAudit has no index on TableName / PrimaryKeyValues.
+  table's history, including AppRole and AppUser, whose own APIs are Admin-only. RowAudit has no index on TableName / PrimaryKeyValues.

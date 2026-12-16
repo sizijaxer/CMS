@@ -27,6 +27,8 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   return next(sent).pipe(
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse && error.status === 401 && request.url !== LOGIN_URL) {
+        // Already signed out, or signed in again: a page's other requests fail too, after the first one did this.
+        if (auth.profile()?.accessToken !== token) return throwError(() => error);
         // During a navigation (the menu loads before the first page), come back to where it was going.
         const target = router.getCurrentNavigation()?.extractedUrl;
         auth.logout(target ? router.serializeUrl(target) : router.url);
