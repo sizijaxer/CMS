@@ -49,14 +49,67 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
     }
 
     [Fact]
-    public void Only_reset_password_requires_the_Admin_role()
+    public void Only_role_and_user_management_requires_the_Admin_role()
     {
         var withRoles = fixture.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .Where(e => e.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(a => !string.IsNullOrEmpty(a.Roles)))
             .Select(e => e.Metadata.GetMetadata<ControllerActionDescriptor>())
             .Select(a => $"{a!.ControllerName}.{a.ActionName}");
 
-        Assert.Equal(["AppUsers.ResetPassword"], withRoles);
+        Assert.Equal(
+            [
+                "AppRoles.Create", "AppRoles.Delete", "AppRoles.Get", "AppRoles.GetAll", "AppRoles.Query", "AppRoles.Update",
+                "AppUsers.Create", "AppUsers.Delete", "AppUsers.Get", "AppUsers.GetAll", "AppUsers.Query",
+                "AppUsers.ResetPassword", "AppUsers.Update",
+                "Lookups.GetAppRoles", "Lookups.GetAppUsers",
+            ],
+            withRoles.Order(StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("GET", "/api/app-roles")]
+    [InlineData("POST", "/api/app-roles/query")]
+    [InlineData("GET", "/api/app-roles/User")]
+    [InlineData("POST", "/api/app-roles")]
+    [InlineData("PUT", "/api/app-roles")]
+    [InlineData("DELETE", "/api/app-roles/Guest_1")]
+    [InlineData("GET", "/api/app-users")]
+    [InlineData("POST", "/api/app-users/query")]
+    [InlineData("GET", "/api/app-users/helen")]
+    [InlineData("POST", "/api/app-users")]
+    [InlineData("PUT", "/api/app-users")]
+    [InlineData("DELETE", "/api/app-users/miles@example.com")]
+    [InlineData("POST", "/api/app-users/helen/reset-password")]
+    [InlineData("GET", "/api/lookups/app-roles")]
+    [InlineData("GET", "/api/lookups/app-users")]
+    public async Task Admin_only_endpoint_is_403_for_other_roles_and_saves_nothing(string method, string url)
+    {
+        var before = await RolesAndUsers();
+        // Valid for both the role and the user endpoints, so only the missing role can refuse it.
+        var body = new
+        {
+            roleId = "User", roleName = "Changed", permissionLevel = 1, userIds = new[] { "miles@example.com" },
+            userId = "miles@example.com", userName = "Changed", isActive = true, roleIds = new[] { "User" },
+        };
+        var request = new HttpRequestMessage(new HttpMethod(method), url);
+        if (method is "POST" or "PUT")
+            request.Content = JsonContent.Create(body);
+
+        var response = await Client(CmsApiFixture.CreateToken(roles: ["User", "Guest_1"])).SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(before, await RolesAndUsers());
+    }
+
+    private async Task<string> RolesAndUsers()
+    {
+        await using var connection = fixture.Connect();
+        return await connection.QuerySingleAsync<string>("""
+            SELECT CONCAT(
+                (SELECT * FROM AppRole ORDER BY RoleId FOR JSON PATH),
+                (SELECT * FROM AppUser ORDER BY UserId FOR JSON PATH),
+                (SELECT UserId, RoleId FROM AppUserRole ORDER BY UserId, RoleId FOR JSON PATH))
+            """);
     }
 
     [Theory]
@@ -76,9 +129,9 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
 
     [Fact]
     public async Task Token_for_a_non_admin_role_is_accepted() =>
-        // Roles are not checked by the API yet: the Angular menu only hides 系統管理 Admin.
+        // The business APIs accept every signed-in user; menu assignments do not restrict them.
         Assert.Equal(HttpStatusCode.OK,
-            (await Client(CmsApiFixture.CreateToken(roles: "User")).GetAsync("/api/app-roles")).StatusCode);
+            (await Client(CmsApiFixture.CreateToken(roles: "User")).GetAsync("/api/courses")).StatusCode);
 
     [Fact]
     public async Task Expired_token_is_401() =>

@@ -1,5 +1,7 @@
 using CMS.API.Models;
 using CMS.API.Repositories;
+using CMS.API.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CMS.API.Controllers;
@@ -8,9 +10,11 @@ namespace CMS.API.Controllers;
 [Route("api/lookups")]
 public class LookupsController(ILookupRepository repository) : ControllerBase
 {
+    [Authorize(Roles = RoleNames.Admin)]
     [HttpGet("app-roles")]
     public Task<IEnumerable<AppRoleLookup>> GetAppRoles() => repository.GetAppRolesAsync();
 
+    [Authorize(Roles = RoleNames.Admin)]
     [HttpGet("app-users")]
     public Task<IEnumerable<AppUserLookup>> GetAppUsers() => repository.GetAppUsersAsync();
 

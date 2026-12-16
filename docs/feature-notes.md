@@ -18,7 +18,7 @@ Reference implementation for new features: list with filters, view, add, edit, d
 - `PasswordHash` is backend only: not in any API model, lookup or Angular model. Create stores the SHA-256 (lowercase hex, unsalted)
   of `defaultPassword` from the JSON in `SysConfig` where `configKey = 'appConfig'`, and sets `PasswordUpdatedTime`. If that is missing
   the API answers 500 and saves nothing. Update never touches either column.
-- `POST /api/app-users/{id}/reset-password` sets the default password again; Admin only (403). The edit form's
+- `POST /api/app-users/{id}/reset-password` sets the default password again. The edit form's
   重設為預設密碼 shows to Admins, confirms, and sends only the UserId.
 - The test fixture seeds `SysConfig` with `{"defaultPassword":"Test@1234"}`.
 
@@ -51,7 +51,8 @@ Tokens
   read on every login: `sub` = UserId, `name`, `role` = every RoleId (absent if none), 24 h. No issuer or audience.
 - Validation reads the same key through `SysConfigSigningKeyManager`, cached 1 minute; a missing key refuses every token.
   Claims keep their JWT names (`MapInboundClaims = false`, `RoleClaimType = "role"`).
-- Every controller needs a token; only login is `[AllowAnonymous]` and only AppUser reset-password has a role (Admin).
+- Every controller needs a token; only login is `[AllowAnonymous]`. The AppRole and AppUser APIs and
+  their two lookups need the `Admin` role (403 otherwise); every other API accepts any signed-in user.
   `AuthorizationTests` lists both, so a new exception must be added there on purpose. Swagger is public.
 - A token outlives deactivation, role changes and renames for its 24 h. No rate limit on wrong passwords.
 - Test clients carry a token for helen (Admin); key `test-signing-key-0123456789abcdef`. Set
@@ -71,7 +72,7 @@ Angular
   5xx so there is never a second toast; a page's inline load error still shows.
 - Login, logout and a 401 clear all of session storage, list filters included.
 - The AppUser reset button shows only for the `Admin` role (case-sensitive), read from the token. The sidebar
-  is described in Menu below. The other Admin pages are still reachable by URL and their API accepts any user.
+  is described in Menu below.
 - `/` opens 角色 AppRole for an Admin, 合作廠商 Partner otherwise. The user name in the sidebar links to `/profile`.
 
 ## Menu (`GET /api/menu`, the sidebar)

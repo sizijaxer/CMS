@@ -1,12 +1,17 @@
 using CMS.API.Data;
 using CMS.API.Models;
 using CMS.API.Repositories;
+using CMS.API.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 
 namespace CMS.API.Controllers;
 
+/// <summary>Admin role only: whoever edits roles decides who is an Admin.</summary>
 [ApiController]
+[Authorize(Roles = RoleNames.Admin)]
+[ProducesResponseType(StatusCodes.Status403Forbidden)]
 [Route("api/app-roles")]
 public class AppRolesController(IAppRoleRepository repository) : ControllerBase
 {

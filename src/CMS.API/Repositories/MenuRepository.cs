@@ -14,8 +14,6 @@ public interface IMenuRepository
 /// <summary>Reads the menu by the user's roles in the database, so a role change does not wait for a new token.</summary>
 public class MenuRepository(IDbConnectionFactory db) : IMenuRepository
 {
-    private const string AdminRole = "Admin";
-
     private sealed record Row(
         int GroupPkid, string GroupLabelZh, string GroupLabelEn,
         int Pkid, string LabelZh, string LabelEn, string Route, string Icon);
@@ -31,7 +29,7 @@ public class MenuRepository(IDbConnectionFactory db) : IMenuRepository
             return null;
 
         var isAdmin = (await connection.QueryAsync<string>(
-            "SELECT RoleId FROM AppUserRole WHERE UserId = @userId", new { userId })).Contains(AdminRole);
+            "SELECT RoleId FROM AppUserRole WHERE UserId = @userId", new { userId })).Contains(RoleNames.Admin);
         var rows = await connection.QueryAsync<Row>("""
             SELECT g.pkid AS GroupPkid, g.LabelZh AS GroupLabelZh, g.LabelEn AS GroupLabelEn,
                    i.pkid, i.LabelZh, i.LabelEn, i.Route, i.Icon

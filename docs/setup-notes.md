@@ -52,4 +52,5 @@ To try a change in the browser without writing to `CMS`:
 
 ## Not implemented
 
-- Role checks beyond AppUser reset-password: the Admin pages' API accepts any signed-in user.
+- Role checks on the business APIs (PublishStatus, Partner, CourseGroup, Course, FeaturedPromoItem): they accept any
+  signed-in user.
