@@ -53,4 +53,5 @@ To try a change in the browser without writing to `CMS`:
 ## Not implemented
 
 - Role checks beyond AppUser reset-password: the Admin pages' API accepts any signed-in user.
-- `RowAudit` logging. The user is now available as the token's `sub` (`name` can be stale).
+- `RowAudit` logging in the repositories. `IRowAuditWriter` (`Services/RowAuditWriter.cs`) exists but nothing calls
+  it yet. It writes the token's `name`, which stays old after a profile rename until the next login.
