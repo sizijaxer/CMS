@@ -13,3 +13,9 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
+
+## Type label: `spec`
+
+Put `spec` on every issue that is a spec, such as the one `/to-spec` publishes, **in addition to** its triage label (`/to-spec` applies `ready-for-agent`). Don't put it on the implementation tickets `/to-tickets` splits out of a spec.
+
+`spec` says what the issue is, not its triage state: an issue with `spec` and no triage label still counts as unlabeled for `/triage`.

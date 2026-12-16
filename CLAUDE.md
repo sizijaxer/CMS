@@ -59,7 +59,7 @@ Issues and specs live in GitHub Issues on `sizijaxer/CMS` (public), through the 
 
 ### Triage labels
 
-The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. Spec issues also get `spec`. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
