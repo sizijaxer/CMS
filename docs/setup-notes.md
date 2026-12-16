@@ -36,7 +36,7 @@ To try a change in the browser without writing to `CMS`:
 - Create a scratch database and run `database/admin.sql`, `course.sql` and `promotion.sql` with the `USE` line
   removed. Shared tables appear in more than one script, so "already exists" errors (Msg 2714) are expected. Run
   `sqlcmd` from PowerShell; Git Bash mangles its options. Seed rows like `CmsApiFixture.ResetDataAsync`. To sign in,
-  `appConfig` needs a `symmetricSecurityKey` of 32+ characters, and a user needs `PasswordHash` = SHA-256 lowercase hex of a password you choose.
+  `appConfig` needs a `symmetricSecurityKey` of 32+ characters and a user a `PasswordHash` (SHA-256, lowercase hex).
 - API: build to its own folder (`dotnet build src\CMS.API -o <dir>`, since a running API locks `bin\Debug`), then
   set `ConnectionStrings__CMS` and `ASPNETCORE_URLS` and run `dotnet <dir>\CMS.API.dll`.
 - Frontend: `apiUrl` is fixed at build time. Copy `src\CMS.NG` without `node_modules`, link `node_modules` with a
@@ -52,6 +52,5 @@ To try a change in the browser without writing to `CMS`:
 
 ## Not implemented
 
-- Role-based authorization beyond AppUser reset-password: the other endpoints accept any valid token; the Angular
-  menu hides 系統管理 Admin from non-Admins.
-- `RowAudit` logging: it requires a user name, so it depends on authentication.
+- Role checks beyond AppUser reset-password: the Admin pages' API accepts any signed-in user.
+- `RowAudit` logging. The user is now available as the token's `sub` (`name` can be stale).

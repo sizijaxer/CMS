@@ -125,10 +125,12 @@ Build in this order:
 10. **Form component** — `{NG_PROJECT}/src/app/features/{table-plural}/{table-kebab}-form/`
     - Reactive Forms; `forkJoin` for parallel lookups; sticky `p-toolbar`
     - `RowAuditBadgeComponent` in toolbar `#start`
-11. **Lazy route** — add to `{NG_PROJECT}/src/app/app.routes.ts`
+11. **Lazy route** — add to `{NG_PROJECT}/src/app/app.routes.ts`, inside the
+    `authGuard` parent's `children` (never at the top level, which is public)
     (route order: `/new` before `/:id`)
 12. **Sidebar entry** — add to `{NG_PROJECT}/src/app/app.html` and `app.ts` under
-    MENU_GROUP (create new group if it doesn't exist)
+    MENU_GROUP (create new group if it doesn't exist; a 系統管理 Admin group
+    keeps `adminOnly: true`)
 13. **Lookup endpoint** (if this table is used as an FK target elsewhere) —
     add to `{API_PROJECT}/{API_PROJECT}/Controllers/LookupsController.cs` and
     `{NG_PROJECT}/src/app/core/services/lookup.service.ts`

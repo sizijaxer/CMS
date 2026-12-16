@@ -1,8 +1,8 @@
 # CMS.NG rules
 
 - Features live in `src/app/features/{table-plural}/`; models, services and utils in `src/app/core/`.
-- Routes are lazy-loaded in `app.routes.ts`, as kebab-case plurals; route params bind to component inputs. Menu entries
-  are `navGroups` in `app.ts`.
+- Routes are lazy-loaded in `app.routes.ts`, as kebab-case plurals, inside the `authGuard` parent; route params bind
+  to component inputs. Menu entries are `navGroups` in `app.ts` (`adminOnly` for the Admin role).
 - Show API errors with `apiErrorMessage`.
 - `p-confirmDialog` renders message strings as HTML. Use a `#message` template for user data.
 - `.page-header`, `.card` and `.field` in `styles.scss` are the shared page layout.
