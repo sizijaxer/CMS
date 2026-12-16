@@ -25,5 +25,5 @@ Frontend tests, from `src\CMS.NG`: `npx ng test --watch=false --browsers=ChromeH
 
 - Backend or frontend code: `src/CMS.API/CLAUDE.md`, `src/CMS.NG/CLAUDE.md` (load by themselves once you read a file there)
 - Adding a feature: `spec/code-gen.convention.md`, both files above, then copy the AppRole feature
-- Changing AppRole, AppUser or Course: `docs/feature-notes.md`
+- Changing AppRole, AppUser, Course or FeaturedPromoItem: `docs/feature-notes.md`
 - Layout, ports, test database, versions, what is not implemented: `docs/setup-notes.md`

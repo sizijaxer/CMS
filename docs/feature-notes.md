@@ -30,3 +30,14 @@ Reference implementation for new features: list with filters, view, add, edit, d
 - The text columns (`Outline`, `Objective`, `Note`, ...) hold HTML in places. The detail page shows them as plain text.
 - The list endpoint leaves the long text out (about 2.4 MB in total); `GET /api/courses/{id}` returns it.
 - One existing course (`NINS-1`) has a 下架日期 before its 上架日期, which the API refuses on save.
+
+## FeaturedPromoItem (`首頁 Home\上稿作業 FeaturedPromoItem`)
+
+Custom page, not the usual list/detail/form. Spec: `spec/custom/FeaturedPromoItem/`.
+
+- One center (tab) and one Monday-to-Sunday week at a time, with three slots a day. There is no "get all" endpoint: the table
+  has over 30,000 rows. `POST /query` needs both `trainingCenterPkid` and `weekOf` (any date in the week).
+- A date, center and slot hold at most one item (unique index; 409). The date and center are fixed after creation, and `PUT` ignores the slot.
+- `PUT /{id}/slot` moves an item within its day and swaps it with the item already there, in one `UPDATE` so the unique index holds.
+- `GET /api/lookups/promotions?promoCode=` returns at most 20 matches, the exact one first. The form relies on that to accept a code typed in full.
+- While the inline form is open, the other rows, the tabs and the week buttons are disabled.
