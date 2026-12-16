@@ -71,3 +71,16 @@ Angular
 - 系統管理 Admin (`adminOnly` in `navGroups`) and the AppUser reset button show only for the `Admin` role (case-sensitive),
   read from the token. The other Admin pages are still reachable by URL and their API accepts any user.
 - `/` opens 角色 AppRole for an Admin, 合作廠商 Partner otherwise. The user name in the sidebar links to `/profile`.
+
+## RowAudit (every repository write)
+
+- `IRowAuditWriter` writes one row per Insert / Update / Delete, in the change's own transaction: a failed or
+  rolled-back change leaves none. Each repository snapshots its table's own columns (a private `AuditRow`, read
+  with `AuditSnapshot.ReadAsync`), so ActionDesc follows table column order, not the API model.
+- ActionDesc: the first string column for Insert and Delete; the changed column names, comma-separated, for Update.
+  An Update that changes no column writes no row. Junction tables (role users, course certifications and job
+  categories) are not audited, so changing only those writes nothing.
+- Also audited: AppUser reset password and Auth profile / change password (`AppUser` Update rows, the password
+  hash named but never written), and FeaturedPromoItem slot moves (one Update row per row moved, so a swap writes two).
+- UserName is the token's `name`, which stays old after a profile rename until the next login; `system` without a
+  signed-in user. ActionDesc is `varchar(1000)` in CP950, so long Chinese text is trimmed to fit its bytes.

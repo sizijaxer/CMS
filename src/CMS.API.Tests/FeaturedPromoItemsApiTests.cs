@@ -281,6 +281,22 @@ public class FeaturedPromoItemsApiTests(CmsApiFixture fixture) : IClassFixture<C
     }
 
     [Fact]
+    public async Task Move_writes_an_audit_Update_row_for_each_row_whose_slot_changed()
+    {
+        var a = await Add(slot: 1, topic: "A");
+        var b = await Add(slot: 2, topic: "B");
+        await Add(slot: 3, topic: "C");
+
+        Assert.Equal(HttpStatusCode.NoContent, (await Move(b.Pkid, 1)).StatusCode); // swaps A and B
+        Assert.Equal(HttpStatusCode.NoContent, (await Move(b.Pkid, 1)).StatusCode); // already there: no change
+
+        await using var connection = fixture.Connect();
+        var updates = await connection.QueryAsync<(string PrimaryKeyValues, string ActionDesc)>(
+            "SELECT PrimaryKeyValues, ActionDesc FROM RowAudit WHERE ActionType = 'Update' ORDER BY pkid");
+        Assert.Equal([(b.Pkid.ToString(), "Slot"), (a.Pkid.ToString(), "Slot")], updates);
+    }
+
+    [Fact]
     public async Task Move_to_a_taken_slot_swaps_the_two_and_leaves_other_days_and_centers()
     {
         await Add(slot: 1, topic: "A");

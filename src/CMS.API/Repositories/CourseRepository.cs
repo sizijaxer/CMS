@@ -1,12 +1,50 @@
 using System.Data.Common;
 using CMS.API.Data;
 using CMS.API.Models;
+using CMS.API.Services;
 using Dapper;
 
 namespace CMS.API.Repositories;
 
-public class CourseRepository(IDbConnectionFactory db) : ICourseRepository
+public class CourseRepository(IDbConnectionFactory db, IRowAuditWriter audit) : ICourseRepository
 {
+    private const string Table = "Course";
+
+    /// <summary>
+    /// The Course columns, in table order, for RowAudit. Certifications and job categories live in their own tables
+    /// and are not among them.
+    /// </summary>
+    private sealed class AuditRow
+    {
+        public int Pkid { get; set; }
+        public string Title { get; set; } = "";
+        public string? OfficialTitle { get; set; }
+        public string CourseId { get; set; } = "";
+        public string ProdCourseId { get; set; } = "";
+        public string FriendlyUrl { get; set; } = "";
+        public int DisplayOrder { get; set; }
+        public short Partner_pkid { get; set; }
+        public short? CourseGroup_pkid { get; set; }
+        public byte PublishStatus_pkid { get; set; }
+        public DateOnly ScheduleOn { get; set; }
+        public DateOnly ScheduleOff { get; set; }
+        public short Hour { get; set; }
+        public decimal ListPrice { get; set; }
+        public decimal LearningCredit { get; set; }
+        public string? Material { get; set; }
+        public string? Objective { get; set; }
+        public string? Target { get; set; }
+        public string? Prerequisites { get; set; }
+        public string? Outline { get; set; }
+        public string? TowardCertOrExam { get; set; }
+        public string? Note { get; set; }
+        public string? OtherInfo { get; set; }
+        public bool CanRepeat { get; set; }
+    }
+
+    private static Task<AuditRow?> ReadAuditRowAsync(DbConnection connection, DbTransaction transaction, int pkid) =>
+        AuditSnapshot.ReadAsync<AuditRow>(connection, transaction, Table, "pkid = @pkid", new { pkid });
+
     private const string ListColumns = """
         c.pkid, c.DisplayOrder, c.CourseId, c.ProdCourseId, c.Title,
         c.ScheduleOn, c.ScheduleOff, c.Hour, c.ListPrice, c.LearningCredit, c.CanRepeat
@@ -133,6 +171,8 @@ public class CourseRepository(IDbConnectionFactory db) : ICourseRepository
             SELECT CAST(SCOPE_IDENTITY() AS int);
             """, Parameters(request), transaction);
         await ReplaceLinksAsync(connection, transaction, pkid, request);
+        var row = await ReadAuditRowAsync(connection, transaction, pkid);
+        await audit.LogInsertAsync(Table, row!, connection, transaction);
         await transaction.CommitAsync();
         return pkid;
     }
@@ -141,11 +181,10 @@ public class CourseRepository(IDbConnectionFactory db) : ICourseRepository
     {
         await using var connection = await db.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync();
-        var stored = await connection.QuerySingleOrDefaultAsync<string>(
-            "SELECT CourseId FROM Course WITH (UPDLOCK, HOLDLOCK) WHERE pkid = @Pkid", new { request.Pkid }, transaction);
-        if (stored is null)
+        var before = await ReadAuditRowAsync(connection, transaction, request.Pkid);
+        if (before is null)
             return CourseUpdateResult.NotFound;
-        if (!string.Equals(stored.Trim(), request.CourseId, StringComparison.Ordinal))
+        if (!string.Equals(before.CourseId.Trim(), request.CourseId, StringComparison.Ordinal))
             return CourseUpdateResult.CourseIdChanged;
 
         // CourseId is set only to trim stored padding; it is otherwise the value it already has.
@@ -161,6 +200,8 @@ public class CourseRepository(IDbConnectionFactory db) : ICourseRepository
             WHERE pkid = @Pkid
             """, Parameters(request), transaction);
         await ReplaceLinksAsync(connection, transaction, request.Pkid, request);
+        var after = await ReadAuditRowAsync(connection, transaction, request.Pkid);
+        await audit.LogUpdateAsync(Table, before, after!, connection, transaction);
         await transaction.CommitAsync();
         return CourseUpdateResult.Updated;
     }
@@ -168,7 +209,15 @@ public class CourseRepository(IDbConnectionFactory db) : ICourseRepository
     public async Task<bool> DeleteAsync(int pkid)
     {
         await using var connection = await db.OpenAsync();
-        return await connection.ExecuteAsync("DELETE FROM Course WHERE pkid = @pkid", new { pkid }) > 0;
+        await using var transaction = await connection.BeginTransactionAsync();
+        var row = await ReadAuditRowAsync(connection, transaction, pkid);
+        if (row is null)
+            return false;
+
+        await connection.ExecuteAsync("DELETE FROM Course WHERE pkid = @pkid", new { pkid }, transaction);
+        await audit.LogDeleteAsync(Table, row, connection, transaction);
+        await transaction.CommitAsync();
+        return true;
     }
 
     private static async Task ReplaceLinksAsync(DbConnection connection, DbTransaction transaction, int pkid, CourseRequest request)

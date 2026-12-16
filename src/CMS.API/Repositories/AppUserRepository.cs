@@ -6,8 +6,36 @@ using Dapper;
 
 namespace CMS.API.Repositories;
 
-public class AppUserRepository(IDbConnectionFactory db, IDefaultPasswordProvider defaultPassword) : IAppUserRepository
+/// <summary>
+/// The AppUser columns, in table order, for RowAudit; also used by <see cref="AuthRepository"/>. PasswordHash is
+/// compared only: RowAudit gets the column name when it changes, never the value (UserId is the first string column).
+/// </summary>
+internal sealed class AppUserAuditRow
 {
+    public const string Table = "AppUser";
+
+    public int Pkid { get; set; }
+    public string UserId { get; set; } = "";
+    public string UserName { get; set; } = "";
+    public bool IsActive { get; set; }
+    public string PasswordHash { get; set; } = "";
+    public DateTime? PasswordUpdatedTime { get; set; }
+
+    /// <summary>
+    /// The row with this UserId, compared as the column compares it (case-insensitive) unless <paramref name="exact"/>.
+    /// </summary>
+    public static Task<AppUserAuditRow?> ReadAsync(
+        DbConnection connection, DbTransaction transaction, string userId, bool exact = false) =>
+        AuditSnapshot.ReadAsync<AppUserAuditRow>(
+            connection, transaction, Table,
+            exact ? "UserId = @userId COLLATE Latin1_General_100_BIN2" : "UserId = @userId", new { userId });
+}
+
+public class AppUserRepository(
+    IDbConnectionFactory db, IDefaultPasswordProvider defaultPassword, IRowAuditWriter audit) : IAppUserRepository
+{
+    private const string Table = AppUserAuditRow.Table;
+
     // PasswordHash is never selected.
     private const string SelectSql = """
         SELECT u.pkid, u.UserId, u.UserName, u.IsActive, u.PasswordUpdatedTime
@@ -72,6 +100,8 @@ public class AppUserRepository(IDbConnectionFactory db, IDefaultPasswordProvider
             VALUES (@UserId, @UserName, @IsActive, @PasswordHash, GETDATE())
             """, new { request.UserId, request.UserName, request.IsActive, PasswordHash = passwordHash }, transaction);
         await InsertRolesAsync(connection, transaction, request);
+        var row = await AppUserAuditRow.ReadAsync(connection, transaction, request.UserId);
+        await audit.LogInsertAsync(Table, row!, connection, transaction);
 
         await transaction.CommitAsync();
     }
@@ -80,16 +110,18 @@ public class AppUserRepository(IDbConnectionFactory db, IDefaultPasswordProvider
     {
         await using var connection = await db.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync();
-
-        var affected = await connection.ExecuteAsync("""
-            UPDATE AppUser SET UserName = @UserName, IsActive = @IsActive WHERE UserId = @UserId
-            """, new { request.UserId, request.UserName, request.IsActive }, transaction);
-        if (affected == 0)
+        var before = await AppUserAuditRow.ReadAsync(connection, transaction, request.UserId);
+        if (before is null)
             return false;
 
+        await connection.ExecuteAsync("""
+            UPDATE AppUser SET UserName = @UserName, IsActive = @IsActive WHERE UserId = @UserId
+            """, new { request.UserId, request.UserName, request.IsActive }, transaction);
         await connection.ExecuteAsync(
             "DELETE FROM AppUserRole WHERE UserId = @UserId", new { request.UserId }, transaction);
         await InsertRolesAsync(connection, transaction, request);
+        var after = await AppUserAuditRow.ReadAsync(connection, transaction, request.UserId);
+        await audit.LogUpdateAsync(Table, before, after!, connection, transaction);
 
         await transaction.CommitAsync();
         return true;
@@ -98,8 +130,15 @@ public class AppUserRepository(IDbConnectionFactory db, IDefaultPasswordProvider
     public async Task<bool> DeleteAsync(string userId)
     {
         await using var connection = await db.OpenAsync();
-        return await connection.ExecuteAsync(
-            "DELETE FROM AppUser WHERE UserId = @userId", new { userId }) > 0;
+        await using var transaction = await connection.BeginTransactionAsync();
+        var row = await AppUserAuditRow.ReadAsync(connection, transaction, userId);
+        if (row is null)
+            return false;
+
+        await connection.ExecuteAsync("DELETE FROM AppUser WHERE UserId = @userId", new { userId }, transaction);
+        await audit.LogDeleteAsync(Table, row, connection, transaction);
+        await transaction.CommitAsync();
+        return true;
     }
 
     public async Task<bool> ResetPasswordAsync(string userId)
@@ -107,10 +146,19 @@ public class AppUserRepository(IDbConnectionFactory db, IDefaultPasswordProvider
         var passwordHash = await defaultPassword.GetDefaultPasswordHashAsync();
 
         await using var connection = await db.OpenAsync();
-        return await connection.ExecuteAsync("""
+        await using var transaction = await connection.BeginTransactionAsync();
+        var before = await AppUserAuditRow.ReadAsync(connection, transaction, userId);
+        if (before is null)
+            return false;
+
+        await connection.ExecuteAsync("""
             UPDATE AppUser SET PasswordHash = @passwordHash, PasswordUpdatedTime = GETDATE()
             WHERE UserId = @userId
-            """, new { passwordHash, userId }) > 0;
+            """, new { passwordHash, userId }, transaction);
+        var after = await AppUserAuditRow.ReadAsync(connection, transaction, userId);
+        await audit.LogUpdateAsync(Table, before, after!, connection, transaction);
+        await transaction.CommitAsync();
+        return true;
     }
 
     private static List<AppRoleLookup> ToLookups(IEnumerable<UserRole> roles) =>

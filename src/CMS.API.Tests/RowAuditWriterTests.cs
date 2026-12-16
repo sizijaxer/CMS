@@ -13,12 +13,7 @@ public class RowAuditWriterTests(CmsApiFixture fixture) : IClassFixture<CmsApiFi
     /// <summary>09:30:15 local time in the fake UTC+8 zone.</summary>
     private static readonly DateTimeOffset Now = new(2026, 12, 16, 1, 30, 15, TimeSpan.Zero);
 
-    public async Task InitializeAsync()
-    {
-        await fixture.ResetDataAsync();
-        await using var connection = fixture.Connect();
-        await connection.ExecuteAsync("DELETE FROM RowAudit");
-    }
+    public Task InitializeAsync() => fixture.ResetDataAsync();
 
     public Task DisposeAsync() => Task.CompletedTask;
 

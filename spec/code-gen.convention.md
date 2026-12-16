@@ -12,6 +12,8 @@
   - Dapper only (no EF). Multi-map when JOINing nav objects.
   - `nchar` columns: always `RTRIM()` in SQL
   - n-n: delete-then-reinsert on update; separate query on same connection for read
+  - Every insert / update / delete writes RowAudit through `IRowAuditWriter`, in the change's transaction, from a
+    private `AuditRow` class of the table's own columns read with `AuditSnapshot.ReadAsync` (see AppRole)
 
   ### Controller
   - Route: `/api/{tablePlural}`; `PUT` takes pkid from body (no route param)

@@ -99,6 +99,7 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await using var connection = Connect();
         await connection.ExecuteAsync("""
+            DELETE FROM RowAudit;
             DELETE FROM FeaturedPromoItem;
             DELETE FROM Promotion2;
             DELETE FROM TrainingCenter;

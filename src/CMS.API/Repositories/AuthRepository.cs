@@ -6,7 +6,7 @@ using Dapper;
 
 namespace CMS.API.Repositories;
 
-public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
+public class AuthRepository(IDbConnectionFactory db, IRowAuditWriter audit) : IAuthRepository
 {
     private sealed record Candidate(string UserId, string UserName, bool IsActive, string PasswordHash);
 
@@ -36,12 +36,11 @@ public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
 
     public async Task<bool> UpdateUserNameAsync(string userId, string userName)
     {
-        await using var connection = await db.OpenAsync();
         // COLLATE: the column ignores case, but the token's UserId names exactly one user.
-        return await connection.ExecuteAsync("""
+        return await UpdateAuditedAsync(userId, """
             UPDATE AppUser SET UserName = @userName
             WHERE UserId = @userId COLLATE Latin1_General_100_BIN2 AND IsActive = 1
-            """, new { userId, userName }) > 0;
+            """, new { userId, userName });
     }
 
     public async Task<string?> GetPasswordHashAsync(string userId)
@@ -53,13 +52,25 @@ public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
             """, new { userId });
     }
 
-    public async Task<bool> SetPasswordHashAsync(string userId, string expectedHash, string newHash)
-    {
-        await using var connection = await db.OpenAsync();
-        return await connection.ExecuteAsync("""
+    public Task<bool> SetPasswordHashAsync(string userId, string expectedHash, string newHash) =>
+        UpdateAuditedAsync(userId, """
             UPDATE AppUser SET PasswordHash = @newHash, PasswordUpdatedTime = GETDATE()
             WHERE UserId = @userId COLLATE Latin1_General_100_BIN2 AND IsActive = 1
               AND PasswordHash = @expectedHash COLLATE Latin1_General_100_BIN2
-            """, new { userId, expectedHash, newHash }) > 0;
+            """, new { userId, expectedHash, newHash });
+
+    /// <summary>Runs an UPDATE of the user's own AppUser row and writes its RowAudit row; false if it changed no row.</summary>
+    private async Task<bool> UpdateAuditedAsync(string userId, string updateSql, object param)
+    {
+        await using var connection = await db.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        var before = await AppUserAuditRow.ReadAsync(connection, transaction, userId, exact: true);
+        if (before is null || await connection.ExecuteAsync(updateSql, param, transaction) == 0)
+            return false;
+
+        var after = await AppUserAuditRow.ReadAsync(connection, transaction, userId, exact: true);
+        await audit.LogUpdateAsync(AppUserAuditRow.Table, before, after!, connection, transaction);
+        await transaction.CommitAsync();
+        return true;
     }
 }

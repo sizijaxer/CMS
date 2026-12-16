@@ -199,7 +199,7 @@ DELETE FROM PublishStatus WHERE pkid = @id
 
 ### RowAudit
 
-Not written. `RowAudit.UserName` is NOT NULL and the project has no authentication to supply it (see `docs/setup-notes.md`). There is no `RowAuditWriter` or `RowAuditBadgeComponent` in the code base.
+Written by the repository on insert, update and delete: see "RowAudit" in `docs/feature-notes.md`.
 
 ---
 
