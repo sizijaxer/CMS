@@ -12,8 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CMS.API.Tests;
 
 /// <summary>
-/// Hosts the API against a throwaway database built from database/admin.sql, course.sql and
-/// promotion.sql, so the tests run the real SQL without touching the CMS database. Set CMS_TEST_SERVER to use another SQL Server.
+/// Hosts the API against a throwaway database built from database/admin.sql, course.sql,
+/// promotion.sql and menu.sql, so the tests run the real SQL without touching the CMS database. Set CMS_TEST_SERVER to use another SQL Server.
 /// </summary>
 public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -68,11 +68,19 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
         await using var connection = Connect();
         await connection.OpenAsync();
-        foreach (var file in new[] { "admin.sql", "course.sql", "promotion.sql" })
+        foreach (var file in new[] { "admin.sql", "course.sql", "promotion.sql", "menu.sql" })
             await RunScriptAsync(connection, file);
     }
 
-    private static async Task RunScriptAsync(SqlConnection connection, string file)
+    /// <summary>Runs database/menu.sql (again), as an operator would: after a reset it adds the starting menu.</summary>
+    public async Task RunMenuScriptAsync()
+    {
+        await using var connection = Connect();
+        await connection.OpenAsync();
+        await RunScriptAsync(connection, "menu.sql", skipExisting: false);
+    }
+
+    private static async Task RunScriptAsync(SqlConnection connection, string file, bool skipExisting = true)
     {
         var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, file));
         foreach (var batch in Regex.Split(script, @"^\s*GO\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase))
@@ -86,7 +94,7 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
             // constraints, appear in more than one.
             var created = Regex.Match(
                 sql, @"(?:CREATE\s+TABLE\s+\[dbo\]\.|ADD\s+CONSTRAINT\s+)\[(\w+)\]", RegexOptions.IgnoreCase);
-            if (created.Success && await connection.ExecuteScalarAsync<int?>(
+            if (skipExisting && created.Success && await connection.ExecuteScalarAsync<int?>(
                     "SELECT OBJECT_ID(@name)", new { name = created.Groups[1].Value }) is not null)
                 continue;
 
@@ -94,12 +102,15 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         }
     }
 
-    /// <summary>Restores the rows every test starts from.</summary>
+    /// <summary>Restores the rows every test starts from. The menu is empty: see <see cref="RunMenuScriptAsync"/>.</summary>
     public async Task ResetDataAsync()
     {
         await using var connection = Connect();
         await connection.ExecuteAsync("""
             DELETE FROM RowAudit;
+            DELETE FROM AppRoleMenuItem;
+            DELETE FROM MenuItem;
+            DELETE FROM MenuGroup;
             DELETE FROM FeaturedPromoItem;
             DELETE FROM Promotion2;
             DELETE FROM TrainingCenter;

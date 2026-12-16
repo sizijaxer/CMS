@@ -1,0 +1,72 @@
+<header class="page-header">
+  <h1>選單權限 Menu Authorization</h1>
+  <span class="subtitle">各角色可看到的選單項目</span>
+  <div class="actions">
+    <span class="unsaved" role="status">
+      @if (changes().size; as count) {
+        {{ count }} 項變更尚未儲存
+      }
+    </span>
+    <p-button
+      label="儲存"
+      icon="pi pi-check"
+      [disabled]="!changes().size"
+      [loading]="saving()"
+      (onClick)="save()"
+    />
+  </div>
+</header>
+
+@if (error()) {
+  <section class="card" role="alert">{{ error() }}</section>
+} @else if (grid(); as grid) {
+  <div class="grid">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">選單項目</th>
+          @for (role of grid.roles; track role.roleId) {
+            <th class="role" scope="col">
+              {{ role.roleId }}
+              @if (role.roleName !== role.roleId) {
+                <small>{{ role.roleName }}</small>
+              }
+            </th>
+          }
+        </tr>
+      </thead>
+      @for (group of grid.groups; track group.pkid) {
+        <tbody>
+          <tr class="group">
+            <th [attr.colspan]="grid.roles.length + 1" scope="rowgroup">
+              {{ group.labelZh }} {{ group.labelEn }}
+            </th>
+          </tr>
+          @for (item of group.items; track item.pkid) {
+            <tr class="item">
+              <th scope="row">
+                {{ item.labelZh }} {{ item.labelEn }}
+                @if (item.adminOnly) {
+                  <small><i class="pi pi-lock" aria-hidden="true"></i> 僅限 Admin</small>
+                }
+              </th>
+              @for (role of grid.roles; track role.roleId) {
+                <td [class.changed]="changed(item, role)">
+                  <p-checkbox
+                    binary
+                    [ariaLabel]="role.roleId + '：' + item.labelZh + ' ' + item.labelEn"
+                    [ngModel]="ticked(item, role)"
+                    [disabled]="saving() || locked(item, role)"
+                    (onChange)="tick(item, role, $event.checked)"
+                  />
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      }
+    </table>
+  </div>
+} @else {
+  <section class="card">載入中…</section>
+}

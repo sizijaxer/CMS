@@ -13,7 +13,7 @@ then build all backend and frontend CRUD files.
 Parse from the raw args string:
 - `TABLE=<PascalCase>` — C# model name (e.g. `PageDescription`)
 - `SUB_SYSTEM=<name>` — database sub-system folder (e.g. `admin`, `home`, `course`)
-- `MENU_GROUP="<label>"` — sidebar nav group label (e.g. `"Administration"`)
+- `MENU_GROUP="<label>"` — sidebar menu group (`MenuGroup`) label (e.g. `"Administration"`)
 - `API_PROJECT=<name>` — API project folder name (e.g. `MyApp.API`); auto-detected if omitted
 - `NG_PROJECT=<name>` — Angular project folder name (e.g. `MyApp.NG`); auto-detected if omitted
 - Any remaining tokens are treated as column display-name hints, one per token,
@@ -128,9 +128,10 @@ Build in this order:
 11. **Lazy route** — add to `{NG_PROJECT}/src/app/app.routes.ts`, inside the
     `authGuard` parent's `children` (never at the top level, which is public)
     (route order: `/new` before `/:id`)
-12. **Sidebar entry** — add to `{NG_PROJECT}/src/app/app.html` and `app.ts` under
-    MENU_GROUP (create new group if it doesn't exist; a 系統管理 Admin group
-    keeps `adminOnly: true`)
+12. **Menu page** — add the list page's route to `MenuPages` in `{API_PROJECT}`
+    (`AdminOnly: true` if its API needs the Admin role). The sidebar is data: do not
+    edit `app.html` / `app.ts`. Tell the user which menu item to add under MENU_GROUP
+    (labels, route, icon) and that only Admin sees it until it is assigned to a role
 13. **Lookup endpoint** (if this table is used as an FK target elsewhere) —
     add to `{API_PROJECT}/{API_PROJECT}/Controllers/LookupsController.cs` and
     `{NG_PROJECT}/src/app/core/services/lookup.service.ts`

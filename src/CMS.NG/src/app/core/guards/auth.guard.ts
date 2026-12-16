@@ -1,22 +1,66 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, RedirectFunction, Router } from '@angular/router';
+import { CanActivateFn, Router } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { map } from 'rxjs';
 
 import { AuthService } from '../services/auth.service';
+import { MenuService, canOpen, pagePath } from '../services/menu.service';
 
-/** App pages need a token in session storage (and not past its expiry); otherwise go to the login page. */
+/** Pages every signed-in user can open, whatever their menu: home and the profile. */
+const ALWAYS_OPEN = ['/', '/profile'];
+
+/**
+ * App pages need a token in session storage (and not past its expiry); otherwise go to the login page. A page must
+ * also be in the user's menu, so this waits for the menu to load; otherwise go home with a toast.
+ */
 export const authGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
-  if (auth.token()) return true;
+  const router = inject(Router);
+  if (!auth.token()) {
+    auth.clear();
+    return router.createUrlTree(['/login'], {
+      queryParams: state.url && state.url !== '/' ? { returnUrl: state.url } : {},
+    });
+  }
 
-  auth.clear();
-  return inject(Router).createUrlTree(['/login'], {
-    queryParams: state.url && state.url !== '/' ? { returnUrl: state.url } : {},
-  });
+  if (ALWAYS_OPEN.includes(pagePath(state.url))) return true;
+
+  const messages = inject(MessageService);
+  return inject(MenuService)
+    .whenLoaded()
+    .pipe(
+      map((menu) => {
+        if (canOpen(menu, state.url)) return true;
+        messages.add({
+          severity: 'warn',
+          summary: '沒有權限',
+          detail: '您沒有開啟此頁面的權限，已返回首頁',
+          life: 6000,
+        });
+        return router.createUrlTree(['/']);
+      }),
+    );
 };
 
-/** The first page in the menu (系統管理 Admin is hidden without the Admin role), or the login page. */
-export const homeRedirect: RedirectFunction = () => {
-  const auth = inject(AuthService);
-  if (!auth.token()) return '/login';
-  return auth.isAdmin() ? '/app-roles' : '/partners';
+/**
+ * Home is the first item in the user's menu. With no items, the route's own page opens: the no-pages notice.
+ * Skips an item whose page this version of the app does not have (an old tab after a release): its URL would be
+ * unknown and lead back home, forever.
+ */
+export const homeGuard: CanActivateFn = () => {
+  const router = inject(Router);
+  return inject(MenuService)
+    .whenLoaded()
+    .pipe(
+      map((menu) => {
+        const first = menu.groups
+          .flatMap((group) => group.items)
+          .find((item) => hasPage(router, item.route));
+        return first ? router.parseUrl(first.route) : true;
+      }),
+    );
 };
+
+function hasPage(router: Router, route: string): boolean {
+  return router.config.some((parent) => parent.children?.some((page) => `/${page.path}` === route));
+}

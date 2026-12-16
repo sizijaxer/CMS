@@ -8,7 +8,10 @@ using Microsoft.Data.SqlClient;
 
 namespace CMS.API.Controllers;
 
+/// <summary>Admin role only, as for roles.</summary>
 [ApiController]
+[Authorize(Roles = RoleNames.Admin)]
+[ProducesResponseType(StatusCodes.Status403Forbidden)]
 [Route("api/app-users")]
 public class AppUsersController(IAppUserRepository repository) : ControllerBase
 {
@@ -86,13 +89,11 @@ public class AppUsersController(IAppUserRepository repository) : ControllerBase
 
     /// <summary>
     /// Sets the password back to SysConfig appConfig.defaultPassword (read now) and PasswordUpdatedTime to now.
-    /// Admin role only (403 otherwise). 204 with no body: no password or hash is ever returned.
+    /// 204 with no body: no password or hash is ever returned.
     /// </summary>
-    [Authorize(Roles = "Admin")]
     [HttpPost("{id}/reset-password")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult> ResetPassword(string id)

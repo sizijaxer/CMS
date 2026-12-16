@@ -15,7 +15,10 @@ public record RowAuditEntry(
 /// </summary>
 public interface IRowAuditWriter
 {
-    Task LogInsertAsync<T>(string tableName, T entity, DbConnection? connection = null, DbTransaction? transaction = null)
+    /// <param name="description">The ActionDesc, instead of the entity's first string value.</param>
+    Task LogInsertAsync<T>(
+        string tableName, T entity, DbConnection? connection = null, DbTransaction? transaction = null,
+        string? description = null)
         where T : class;
 
     /// <summary>Writes nothing, and returns false, when no compared property changed.</summary>
@@ -23,7 +26,10 @@ public interface IRowAuditWriter
         string tableName, T before, T after, DbConnection? connection = null, DbTransaction? transaction = null)
         where T : class;
 
-    Task LogDeleteAsync<T>(string tableName, T entity, DbConnection? connection = null, DbTransaction? transaction = null)
+    /// <param name="description">The ActionDesc, instead of the entity's first string value.</param>
+    Task LogDeleteAsync<T>(
+        string tableName, T entity, DbConnection? connection = null, DbTransaction? transaction = null,
+        string? description = null)
         where T : class;
 }
 
@@ -35,8 +41,9 @@ public class RowAuditWriter(IDbConnectionFactory connections, IHttpContextAccess
     private const int MaxUserNameLength = 100;
 
     public Task LogInsertAsync<T>(
-        string tableName, T entity, DbConnection? connection = null, DbTransaction? transaction = null) where T : class =>
-        WriteAsync(BuildInsert(tableName, entity), connection, transaction);
+        string tableName, T entity, DbConnection? connection = null, DbTransaction? transaction = null,
+        string? description = null) where T : class =>
+        WriteAsync(BuildInsert(tableName, entity, description), connection, transaction);
 
     public async Task<bool> LogUpdateAsync<T>(
         string tableName, T before, T after, DbConnection? connection = null, DbTransaction? transaction = null)
@@ -50,16 +57,17 @@ public class RowAuditWriter(IDbConnectionFactory connections, IHttpContextAccess
     }
 
     public Task LogDeleteAsync<T>(
-        string tableName, T entity, DbConnection? connection = null, DbTransaction? transaction = null) where T : class =>
-        WriteAsync(BuildDelete(tableName, entity), connection, transaction);
+        string tableName, T entity, DbConnection? connection = null, DbTransaction? transaction = null,
+        string? description = null) where T : class =>
+        WriteAsync(BuildDelete(tableName, entity, description), connection, transaction);
 
     // ---- building the row (public for the tests) ----
 
-    public RowAuditEntry BuildInsert<T>(string tableName, T entity) where T : class =>
-        NewEntry(tableName, entity, "Insert", FirstStringValue(entity));
+    public RowAuditEntry BuildInsert<T>(string tableName, T entity, string? description = null) where T : class =>
+        NewEntry(tableName, entity, "Insert", description ?? FirstStringValue(entity));
 
-    public RowAuditEntry BuildDelete<T>(string tableName, T entity) where T : class =>
-        NewEntry(tableName, entity, "Delete", FirstStringValue(entity));
+    public RowAuditEntry BuildDelete<T>(string tableName, T entity, string? description = null) where T : class =>
+        NewEntry(tableName, entity, "Delete", description ?? FirstStringValue(entity));
 
     /// <summary>ActionDesc lists the changed property names, comma-separated; "" when none changed.</summary>
     public RowAuditEntry BuildUpdate<T>(string tableName, T before, T after) where T : class

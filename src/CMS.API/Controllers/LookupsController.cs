@@ -1,5 +1,7 @@
 using CMS.API.Models;
 using CMS.API.Repositories;
+using CMS.API.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CMS.API.Controllers;
@@ -8,11 +10,24 @@ namespace CMS.API.Controllers;
 [Route("api/lookups")]
 public class LookupsController(ILookupRepository repository) : ControllerBase
 {
+    [Authorize(Roles = RoleNames.Admin)]
     [HttpGet("app-roles")]
+    [ProducesResponseType<IEnumerable<AppRoleLookup>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public Task<IEnumerable<AppRoleLookup>> GetAppRoles() => repository.GetAppRolesAsync();
 
+    [Authorize(Roles = RoleNames.Admin)]
     [HttpGet("app-users")]
+    [ProducesResponseType<IEnumerable<AppUserLookup>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public Task<IEnumerable<AppUserLookup>> GetAppUsers() => repository.GetAppUsersAsync();
+
+    /// <summary>Every page a menu item can open, for the menu editor.</summary>
+    [Authorize(Roles = RoleNames.Admin)]
+    [HttpGet("menu-pages")]
+    [ProducesResponseType<IReadOnlyList<MenuPage>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public IReadOnlyList<MenuPage> GetMenuPages() => MenuPages.All;
 
     [HttpGet("publish-statuses")]
     public Task<IEnumerable<PublishStatusLookup>> GetPublishStatuses() => repository.GetPublishStatusesAsync();

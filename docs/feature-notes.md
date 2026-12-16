@@ -9,7 +9,7 @@ Reference implementation for new features: list with filters, view, add, edit, d
 - The primary key is `RoleId` (string), not `pkid`. It identifies the role in URLs and in the `PUT` body, and cannot
   be changed after creation. It may not contain `/` or be `.` or `..`; the rule is in both `AppRoleRequest` and `AppRoleForm`.
 - Users (`AppUserRole`) are saved as `UserIds: List<string>`, since the junction table references `AppUser.UserId`.
-- A role that still has users cannot be deleted (409).
+- A role that still has users cannot be deleted (409). Deleting a role also removes its menu assignments.
 - `Description` is optional, following the schema rather than the UI sample.
 
 ## AppUser (`系統管理 Admin\使用者 AppUser`)
@@ -18,7 +18,7 @@ Reference implementation for new features: list with filters, view, add, edit, d
 - `PasswordHash` is backend only: not in any API model, lookup or Angular model. Create stores the SHA-256 (lowercase hex, unsalted)
   of `defaultPassword` from the JSON in `SysConfig` where `configKey = 'appConfig'`, and sets `PasswordUpdatedTime`. If that is missing
   the API answers 500 and saves nothing. Update never touches either column.
-- `POST /api/app-users/{id}/reset-password` sets the default password again; Admin only (403). The edit form's
+- `POST /api/app-users/{id}/reset-password` sets the default password again. The edit form's
   重設為預設密碼 shows to Admins, confirms, and sends only the UserId.
 - The test fixture seeds `SysConfig` with `{"defaultPassword":"Test@1234"}`.
 
@@ -51,7 +51,9 @@ Tokens
   read on every login: `sub` = UserId, `name`, `role` = every RoleId (absent if none), 24 h. No issuer or audience.
 - Validation reads the same key through `SysConfigSigningKeyManager`, cached 1 minute; a missing key refuses every token.
   Claims keep their JWT names (`MapInboundClaims = false`, `RoleClaimType = "role"`).
-- Every controller needs a token; only login is `[AllowAnonymous]` and only AppUser reset-password has a role (Admin).
+- Every controller needs a token; only login is `[AllowAnonymous]`. The AppRole, AppUser, menu group, menu item
+  and menu authorization APIs, and the AppRole, AppUser and menu page lookups, need the `Admin` role (403 otherwise); every other API accepts
+  any signed-in user.
   `AuthorizationTests` lists both, so a new exception must be added there on purpose. Swagger is public.
 - A token outlives deactivation, role changes and renames for its 24 h. No rate limit on wrong passwords.
 - Test clients carry a token for helen (Admin); key `test-signing-key-0123456789abcdef`. Set
@@ -70,9 +72,49 @@ Angular
 - A 5xx shows its toast in `authInterceptor`, with the API's `detail`. Pages show other failures with `showApiError`, which skips
   5xx so there is never a second toast; a page's inline load error still shows.
 - Login, logout and a 401 clear all of session storage, list filters included.
-- 系統管理 Admin (`adminOnly` in `navGroups`) and the AppUser reset button show only for the `Admin` role (case-sensitive),
-  read from the token. The other Admin pages are still reachable by URL and their API accepts any user.
-- `/` opens 角色 AppRole for an Admin, 合作廠商 Partner otherwise. The user name in the sidebar links to `/profile`.
+- The AppUser reset button shows only for the `Admin` role (case-sensitive), read from the token. The sidebar
+  is described in Menu below.
+- `/` opens the first item in the user's menu (`homeGuard`), or the no-pages notice. The user name in the sidebar links to `/profile`.
+
+## Menu (`GET /api/menu`, the sidebar)
+
+Spec: `spec/menu/menu.spec.md`.
+
+- Two levels: `MenuGroup` is a heading, `MenuItem` a page. `AppRoleMenuItem` holds the items each role sees; a user gets
+  the union of their roles, and `Admin` gets every item by rule, without rows. Groups with no visible item are left out.
+- Roles are read from the database, not the token, so a change shows on the next refresh. An unknown or inactive user gets 404.
+- `MenuPages` (API code) lists every page an item can open. Its `AdminOnly` pages never reach another role, even if assigned.
+- A page outside the menu does not open by URL: `authGuard` goes home with a toast. An item covers its sub-pages by whole
+  path segments. An Admin opens every page; `/` and `/profile` are open to everyone. This hides pages, it does not protect
+  their data: the API does not look at assignments.
+- `authGuard` waits for the menu, so after a failed load the page opens once 重試 works. Meanwhile `App` shows the sidebar
+  without a page. Home skips an item whose page the running frontend does not have, or the two would redirect forever.
+- `MenuService` loads the menu at sign-in and on refresh, and drops it on logout. A failed load keeps the user signed in and
+  shows an error with 重試 in the sidebar; there is no built-in menu.
+- The menu editor (`/menus`, `系統管理 Admin\選單維護 Menu`) uses `/api/menu-groups` (the full tree, and
+  its groups) and `/api/menu-items`, Admin only. Each action saves at once, then reloads the tree and the Admin's own
+  sidebar. A group with items cannot be deleted (409).
+- An item's page comes from `GET /api/lookups/menu-pages` (`MenuPages`): another page is a 400, one already in the menu a
+  409. The API checks only the form of an icon name (`pi-...`); the choice of icons is PrimeNG's `PrimeIcons` list. A new
+  item, or one given another group, goes last in its group. Deleting an item deletes its assignments, each audited.
+- The items of the two menu pages cannot be deleted or given another page (409, `MenuPages.IsProtected`), and an item
+  assigned to roles cannot be given an Admin-only page (409).
+- Menu writes lock in the order AppRole, MenuGroup, MenuItem, then write, and menu reads query one table at a time, without
+  joins. Keep to both, or they deadlock (a 500); `MenuItemsApiTests` runs reads and writes at the same time.
+- The edit dialogs read their record when they open: a save sends every field, so old data would undo others' changes.
+- `PUT .../{pkid}/move` `{ "direction": "up" | "down" }` moves a group among the groups, or an item within its group. It gives the existing `DisplayOrder` values out again in the
+  new order, and raises equal ones only where the order needs it. Each changed row gets one RowAudit row; at the edge, none.
+- 選單權限 Menu Authorization (`/menu-authorizations`): one grid of items by role. `PUT /api/menu-authorizations` takes
+  only the changes, `{ add, remove }` lists of `{ roleId, menuItemPkid }`, all or none. 400: adding to `Admin`, adding an
+  Admin-only page, adding to a role or item that does not exist, or the same pair in both lists. Adding what exists or
+  removing what does not (its role or item may be gone too) is no error. Saves lock the roles, then the items, so overlapping saves wait for each other.
+- After a save, failed or not, the page reloads the grid behind the unsaved ticks, and drops only the ticks whose role or
+  item is gone.
+- `AppRoleMenuItems` (API) is the one place that adds and deletes assignments, with their audit rows. Lock the role or item
+  row first.
+- `database/menu.sql` creates the tables and the starting menu, and gives the Course and Home items to every role that exists
+  then, except `Admin`. Running it again changes nothing. Do not run it on `CMS` until the whole feature is done
+  (issue #10): it adds starting items only to an empty menu.
 
 ## RowAudit (every repository write)
 
@@ -81,13 +123,15 @@ Angular
   with `AuditSnapshot.ReadAsync`), so ActionDesc follows table column order, not the API model.
 - ActionDesc: the first string column for Insert and Delete; the changed column names, comma-separated, for Update.
   An Update that changes no column writes no row. Junction tables (role users, course certifications and job
-  categories) are not audited, so changing only those writes nothing.
+  categories) are not audited, so changing only those writes nothing. The exception is `AppRoleMenuItem`: one Insert or
+  Delete row per assignment, also when its role or item is deleted, with the ActionDesc `User: /courses` (role and page) passed as
+  the writer's optional `description`.
 - Also audited: AppUser reset password and Auth profile / change password (`AppUser` Update rows, the password
   hash named but never written), and FeaturedPromoItem slot moves (one Update row per row moved, so a swap writes two).
 - UserName is the token's `name`, which stays old after a profile rename until the next login; `system` without a
   signed-in user. ActionDesc is `varchar(1000)` in CP950, so long Chinese text is trimmed to fit its bytes.
 - Viewing: `GET /api/row-audits?tableName=Course&pkid=123` returns DateTime, UserName, ActionType and ActionDesc,
   newest first (ties by RowAudit.pkid); unknown tables give an empty list. `RowAuditBadge` (`core/components/`) sits
-  in the page header of every detail and edit form, and in the FeaturedPromoItem inline form when editing: it shows
+  in the page header of every detail and edit form, and in the FeaturedPromoItem inline form and the menu group and item dialogs when editing: it shows
   the latest row and opens a `p-dialog` with the full history, reloaded on open. Any signed-in user can read any
-  table's history, like the Admin pages themselves. RowAudit has no index on TableName / PrimaryKeyValues.
+  table's history, including AppRole and AppUser, whose own APIs are Admin-only. RowAudit has no index on TableName / PrimaryKeyValues.

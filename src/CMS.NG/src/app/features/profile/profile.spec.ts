@@ -8,6 +8,7 @@ import { MessageService } from 'primeng/api';
 import { App } from '../../app';
 import { authInterceptor } from '../../core/interceptors/auth.interceptor';
 import { PROFILE_KEY, PROFILE_URL } from '../../core/services/auth.service';
+import { MENU_URL } from '../../core/services/menu.service';
 import { signIn } from '../../core/testing/fake-token';
 import { Profile } from './profile';
 
@@ -37,6 +38,7 @@ describe('Profile', () => {
     element = fixture.nativeElement;
     await TestBed.inject(Router).navigateByUrl('/profile');
     fixture.detectChanges();
+    backend.expectOne(MENU_URL).flush({ isAdmin: false, groups: [] });
   };
 
   const input = (id: string) => element.querySelector<HTMLInputElement>(`#${id}`)!;

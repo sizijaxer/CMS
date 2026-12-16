@@ -108,6 +108,7 @@ public class AppRoleRepository(IDbConnectionFactory db, IRowAuditWriter audit) :
         if (row is null)
             return false;
 
+        await AppRoleMenuItems.DeleteAsync(connection, transaction, audit, "a.RoleId = @roleId", new { roleId });
         await connection.ExecuteAsync("DELETE FROM AppRole WHERE RoleId = @roleId", new { roleId }, transaction);
         await audit.LogDeleteAsync(Table, row, connection, transaction);
         await transaction.CommitAsync();

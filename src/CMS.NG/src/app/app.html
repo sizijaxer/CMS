@@ -30,19 +30,31 @@
         </button>
       </div>
       <nav aria-label="主選單">
-        @for (group of navGroups(); track group.label) {
-          <h2 class="nav-heading">{{ group.label }}</h2>
+        @if (menu.error(); as error) {
+          <div class="menu-error" role="alert">
+            <p>選單載入失敗：{{ error }}</p>
+            <p-button
+              label="重試"
+              icon="pi pi-refresh"
+              size="small"
+              outlined
+              (onClick)="menu.load()"
+            />
+          </div>
+        }
+        @for (group of menu.menu()?.groups; track group.pkid) {
+          <h2 class="nav-heading">{{ group.labelZh }} {{ group.labelEn }}</h2>
           <ul>
-            @for (item of group.items; track item.link) {
+            @for (item of group.items; track item.pkid) {
               <li>
                 <a
                   class="nav-item"
-                  [routerLink]="item.link"
+                  [routerLink]="item.route"
                   routerLinkActive="active"
                   ariaCurrentWhenActive="page"
                 >
-                  <i class="pi-fw" [class]="item.icon"></i>
-                  <span>{{ item.label }}</span>
+                  <i class="pi pi-fw" [class]="item.icon"></i>
+                  <span>{{ item.labelZh }} {{ item.labelEn }}</span>
                 </a>
               </li>
             }
@@ -52,7 +64,9 @@
     </aside>
 
     <main>
-      <router-outlet />
+      @if (showPage()) {
+        <router-outlet />
+      }
     </main>
   </div>
 } @else {

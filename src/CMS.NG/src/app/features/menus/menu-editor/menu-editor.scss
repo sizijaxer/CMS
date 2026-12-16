@@ -1,0 +1,36 @@
+.group-header {
+  display: flex;
+  align-items: center;
+
+  h2 {
+    flex: 1;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+ul {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.6rem;
+  padding: 0.15rem 0 0.15rem 0.25rem;
+  border-top: 1px solid #f1f5f9;
+  overflow-wrap: anywhere;
+}
+
+.route {
+  margin-left: auto;
+  color: #64748b;
+}
+
+.empty {
+  margin: 0.5rem 0 0;
+  color: #64748b;
+}
