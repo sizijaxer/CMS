@@ -43,4 +43,23 @@ public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
             WHERE UserId = @userId COLLATE Latin1_General_100_BIN2 AND IsActive = 1
             """, new { userId, userName }) > 0;
     }
+
+    public async Task<string?> GetPasswordHashAsync(string userId)
+    {
+        await using var connection = await db.OpenAsync();
+        return await connection.QuerySingleOrDefaultAsync<string>("""
+            SELECT PasswordHash FROM AppUser
+            WHERE UserId = @userId COLLATE Latin1_General_100_BIN2 AND IsActive = 1
+            """, new { userId });
+    }
+
+    public async Task<bool> SetPasswordHashAsync(string userId, string expectedHash, string newHash)
+    {
+        await using var connection = await db.OpenAsync();
+        return await connection.ExecuteAsync("""
+            UPDATE AppUser SET PasswordHash = @newHash, PasswordUpdatedTime = GETDATE()
+            WHERE UserId = @userId COLLATE Latin1_General_100_BIN2 AND IsActive = 1
+              AND PasswordHash = @expectedHash COLLATE Latin1_General_100_BIN2
+            """, new { userId, expectedHash, newHash }) > 0;
+    }
 }

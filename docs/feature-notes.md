@@ -64,6 +64,12 @@ Custom page, not the usual list/detail/form. Spec: `spec/custom/FeaturedPromoIte
   The body has no other member, so a UserId or roles sent with it are ignored. The name is trimmed, then required and at
   most 200 characters (400). An inactive or unknown user is 404. The token's `name` (and so `GET /api/auth/me`) keeps
   the old name until the next login.
+- `POST /api/auth/change-password` `{ currentPassword, newPassword, confirmPassword }` for the token's user; 204, no body.
+  Checks in order, each a 400 validation problem keyed by property (`CurrentPassword`, `NewPassword`,
+  `ConfirmPassword`) that changes nothing: the current password, `PasswordPolicy` (8+ characters, 3 of A–Z / a–z /
+  0–9 / ASCII symbols; a space or Chinese counts toward length only), and the confirmation. Never 401, which the app
+  treats as signed out. Sets `PasswordHash` and `PasswordUpdatedTime = GETDATE()`, only while the hash is still the
+  one checked. Inactive or unknown users get 404. The token stays valid; there is no rate limit on wrong passwords.
 
 ## Login page and session (Angular)
 
@@ -78,3 +84,5 @@ Custom page, not the usual list/detail/form. Spec: `spec/custom/FeaturedPromoIte
 - `/` opens 角色 AppRole for an Admin and 合作廠商 Partner for anyone else.
 - 我的資料 My Profile (`/profile`, linked from the user name in the sidebar) shows UserId and the token's roles read-only
   and saves UserName; on success the sidebar and `auth.profile` in session storage get the new name, the token does not.
+  Its 變更密碼 card checks the same rule in `core/utils/password.util.ts` (keep it in step with `PasswordPolicy`) and
+  shows the API's field errors under their inputs.

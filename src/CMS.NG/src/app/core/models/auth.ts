@@ -19,3 +19,10 @@ export interface ProfileResponse {
   userId: string;
   userName: string;
 }
+
+/** POST /api/auth/change-password. Plain passwords over HTTPS; no hash ever crosses the API. */
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}

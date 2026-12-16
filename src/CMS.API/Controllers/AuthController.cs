@@ -2,6 +2,8 @@ using CMS.API.Models;
 using CMS.API.Repositories;
 using CMS.API.Services;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -61,6 +63,49 @@ public class AuthController(IAuthRepository repository, IAccessTokenService toke
 
         return await repository.UpdateUserNameAsync(userId, request.UserName)
             ? new ProfileResponse(userId, request.UserName)
-            : Problem(detail: "找不到使用者，或帳號已停用", statusCode: StatusCodes.Status404NotFound);
+            : UserGone();
+    }
+
+    /// <summary>
+    /// Changes the signed-in user's password (the token's `sub`). Checks, in order: the current password, the
+    /// complexity of the new one (<see cref="PasswordPolicy"/>), and that the confirmation matches. Each failure is a
+    /// 400 validation problem keyed by its field, and changes nothing. Not 401: the app treats 401 as signed out.
+    /// </summary>
+    [HttpPost("change-password")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> ChangePassword(ChangePasswordRequest request)
+    {
+        if (User.FindFirstValue(JwtRegisteredClaimNames.Sub) is not { Length: > 0 } userId)
+            return Unauthorized();
+
+        if (await repository.GetPasswordHashAsync(userId) is not { } storedHash)
+            return UserGone();
+
+        var currentHash = Encoding.UTF8.GetBytes(DefaultPasswordProvider.Hash(request.CurrentPassword));
+        if (!CryptographicOperations.FixedTimeEquals(currentHash, Encoding.UTF8.GetBytes(storedHash.ToLowerInvariant())))
+            return FieldError(nameof(request.CurrentPassword), "目前密碼不正確");
+
+        if (!PasswordPolicy.IsComplex(request.NewPassword))
+            return FieldError(nameof(request.NewPassword), PasswordPolicy.Message);
+
+        if (request.NewPassword != request.ConfirmPassword)
+            return FieldError(nameof(request.ConfirmPassword), "新密碼與確認新密碼不一致");
+
+        return await repository.SetPasswordHashAsync(userId, storedHash, DefaultPasswordProvider.Hash(request.NewPassword))
+            ? NoContent()
+            : UserGone(); // deactivated, deleted or changed elsewhere since the check
+    }
+
+    private ActionResult UserGone() =>
+        Problem(detail: "找不到使用者，或帳號已停用", statusCode: StatusCodes.Status404NotFound);
+
+    private ActionResult FieldError(string field, string message)
+    {
+        // Same key style as [ApiController]'s own validation errors: the property name.
+        ModelState.AddModelError(field, message);
+        return ValidationProblem(ModelState);
     }
 }

@@ -4,12 +4,13 @@ import { Router } from '@angular/router';
 import { environment } from '@env/environment';
 import { Observable, tap } from 'rxjs';
 
-import { LoginRequest, ProfileResponse, UserProfile } from '../models/auth';
+import { ChangePasswordRequest, LoginRequest, ProfileResponse, UserProfile } from '../models/auth';
 import { loadSession, saveSession } from '../utils/session-storage.util';
 
 export const PROFILE_KEY = 'auth.profile';
 export const LOGIN_URL = `${environment.apiUrl}/auth/login`;
 export const PROFILE_URL = `${environment.apiUrl}/auth/profile`;
+export const CHANGE_PASSWORD_URL = `${environment.apiUrl}/auth/change-password`;
 
 /** The JWT payload's claims, or null if the token cannot be read. */
 export function decodeToken(token: string): Record<string, unknown> | null {
@@ -81,6 +82,11 @@ export class AuthService {
         this.profileState.set(updated);
       }),
     );
+  }
+
+  /** Changes the signed-in user's password. The session and its token stay as they are. */
+  changePassword(request: ChangePasswordRequest): Observable<void> {
+    return this.http.post<void>(CHANGE_PASSWORD_URL, request);
   }
 
   /** Forgets the user: clears all of session storage. */
