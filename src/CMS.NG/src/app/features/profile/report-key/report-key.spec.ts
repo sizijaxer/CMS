@@ -130,6 +130,21 @@ describe('ReportKey', () => {
     expect(add).toHaveBeenCalledWith(jasmine.objectContaining({ severity: 'success', summary: '已複製' }));
   });
 
+  it('says so when the browser cannot copy, as over plain HTTP', async () => {
+    spyOnProperty(navigator, 'clipboard').and.returnValue(undefined as unknown as Clipboard);
+    await render();
+    await click('建立金鑰');
+    backend
+      .expectOne(REPORT_KEY_URL)
+      .flush({ key: 'cmsrk_secret', createdTime: '2026-12-17T10:00:00' });
+    await settle();
+
+    await click('複製');
+
+    expect(add).toHaveBeenCalledWith(jasmine.objectContaining({ severity: 'error', summary: '複製失敗' }));
+    expect(shownKey()!.value).toBe('cmsrk_secret');
+  });
+
   it('replaces an existing key only after confirmation', async () => {
     await render(existing);
 

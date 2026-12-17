@@ -32,7 +32,8 @@ public interface IReportKeyRepository
     Task RecordUseAsync(string userId);
 }
 
-public class ReportKeyRepository(IDbConnectionFactory db, IRowAuditWriter audit) : IReportKeyRepository
+public class ReportKeyRepository(IDbConnectionFactory db, IRowAuditWriter audit, TimeProvider time)
+    : IReportKeyRepository
 {
     public const string Table = "AppUserReportKey";
     public const string Prefix = "cmsrk_";
@@ -53,6 +54,12 @@ public class ReportKeyRepository(IDbConnectionFactory db, IRowAuditWriter audit)
     /// <summary>Hex SHA-256 of the key. The key is 32 random bytes, so a slow password hash adds nothing.</summary>
     public static string Hash(string key) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))).ToLowerInvariant();
+
+    /// <summary>
+    /// Local time from the API's clock, as RowAudit uses: never GETDATE(), so the once-a-day check and the stored times
+    /// agree even when the database server keeps another time zone.
+    /// </summary>
+    private DateTime Now() => time.GetLocalNow().DateTime;
 
     private static string NewKey() =>
         Prefix + Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -85,16 +92,16 @@ public class ReportKeyRepository(IDbConnectionFactory db, IRowAuditWriter audit)
         {
             await connection.ExecuteAsync("""
                 INSERT INTO AppUserReportKey (UserId, KeyHash, CreatedTime, LastUsedTime)
-                VALUES (@userId, @hash, GETDATE(), NULL)
-                """, new { userId, hash = Hash(key) }, transaction);
+                VALUES (@userId, @hash, @now, NULL)
+                """, new { userId, hash = Hash(key), now = Now() }, transaction);
             await audit.LogInsertAsync(Table, (await ReadAuditRowAsync(connection, transaction, userId))!, connection, transaction);
         }
         else
         {
             await connection.ExecuteAsync("""
-                UPDATE AppUserReportKey SET KeyHash = @hash, CreatedTime = GETDATE(), LastUsedTime = NULL
+                UPDATE AppUserReportKey SET KeyHash = @hash, CreatedTime = @now, LastUsedTime = NULL
                 WHERE UserId = @userId
-                """, new { userId, hash = Hash(key) }, transaction);
+                """, new { userId, hash = Hash(key), now = Now() }, transaction);
             await audit.LogUpdateAsync(
                 Table, before, (await ReadAuditRowAsync(connection, transaction, userId))!, connection, transaction);
         }
@@ -145,11 +152,12 @@ public class ReportKeyRepository(IDbConnectionFactory db, IRowAuditWriter audit)
         await using var connection = await db.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync();
         var before = await ReadAuditRowAsync(connection, transaction, userId);
-        if (before is null || before.LastUsedTime?.Date == DateTime.Today)
+        var now = Now();
+        if (before is null || before.LastUsedTime?.Date == now.Date)
             return;
 
         await connection.ExecuteAsync(
-            "UPDATE AppUserReportKey SET LastUsedTime = GETDATE() WHERE pkid = @Pkid", new { before.Pkid }, transaction);
+            "UPDATE AppUserReportKey SET LastUsedTime = @now WHERE pkid = @Pkid", new { before.Pkid, now }, transaction);
         await audit.LogUpdateAsync(
             Table, before, (await ReadAuditRowAsync(connection, transaction, userId))!, connection, transaction);
         await transaction.CommitAsync();

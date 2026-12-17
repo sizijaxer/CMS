@@ -13,14 +13,28 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CMS.API.Tests;
 
-/// <summary>Hosts the API plus <see cref="ReportKeyProbeController"/>, an endpoint that accepts only a report key.</summary>
+/// <summary>
+/// Hosts the API plus <see cref="ReportKeyProbeController"/>, an endpoint that accepts only a report key, on a clock
+/// (<see cref="Now"/>) that is years away from the database server's, so any time taken from the database shows.
+/// </summary>
 public class ReportKeyFixture : CmsApiFixture
 {
+    public static readonly DateTime Now = new(2030, 1, 2, 7, 30, 0);
+
+    private sealed class FixedTime : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(Now, TimeSpan.Zero);
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
         builder.ConfigureServices(services =>
-            services.AddControllers().AddApplicationPart(typeof(ReportKeyFixture).Assembly));
+        {
+            services.AddControllers().AddApplicationPart(typeof(ReportKeyFixture).Assembly);
+            services.AddSingleton<TimeProvider>(new FixedTime());
+        });
     }
 }
 
@@ -301,6 +315,18 @@ public class ReportKeyApiTests(ReportKeyFixture fixture) : IClassFixture<ReportK
         var use = Assert.Single(updates);
         Assert.Equal("LastUsedTime", use.ActionDesc);
         Assert.Equal("Helen", use.UserName);
+    }
+
+    [Fact]
+    public async Task Key_times_come_from_the_API_clock_not_the_database()
+    {
+        var key = await CreateKey();
+        await KeyClient(key).GetAsync(ProbeUrl);
+
+        var row = Assert.Single(await Rows());
+
+        Assert.Equal(ReportKeyFixture.Now, row.CreatedTime);
+        Assert.Equal(ReportKeyFixture.Now, row.LastUsedTime);
     }
 
     [Fact]

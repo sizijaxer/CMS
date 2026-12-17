@@ -54,10 +54,16 @@ export class ReportKey implements OnInit {
   protected copy(): void {
     const key = this.newKey();
     if (!key) return;
-    navigator.clipboard.writeText(key).then(
-      () => this.messages.add({ severity: 'success', summary: '已複製' }),
-      () => this.messages.add({ severity: 'error', summary: '複製失敗', detail: '請手動選取並複製' }),
-    );
+    const failed = () =>
+      this.messages.add({ severity: 'error', summary: '複製失敗', detail: '請手動選取並複製' });
+    // There is no clipboard API outside a secure context (plain HTTP on a host other than localhost).
+    if (!navigator.clipboard?.writeText) {
+      failed();
+      return;
+    }
+    navigator.clipboard
+      .writeText(key)
+      .then(() => this.messages.add({ severity: 'success', summary: '已複製' }), failed);
   }
 
   private ask(kind: Confirm, acceptLabel: string, accept: () => void): void {
