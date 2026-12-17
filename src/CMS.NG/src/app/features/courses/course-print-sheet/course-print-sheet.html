@@ -1,0 +1,44 @@
+<!-- The browser repeats thead and tfoot on every page: they are the top and bottom margins, as @page has none. -->
+<table role="presentation">
+  <thead>
+    <tr>
+      <td></td>
+    </tr>
+  </thead>
+  <tfoot>
+    <tr>
+      <td></td>
+    </tr>
+  </tfoot>
+  <tbody>
+    <tr>
+      <td>
+        <div class="title-block">
+          <div class="summary">
+            <h1>{{ course().title }}</h1>
+            @if (subtitle()) {
+              <p class="subtitle">{{ subtitle() }}</p>
+            }
+            <div class="facts">
+              @for (fact of facts(); track fact.label) {
+                <p class="fact">{{ fact.label }}：{{ fact.value }}</p>
+              }
+            </div>
+            <p class="as-of">{{ asOfText() }}</p>
+          </div>
+          <app-course-qr-code [pkid]="course().pkid" [courseId]="course().courseId" />
+        </div>
+
+        @for (section of sections(); track section.label) {
+          <h2>{{ section.label }}</h2>
+          <p class="text">{{ section.value }}</p>
+        }
+
+        <p class="closing">
+          {{ asOfText() }}　價格與內容以課程網頁為準。See the course page for the current price and
+          content.
+        </p>
+      </td>
+    </tr>
+  </tbody>
+</table>

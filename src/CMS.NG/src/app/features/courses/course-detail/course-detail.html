@@ -6,9 +6,26 @@
   <div class="actions">
     <p-button label="返回" icon="pi pi-arrow-left" severity="secondary" routerLink="/courses" />
     @if (course(); as course) {
+      <!-- Not p-button, which does not pass aria-describedby on to the real button. -->
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        aria-describedby="course-export-hint"
+        [disabled]="exportBlock() !== null"
+        (click)="exportPdf()"
+      >
+        <i class="pi pi-file-pdf" pButtonIcon></i>
+        <span pButtonLabel>匯出 PDF</span>
+      </button>
       <p-button label="編輯" icon="pi pi-pencil" [routerLink]="['/courses', course.pkid, 'edit']" />
     }
   </div>
+  @if (course()) {
+    <p class="export-hint" id="course-export-hint">
+      {{ exportBlock() ?? '在列印視窗選擇「另存為 PDF」' }}
+    </p>
+  }
 </header>
 
 @if (course(); as course) {
@@ -108,6 +125,10 @@
       <dd>{{ course.hotCourseCount }}</dd>
     </dl>
   </section>
+
+  @if (exportBlock() === null) {
+    <app-course-print-sheet [course]="course" [asOf]="today()" />
+  }
 } @else if (error()) {
   <section class="card" role="alert">{{ error() }}</section>
 } @else {

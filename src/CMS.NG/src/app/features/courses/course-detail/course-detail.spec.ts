@@ -46,7 +46,11 @@ const COURSE: Course = {
 describe('CourseDetail', () => {
   let service: jasmine.SpyObj<CourseService>;
 
+  let print: jasmine.Spy;
+
   beforeEach(() => {
+    jasmine.clock().install().mockDate(new Date(2026, 11, 17));
+    print = spyOn(window, 'print');
     service = jasmine.createSpyObj<CourseService>('CourseService', ['get']);
     TestBed.configureTestingModule({
       imports: [CourseDetail],
@@ -57,6 +61,8 @@ describe('CourseDetail', () => {
       ],
     });
   });
+
+  afterEach(() => jasmine.clock().uninstall());
 
   const render = (): HTMLElement => {
     const fixture = TestBed.createComponent(CourseDetail);
@@ -149,5 +155,59 @@ describe('CourseDetail', () => {
     const text = render().textContent;
     expect(text).toContain('找不到課程「29」');
     expect(text).not.toContain('編輯');
+  });
+
+  describe('匯出 PDF', () => {
+    const exportButton = (element: HTMLElement) =>
+      Array.from(element.querySelectorAll('button')).find((b) =>
+        b.textContent!.includes('匯出 PDF'),
+      );
+    const hint = (element: HTMLElement) => texts(element, '.export-hint');
+
+    it('prints once, with the sheet on the page, for a course on sale', () => {
+      service.get.and.returnValue(of(COURSE));
+      const element = render();
+      const sheet = element.querySelector('app-course-print-sheet')!;
+      expect(sheet.textContent).toContain('資料日期 As of 2026/12/17');
+      expect(hint(element)).toEqual(['在列印視窗選擇「另存為 PDF」']);
+      expect(print).not.toHaveBeenCalled();
+
+      const button = exportButton(element)!;
+      expect(button.disabled).toBeFalse();
+      expect(button.type).toBe('button');
+      button.click();
+      expect(print).toHaveBeenCalledTimes(1);
+    });
+
+    it('is described by the line under it', () => {
+      service.get.and.returnValue(of(COURSE));
+      const element = render();
+      const id = exportButton(element)!.getAttribute('aria-describedby')!;
+      expect(element.querySelector('#' + id)!.className).toContain('export-hint');
+    });
+
+    const blocked: [name: string, changes: Partial<Course>, reason: string][] = [
+      ['not 上架中', { publishStatus: { pkid: 1, description: '草稿' } }, '上架狀態為「草稿」'],
+      ['not on sale yet', { scheduleOn: '2026-12-18' }, '上架日期 2026/12/18 尚未到'],
+      ['no longer on sale', { scheduleOff: '2026-12-16' }, '已過下架日期 2026/12/16'],
+    ];
+    for (const [name, changes, reason] of blocked) {
+      it(`is disabled, with the reason and no sheet, for a course ${name}`, () => {
+        service.get.and.returnValue(of({ ...COURSE, ...changes }));
+        const element = render();
+        expect(exportButton(element)!.disabled).toBeTrue();
+        expect(hint(element).length).toBe(1);
+        expect(hint(element)[0]).toContain(reason);
+        expect(element.querySelector('app-course-print-sheet')).toBeNull();
+      });
+    }
+
+    it('is not there when the course cannot be loaded', () => {
+      service.get.and.returnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+      const element = render();
+      expect(exportButton(element)).toBeUndefined();
+      expect(hint(element)).toEqual([]);
+      expect(element.querySelector('app-course-print-sheet')).toBeNull();
+    });
   });
 });

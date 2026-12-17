@@ -404,7 +404,7 @@ Auto-generated on course load inside the 基本資料 card. See `spec/course/Cou
 
 ### Detail — 列印PDF
 
-`window.print()` via a toolbar button. See `spec/course/Course.md` for print CSS details.
+匯出 PDF: a toolbar button that prints a customer sheet with `window.print()`, for courses on sale only. See "PDF for customers" in `spec/course/Course.md`.
 
 ### date.util.ts
 

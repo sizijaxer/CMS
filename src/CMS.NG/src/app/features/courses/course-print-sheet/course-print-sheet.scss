@@ -1,0 +1,99 @@
+// Shown only in print. The rules that hide the rest of the app, and the QR code's, are in styles.scss.
+:host {
+  display: none;
+  color: #000;
+  font-size: 10.5pt;
+  line-height: 1.5;
+}
+
+@media print {
+  :host {
+    display: block;
+  }
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+thead td,
+tfoot td {
+  height: 15mm;
+  padding: 0;
+}
+
+tbody td {
+  padding: 0 15mm;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.title-block {
+  display: flex;
+  gap: 6mm;
+  padding-bottom: 4mm;
+  border-bottom: 1pt solid #000;
+  break-inside: avoid;
+}
+
+.summary {
+  flex: 1;
+  min-width: 0;
+}
+
+h1 {
+  font-size: 20pt;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.subtitle {
+  margin-top: 1mm;
+  color: #444;
+  font-size: 12pt;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1mm 5mm;
+  margin-top: 4mm;
+}
+
+.as-of {
+  margin-top: 2mm;
+  font-size: 8.5pt;
+}
+
+app-course-qr-code {
+  flex: 0 0 45mm;
+}
+
+h2 {
+  padding-bottom: 0.5mm;
+  margin: 6mm 0 2mm;
+  border-bottom: 0.5pt solid #000;
+  font-size: 12pt;
+  font-weight: 700;
+  break-after: avoid;
+}
+
+.text {
+  white-space: pre-wrap;
+  orphans: 2;
+  widows: 2;
+}
+
+.closing {
+  margin-top: 8mm;
+  color: #444;
+  font-size: 8.5pt;
+  break-inside: avoid;
+}
