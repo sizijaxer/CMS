@@ -66,6 +66,15 @@ Profile and password (the token's `sub`, never the body)
   `core/utils/password.util.ts` repeats the rule for the form: change both together.
 - Never answer 401 for a business error: the app treats any 401 as signed out. Inactive or unknown users get 404.
 
+Report key (for the Claude Code token usage hook; `docs/adr/0002`)
+- `GET / POST / DELETE /api/auth/report-key`, with the JWT's `sub`: status (exists, created, last used), create or
+  replace (the key, `cmsrk_…`, returned this once), revoke. Inactive or unknown users get 404. Shown on 我的資料 by
+  `ReportKey`, which keeps a new key on screen until the page is left.
+- `AppUserReportKey` holds one SHA-256 per user. Deleting a user deletes the key; RowAudit names the key's
+  `UserId`, never the key or hash. `LastUsedTime` is set, and audited, on the first use each day.
+- `ReportKeyAuthenticationHandler` reads `Authorization: ReportKey <key>` only where an endpoint names the scheme;
+  unknown key 401 (`WWW-Authenticate: ReportKey`), inactive owner 403. Tests: `ReportKeyFixture` adds a probe endpoint.
+
 Angular
 - `/login` is the only public route; the rest sit under `authGuard` (token in session storage `auth.profile`, not past
   `exp`). `authInterceptor` adds the Bearer header for `apiUrl` only; a 401 (not from login) signs out.

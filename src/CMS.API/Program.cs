@@ -2,6 +2,7 @@ using CMS.API.Data;
 using CMS.API.Repositories;
 using CMS.API.Services;
 using Dapper;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -38,7 +39,10 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
 // Bearer tokens from POST /api/auth/login, checked with the key in SysConfig 'appConfig' (see SysConfigSigningKeyManager).
 builder.Services.AddSingleton<ISigningKeySource, SigningKeySource>();
 builder.Services.AddSingleton<SysConfigSigningKeyManager>();
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer()
+    // Only for endpoints that name it: see ReportKeyAuthentication.
+    .AddScheme<AuthenticationSchemeOptions, ReportKeyAuthenticationHandler>(ReportKeyAuthentication.Scheme, null);
 builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
     .Configure<SysConfigSigningKeyManager>((options, keyManager) =>
     {
@@ -81,6 +85,7 @@ builder.Services.AddScoped<IRowAuditWriter, RowAuditWriter>();
 builder.Services.AddScoped<IRowAuditRepository, RowAuditRepository>();
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<IAccessTokenService, AccessTokenService>();
+builder.Services.AddScoped<IReportKeyRepository, ReportKeyRepository>();
 
 var app = builder.Build();
 
