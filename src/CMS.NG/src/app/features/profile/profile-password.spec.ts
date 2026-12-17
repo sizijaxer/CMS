@@ -7,7 +7,7 @@ import { MessageService } from 'primeng/api';
 
 import { authInterceptor } from '../../core/interceptors/auth.interceptor';
 import { CHANGE_PASSWORD_URL, PROFILE_KEY } from '../../core/services/auth.service';
-import { signIn } from '../../core/testing/fake-token';
+import { fakeToken, signIn } from '../../core/testing/fake-token';
 import { PASSWORD_POLICY_MESSAGE } from '../../core/utils/password.util';
 import { Profile } from './profile';
 
@@ -108,8 +108,13 @@ describe('Profile: change password', () => {
     expect(error('confirmPassword')).toBeNull();
   });
 
-  it('sends the three plain fields only, then clears the form and keeps the session', () => {
-    const profileBefore = sessionStorage.getItem(PROFILE_KEY);
+  it('sends the three plain fields only, then clears the form and goes on with the new token', () => {
+    const renewed = {
+      userId: 'helen',
+      userName: 'Helen',
+      accessToken: fakeToken({ jti: 'new' }),
+      mustChangePassword: false,
+    };
     fill('Old-pass1', 'New-pass2');
     submit();
 
@@ -121,14 +126,14 @@ describe('Profile: change password', () => {
       confirmPassword: 'New-pass2',
     });
     expect(JSON.stringify(request.request.body)).not.toMatch(/hash/i);
-    request.flush(null, { status: 204, statusText: 'No Content' });
+    request.flush(renewed);
     fixture.detectChanges();
 
     expect(input('currentPassword').value).toBe('');
     expect(input('newPassword').value).toBe('');
     expect(error('currentPassword')).toBeNull();
     expect(add).toHaveBeenCalledWith(jasmine.objectContaining({ severity: 'success' }));
-    expect(sessionStorage.getItem(PROFILE_KEY)).toBe(profileBefore);
+    expect(JSON.parse(sessionStorage.getItem(PROFILE_KEY)!)).toEqual(renewed);
   });
 
   it('shows a wrong current password under that field, stays signed in, and clears it on typing', () => {

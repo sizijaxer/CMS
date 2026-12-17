@@ -9,11 +9,19 @@ namespace CMS.API.Tests;
 /// <summary>POST /api/auth/change-password for the token's user (helen, through the fixture's client).</summary>
 public class ChangePasswordApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixture>, IAsyncLifetime
 {
-    private readonly HttpClient _client = fixture.CreateClient();
-
     private const string Current = "Old-pass1";
     private const string NewPassword = "New-pass2";
     private static readonly DateTime LongAgo = new(2020, 1, 1);
+
+    private readonly HttpClient _client = Client(fixture, "helen");
+
+    private static HttpClient Client(CmsApiFixture fixture, string userId)
+    {
+        var client = fixture.CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new("Bearer", CmsApiFixture.CreateToken(userId: userId, passwordTime: LongAgo));
+        return client;
+    }
 
     public async Task InitializeAsync()
     {
@@ -55,8 +63,7 @@ public class ChangePasswordApiTests(CmsApiFixture fixture) : IClassFixture<CmsAp
 
         var response = await Change(Current, NewPassword);
 
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Equal("", await response.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var (hash, time) = await Stored();
         Assert.Equal(DefaultPasswordProvider.Hash(NewPassword), hash);
         // GETDATE() on the same machine; datetime has ~3 ms precision.
@@ -145,7 +152,7 @@ public class ChangePasswordApiTests(CmsApiFixture fixture) : IClassFixture<CmsAp
     public async Task Complex_new_password_is_accepted(string strong)
     {
         Assert.True(PasswordPolicy.IsComplex(strong));
-        Assert.Equal(HttpStatusCode.NoContent, (await Change(Current, strong)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Change(Current, strong)).StatusCode);
         Assert.Equal(DefaultPasswordProvider.Hash(strong), (await Stored()).Hash);
     }
 
@@ -184,8 +191,7 @@ public class ChangePasswordApiTests(CmsApiFixture fixture) : IClassFixture<CmsAp
     [Fact]
     public async Task Inactive_user_is_404_and_unchanged()
     {
-        var client = fixture.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new("Bearer", CmsApiFixture.CreateToken(userId: "miles@example.com"));
+        var client = Client(fixture, "miles@example.com");
 
         var response = await Change(Current, NewPassword, client: client);
 

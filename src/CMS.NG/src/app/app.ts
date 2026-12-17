@@ -15,7 +15,10 @@ import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
 
 import { AuthService } from './core/services/auth.service';
-import { MenuService } from './core/services/menu.service';
+import { MenuService, pagePath } from './core/services/menu.service';
+
+/** Pages shown on their own, without the sidebar. */
+const isBarePage = (url: string) => ['/login', '/change-password'].includes(pagePath(url));
 
 @Component({
   selector: 'app-root',
@@ -29,10 +32,10 @@ export class App {
   protected readonly menu = inject(MenuService);
 
   /**
-   * Whether the router is heading for the login page, or is on it. A navigation that is skipped (back to the current
-   * page while another is under way) or fails leaves the router where it was.
+   * Whether the router is heading for a page without the sidebar (login, change password), or is on it. A navigation
+   * that is skipped (back to the current page while another is under way) or fails leaves the router where it was.
    */
-  private readonly toLoginPage = toSignal(
+  private readonly toBarePage = toSignal(
     this.router.events.pipe(
       filter(
         (event) =>
@@ -41,27 +44,33 @@ export class App {
           event instanceof NavigationError,
       ),
       map((event) => (event instanceof NavigationStart ? event.url : this.router.url)),
-      map((url) => url.startsWith('/login')),
+      map(isBarePage),
     ),
     { initialValue: true },
   );
 
-  private readonly onLoginPage = toSignal(
+  private readonly onBarePage = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
-      map((event) => event.urlAfterRedirects.startsWith('/login')),
+      map((event) => isBarePage(event.urlAfterRedirects)),
     ),
     { initialValue: true },
   );
 
   /**
-   * The sidebar layout, for a signed-in user anywhere but the login page. It shows as soon as the user leaves that
+   * The sidebar layout, for a signed-in user anywhere but those pages. It shows as soon as the user leaves that
    * page, not on arrival: the first page waits for the menu, whose error and retry button are in the sidebar.
+   * Not while a user who must change the password is on the way from one of those pages to the other.
    */
-  protected readonly showShell = computed(() => !!this.auth.profile() && !this.toLoginPage());
+  protected readonly showShell = computed(
+    () =>
+      !!this.auth.profile() &&
+      !this.toBarePage() &&
+      !(this.auth.mustChangePassword() && this.onBarePage()),
+  );
 
-  /** Until the first page opens, the router still holds the login page: keep it out of the layout. */
-  protected readonly showPage = computed(() => !this.onLoginPage());
+  /** Until the first page opens, the router still holds that page: keep it out of the layout. */
+  protected readonly showPage = computed(() => !this.onBarePage());
 
   protected readonly menuHidden = signal(false);
 }

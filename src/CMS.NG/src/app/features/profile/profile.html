@@ -38,27 +38,6 @@
   </section>
 </form>
 
-<form [formGroup]="passwordForm" (ngSubmit)="changePassword()" aria-labelledby="password-heading">
-  <section class="card">
-    <h2 id="password-heading">變更密碼</h2>
-    <p class="hint">{{ policyMessage }}</p>
-    @for (field of passwordFields; track field.name) {
-      <div class="field">
-        <label [for]="field.name">{{ field.label }} <span class="required">*</span></label>
-        <input
-          pInputText
-          type="password"
-          [id]="field.name"
-          [formControlName]="field.name"
-          [attr.autocomplete]="field.autocomplete"
-          [attr.aria-invalid]="passwordError(field.name) ? true : null"
-          [attr.aria-describedby]="passwordError(field.name) ? field.name + '-error' : null"
-        />
-        @if (passwordError(field.name); as message) {
-          <small class="error" [id]="field.name + '-error'">{{ message }}</small>
-        }
-      </div>
-    }
-    <p-button type="submit" label="變更密碼" icon="pi pi-key" [loading]="changingPassword()" />
-  </section>
-</form>
+<app-password-form>
+  <h2 id="password-heading">變更密碼</h2>
+</app-password-form>

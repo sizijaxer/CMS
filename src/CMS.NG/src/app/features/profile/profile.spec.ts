@@ -97,7 +97,12 @@ describe('Profile', () => {
     fixture.detectChanges();
 
     expect(element.querySelector('.user-name')!.textContent).toBe('Helen Chen');
-    expect(stored()).toEqual({ userId: 'helen', userName: 'Helen Chen', accessToken: token });
+    expect(stored()).toEqual({
+      userId: 'helen',
+      userName: 'Helen Chen',
+      accessToken: token,
+      mustChangePassword: false,
+    });
     expect(input('userName').value).toBe('Helen Chen');
     expect(saveButton().disabled).toBeTrue();
     expect(add).toHaveBeenCalledWith(jasmine.objectContaining({ severity: 'success' }));

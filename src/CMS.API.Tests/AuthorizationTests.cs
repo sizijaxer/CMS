@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using CMS.API.Controllers;
+using CMS.API.Services;
 using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -47,6 +48,17 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
 
         Assert.All(actions.Where(x => x.Action!.ActionName != nameof(AuthController.Login)),
             x => Assert.NotEmpty(x.Endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>()));
+    }
+
+    [Fact]
+    public void Only_change_password_is_open_before_the_default_password_is_changed()
+    {
+        var open = fixture.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .Where(e => e.Metadata.GetMetadata<AllowBeforePasswordChangeAttribute>() is not null)
+            .Select(e => e.Metadata.GetMetadata<ControllerActionDescriptor>())
+            .Select(a => $"{a!.ControllerName}.{a.ActionName}");
+
+        Assert.Equal(["Auth.ChangePassword"], open);
     }
 
     [Fact]

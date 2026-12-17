@@ -12,9 +12,13 @@ namespace CMS.API.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController(IAuthRepository repository, IAccessTokenService tokens) : ControllerBase
+public class AuthController(
+    IAuthRepository repository, IAccessTokenService tokens, IDefaultPasswordProvider defaultPassword) : ControllerBase
 {
-    /// <summary>Checks the credentials and returns the user profile with a 24-hour access token.</summary>
+    /// <summary>
+    /// Checks the credentials and returns the user profile with a 24-hour access token. With the system default
+    /// password, mustChangePassword is true and the token only works for change-password (<see cref="PasswordGate"/>).
+    /// </summary>
     [AllowAnonymous]
     [HttpPost("login")]
     [ProducesResponseType<UserProfile>(StatusCodes.Status200OK)]
@@ -27,15 +31,7 @@ public class AuthController(IAuthRepository repository, IAccessTokenService toke
         if (await repository.AuthenticateAsync(request.UserId, request.Password) is not { } user)
             return Problem(detail: "帳號或密碼錯誤 (invalid credentials)", statusCode: StatusCodes.Status401Unauthorized);
 
-        try
-        {
-            return new UserProfile(user.UserId, user.UserName, await tokens.CreateTokenAsync(user));
-        }
-        catch (SigningKeyNotConfiguredException)
-        {
-            return Problem(detail: "系統設定 appConfig 缺少有效的 symmetricSecurityKey，無法登入",
-                statusCode: StatusCodes.Status500InternalServerError);
-        }
+        return await SignInAsync(user, await defaultPassword.IsDefaultPasswordAsync(request.Password));
     }
 
     /// <summary>The caller, from the bearer token's claims. 401 without a valid token (global policy).</summary>
@@ -68,15 +64,17 @@ public class AuthController(IAuthRepository repository, IAccessTokenService toke
 
     /// <summary>
     /// Changes the signed-in user's password (the token's `sub`). Checks, in order: the current password, the
-    /// complexity of the new one (<see cref="PasswordPolicy"/>), and that the confirmation matches. Each failure is a
-    /// 400 validation problem keyed by its field, and changes nothing. Not 401: the app treats 401 as signed out.
+    /// complexity of the new one (<see cref="PasswordPolicy"/>), that it is not the system default password, and that
+    /// the confirmation matches. Each failure is a 400 validation problem keyed by its field, and changes nothing. Not
+    /// 401: the app treats 401 as signed out. The change ends every token issued before it, so it returns a new one.
     /// </summary>
+    [AllowBeforePasswordChange]
     [HttpPost("change-password")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<UserProfile>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult> ChangePassword(ChangePasswordRequest request)
+    public async Task<ActionResult<UserProfile>> ChangePassword(ChangePasswordRequest request)
     {
         if (User.FindFirstValue(JwtRegisteredClaimNames.Sub) is not { Length: > 0 } userId)
             return Unauthorized();
@@ -91,12 +89,30 @@ public class AuthController(IAuthRepository repository, IAccessTokenService toke
         if (!PasswordPolicy.IsComplex(request.NewPassword))
             return FieldError(nameof(request.NewPassword), PasswordPolicy.Message);
 
+        if (await defaultPassword.IsDefaultPasswordAsync(request.NewPassword))
+            return FieldError(nameof(request.NewPassword), "新密碼不可與系統預設密碼相同");
+
         if (request.NewPassword != request.ConfirmPassword)
             return FieldError(nameof(request.ConfirmPassword), "新密碼與確認新密碼不一致");
 
-        return await repository.SetPasswordHashAsync(userId, storedHash, DefaultPasswordProvider.Hash(request.NewPassword))
-            ? NoContent()
-            : UserGone(); // deactivated, deleted or changed elsewhere since the check
+        if (!await repository.SetPasswordHashAsync(userId, storedHash, DefaultPasswordProvider.Hash(request.NewPassword)) ||
+            await repository.GetUserAsync(userId) is not { } user)
+            return UserGone(); // deactivated, deleted or changed elsewhere since the check
+
+        return await SignInAsync(user, mustChangePassword: false);
+    }
+
+    private async Task<ActionResult<UserProfile>> SignInAsync(AuthenticatedUser user, bool mustChangePassword)
+    {
+        try
+        {
+            return new UserProfile(user.UserId, user.UserName, await tokens.CreateTokenAsync(user), mustChangePassword);
+        }
+        catch (SigningKeyNotConfiguredException)
+        {
+            return Problem(detail: "系統設定 appConfig 缺少有效的 symmetricSecurityKey，無法登入",
+                statusCode: StatusCodes.Status500InternalServerError);
+        }
     }
 
     private ActionResult UserGone() =>

@@ -90,6 +90,8 @@ app.UseSwagger();
 app.UseSwaggerUI();
 app.UseCors();
 app.UseAuthentication();
+// Refuses tokens from before a password change, and users who still have to change the default password.
+app.UseMiddleware<PasswordGate>();
 app.UseAuthorization();
 // Every controller needs a valid bearer token; only POST /api/auth/login is [AllowAnonymous].
 app.MapControllers().RequireAuthorization();

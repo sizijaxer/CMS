@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using CMS.API.Services;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Dapper;
@@ -38,12 +39,19 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         client.DefaultRequestHeaders.Authorization = new("Bearer", CreateToken());
     }
 
-    /// <summary>A token like POST /api/auth/login issues, signed with <paramref name="key"/>.</summary>
+    /// <summary>
+    /// A token like POST /api/auth/login issues, signed with <paramref name="key"/>. <paramref name="passwordTime"/>
+    /// must be the user's PasswordUpdatedTime (NULL for the seeded users), or the API answers 401.
+    /// </summary>
     public static string CreateToken(
-        string key = SigningKey, DateTime? expires = null, string userId = "helen", params string[] roles)
+        string key = SigningKey, DateTime? expires = null, string userId = "helen",
+        DateTime? passwordTime = null, params string[] roles)
     {
         var expiry = expires ?? DateTime.UtcNow.AddHours(24);
-        var claims = new Dictionary<string, object> { ["sub"] = userId, ["name"] = "Helen" };
+        var claims = new Dictionary<string, object>
+        {
+            ["sub"] = userId, ["name"] = "Helen", [PasswordGate.StampClaim] = PasswordGate.Stamp(passwordTime),
+        };
         claims["role"] = roles.Length > 0 ? roles : ["Admin"];
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
