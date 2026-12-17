@@ -74,7 +74,7 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
 
     /// <summary>
     /// The report key is the one credential that is not a JWT. Each endpoint that accepts it is listed here, and it
-    /// accepts nothing else. The token usage report (#14) will be the only one.
+    /// accepts nothing else.
     /// </summary>
     [Fact]
     public void Endpoints_that_accept_a_report_key_are_listed()
@@ -85,7 +85,7 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
             .Select(e => e.Metadata.GetMetadata<ControllerActionDescriptor>())
             .Select(a => $"{a!.ControllerName}.{a.ActionName}");
 
-        Assert.Empty(withReportKey);
+        Assert.Equal(["TokenUsageReports.Report"], withReportKey);
     }
 
     [Theory]

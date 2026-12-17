@@ -75,6 +75,16 @@ Report key (for the Claude Code token usage hook; `docs/adr/0002`)
 - `ReportKeyAuthenticationHandler` reads `Authorization: ReportKey <key>` only where an endpoint names the scheme;
   unknown key 401 (`WWW-Authenticate: ReportKey`), inactive owner 403. Tests: `ReportKeyFixture` adds a probe endpoint.
 
+Token usage report (`POST /api/token-usages`, report key only; spec `spec/custom/AgentTokenUsage/AgentTokenUsage.spec.md`)
+- Stores one `TokenUsageMessage` per message for the key's owner and answers `{ added, skipped }`. A stored `MessageId` is
+  skipped, never replaced. No RowAudit (`docs/adr/0003`).
+- `TaipeiTime` (fixed UTC+8, from `TimeProvider`) gives the usage date and "today". `CostUsd` uses the latest `ModelPrice`
+  on or before that date, else NULL; every cache write is charged at `CacheWritePerMTok`.
+- Any fault refuses the whole report: 400 with a Chinese `detail` (`TokenUsageReportRules`; `UnreadableBodyFilter` for a body
+  that cannot be read). Each token count is at most 1,000,000,000, so costs and totals cannot overflow.
+- Repeated ids are found in SQL, because the column ignores case, width and trailing spaces. An application lock takes one
+  report at a time. `CMS` is at compatibility level 100: no `OPENJSON`.
+
 Angular
 - `/login` is the only public route; the rest sit under `authGuard` (token in session storage `auth.profile`, not past
   `exp`). `authInterceptor` adds the Bearer header for `apiUrl` only; a 401 (not from login) signs out.
