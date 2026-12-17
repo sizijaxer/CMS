@@ -22,7 +22,9 @@ function Add-Json([Text.StringBuilder]$Text, $Value, [string]$Indent) {
     $inner = $Indent + '  '
     if ($Value -is [Collections.IDictionary] -or $Value -is [array]) {
         $isObject = $Value -is [Collections.IDictionary]
-        $items = if ($isObject) { $Value.GetEnumerator() } else { $Value }
+        # Not $items = if ...: that takes an array of one element for the element.
+        $items = $Value
+        if ($isObject) { $items = $Value.GetEnumerator() }
         $null = $Text.Append($(if ($isObject) { '{' } else { '[' }))
         $separator = ''
         foreach ($item in $items) {
@@ -50,7 +52,7 @@ function Test-OwnHook($Handler) {
 # The text of settings.json with this hook in it once, and everything else as it was. Throws if the file is not what
 # Claude Code writes: better no hook than a lost setting.
 function Get-NewSettings([string]$Text) {
-    $refusal = "$SettingsPath cannot be read as Claude Code settings. Nothing was changed. Correct the file and run this again."
+    $refusal = "$SettingsPath cannot be read as Claude Code settings. The file was not changed. Correct it and run this again."
     $settings = New-Object 'Collections.Generic.Dictionary[string,object]'
     if ($Text.Trim()) {
         try { $settings = $Json.DeserializeObject($Text) } catch { throw $refusal }
@@ -106,10 +108,13 @@ function Write-PrivateFile([string]$Path, [string]$Text) {
     [IO.File]::WriteAllText($Path, $Text, $Utf8)
 }
 
+function Read-Settings {
+    if ([IO.File]::Exists($SettingsPath)) { [IO.File]::ReadAllText($SettingsPath) } else { '' }
+}
+
 function Install-Hook {
-    $oldSettings = ''
-    if ([IO.File]::Exists($SettingsPath)) { $oldSettings = [IO.File]::ReadAllText($SettingsPath) }
-    $newSettings = Get-NewSettings $oldSettings
+    # Refuses a file it cannot read before it asks anything.
+    $null = Get-NewSettings (Read-Settings)
 
     $current = $null
     if ([IO.File]::Exists($ConfigPath)) {
@@ -130,6 +135,9 @@ function Install-Hook {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'report.ps1') $HookScript -Force
     Write-PrivateFile $ConfigPath (ConvertTo-Json ([ordered]@{ apiUrl = $apiUrl; reportKey = $key }))
 
+    # Read again: Claude Code may have saved a setting while the questions were open.
+    $oldSettings = Read-Settings
+    $newSettings = Get-NewSettings $oldSettings
     if ($newSettings -cne $oldSettings) {
         $null = [IO.Directory]::CreateDirectory((Split-Path $SettingsPath))
         if ([IO.File]::Exists($SettingsPath)) {

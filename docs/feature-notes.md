@@ -122,7 +122,8 @@ Spec: `spec/custom/AgentTokenUsage/`. Admin only; there is no page, so no `MenuP
 
 ## Token usage hook (`tools/token-report`)
 
-Windows PowerShell 5.1. Each developer runs `powershell -ExecutionPolicy Bypass -File tools\token-report\install.ps1`, and again
+Windows PowerShell 5.1 and Claude Code 2.1.139 or later: the installed hook uses `args`, which that version added, and an older one
+may ignore it and report nothing. Each developer runs `powershell -ExecutionPolicy Bypass -File tools\token-report\install.ps1`, and again
 after a change to `report.ps1`, which is copied to `%USERPROFILE%\.cms-token-report`. Check what would be sent, without
 sending or writing (the sample is made up; without `-TranscriptPath` it reads the sessions of the last 7 days):
 
@@ -132,6 +133,9 @@ powershell -ExecutionPolicy Bypass -File tools\token-report\report.ps1 -DryRun -
 
 - Claude Code waits for a `SessionEnd` hook when it closes, so `report.ps1` hands the input to a hidden process of its own and
   returns in about 0.3 s. Those processes run one at a time (the `lock` file).
+- Before it waits for the lock, a process saves its ending session as `outbox\<session>.<time>.ending`, with nothing written after the
+  hook started: the session may be resumed meanwhile. Without the lock it may only add that file. The next process with the lock makes
+  it the session's report (`.json`), unless a later one is there; a report's file time is the time up to which it covers the session.
 - The ending session is sent first, then the rest of `outbox\` and every other session changed in the last 7 days. Sessions
   written in the last 10 minutes wait for a later run: they may hold half a message, and the API never replaces one.
 - A 400 or 403 moves the report to `failed\`. It is not sent again unless its session goes on; to retry, move the file back to

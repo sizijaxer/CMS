@@ -13,6 +13,7 @@ Setup details and one-time context. Code rules are in the `CLAUDE.md` files; fea
 | `src/CMS.API` | .NET 9 Web API, Dapper (no EF), async |
 | `src/CMS.API.Tests` | xUnit integration tests |
 | `src/CMS.NG` | Angular 20 standalone components, PrimeNG 20 |
+| `tools/token-report` | Claude Code token usage hook, its installer, a sample transcript and Pester tests |
 
 ## Running locally
 
