@@ -46,18 +46,38 @@ public static class AppRoleMenuItems
         await audit.LogInsertAsync(Table, row!, connection, transaction, Describe(roleId, route));
     }
 
-    /// <summary>Deletes every assignment <paramref name="where"/> selects, such as one role's or one item's.</summary>
-    /// <param name="where">SQL over <c>a</c>, the AppRoleMenuItem row: <c>a.RoleId = @roleId</c>.</param>
-    public static async Task DeleteAsync(
-        DbConnection connection, DbTransaction transaction, IRowAuditWriter audit, string where, object param)
+    private const string SelectAssignments = """
+        SELECT a.RoleId, a.MenuItemPkid, i.Route
+        FROM AppRoleMenuItem a
+        JOIN MenuItem i ON i.pkid = a.MenuItemPkid
+        """;
+    private const string OrderAssignments = " ORDER BY a.RoleId, a.MenuItemPkid";
+
+    /// <summary>Deletes the role's assignment of the item, if it has one.</summary>
+    public static Task DeleteAsync(
+        DbConnection connection, DbTransaction transaction, IRowAuditWriter audit, string roleId, int menuItemPkid) =>
+        DeleteSelectedAsync(connection, transaction, audit,
+            SelectAssignments + " WHERE a.RoleId = @roleId AND a.MenuItemPkid = @menuItemPkid" + OrderAssignments,
+            new { roleId, menuItemPkid });
+
+    /// <summary>Deletes every assignment of one role.</summary>
+    public static Task DeleteByRoleAsync(
+        DbConnection connection, DbTransaction transaction, IRowAuditWriter audit, string roleId) =>
+        DeleteSelectedAsync(connection, transaction, audit,
+            SelectAssignments + " WHERE a.RoleId = @roleId" + OrderAssignments, new { roleId });
+
+    /// <summary>Deletes every assignment of one menu item.</summary>
+    public static Task DeleteByMenuItemAsync(
+        DbConnection connection, DbTransaction transaction, IRowAuditWriter audit, int menuItemPkid) =>
+        DeleteSelectedAsync(connection, transaction, audit,
+            SelectAssignments + " WHERE a.MenuItemPkid = @menuItemPkid" + OrderAssignments, new { menuItemPkid });
+
+    /// <param name="select">One of the constant queries above. Private, so no caller can pass its own SQL.</param>
+    private static async Task DeleteSelectedAsync(
+        DbConnection connection, DbTransaction transaction, IRowAuditWriter audit, string select, object param)
     {
-        var assignments = await connection.QueryAsync<(string RoleId, int MenuItemPkid, string Route)>($"""
-            SELECT a.RoleId, a.MenuItemPkid, i.Route
-            FROM AppRoleMenuItem a
-            JOIN MenuItem i ON i.pkid = a.MenuItemPkid
-            WHERE {where}
-            ORDER BY a.RoleId, a.MenuItemPkid
-            """, param, transaction);
+        var assignments = await connection.QueryAsync<(string RoleId, int MenuItemPkid, string Route)>(
+            select, param, transaction);
 
         foreach (var (roleId, menuItemPkid, route) in assignments)
         {

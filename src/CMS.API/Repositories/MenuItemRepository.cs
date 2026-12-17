@@ -170,7 +170,7 @@ public class MenuItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) 
         if (MenuPages.IsProtected(row.Route))
             return MenuItemResult.Protected;
 
-        await AppRoleMenuItems.DeleteAsync(connection, transaction, audit, "a.MenuItemPkid = @pkid", new { pkid });
+        await AppRoleMenuItems.DeleteByMenuItemAsync(connection, transaction, audit, pkid);
         await connection.ExecuteAsync("DELETE FROM MenuItem WHERE pkid = @pkid", new { pkid }, transaction);
         await audit.LogDeleteAsync(Table, row, connection, transaction);
         await transaction.CommitAsync();
