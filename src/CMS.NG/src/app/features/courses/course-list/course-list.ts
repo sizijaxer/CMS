@@ -1,19 +1,29 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DatePickerModule } from 'primeng/datepicker';
 import { DrawerModule } from 'primeng/drawer';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
-import { Subscription, forkJoin } from 'rxjs';
+import { Subscription, forkJoin, switchMap } from 'rxjs';
 
 import { DateInput } from '../../../core/directives/date-input.directive';
-import { CourseListItem, CourseQuery } from '../../../core/models/course';
+import { Course, CourseListItem, CourseQuery, CourseRequest } from '../../../core/models/course';
 import { CourseGroupLookup } from '../../../core/models/course-group';
 import { PartnerLookup } from '../../../core/models/partner';
 import { PublishStatusLookup } from '../../../core/models/publish-status';
@@ -22,6 +32,7 @@ import { LookupService } from '../../../core/services/lookup.service';
 import { showApiError } from '../../../core/utils/api-error.util';
 import { parseIsoDate, toIsoDate } from '../../../core/utils/date.util';
 import { loadSession, saveSession } from '../../../core/utils/session-storage.util';
+import { varcharBytes } from '../../../core/utils/varchar.util';
 
 const FILTERS_KEY = 'course-list-filters';
 const SORT_KEY = 'course-list-sort';
@@ -62,14 +73,111 @@ const toDraft = (filters: CourseQuery): Draft => ({
 
 const isoOrNull = (date: Date | null) => (date ? toIsoDate(date) : null);
 
+/** The columns that can be edited in place. 主代碼, 簡介代碼, 原廠 and 課程群組 cannot. */
+type EditableField =
+  | 'displayOrder'
+  | 'prodCourseId'
+  | 'title'
+  | 'publishStatus'
+  | 'scheduleOn'
+  | 'scheduleOff'
+  | 'hour'
+  | 'listPrice'
+  | 'learningCredit'
+  | 'canRepeat';
+
+/** What an editor holds: text, a number (null when empty or not a number), a date, a pkid or a flag. */
+type DraftValue = string | number | Date | boolean | null;
+
+/** Number columns: label, range and decimals allowed, the limits of `CourseRequest`. */
+const NUMBERS = {
+  displayOrder: { label: '顯示順序', min: -2147483648, max: 2147483647, decimals: 0 },
+  hour: { label: '時數', min: 0, max: 32767, decimals: 0 },
+  listPrice: { label: '定價', min: 0, max: 999999999, decimals: 0 },
+  learningCredit: { label: '點數', min: 0, max: 99999999.9, decimals: 1 },
+} as const;
+
+/** Returns why the value cannot be saved, or null. `course` supplies the other date. */
+function validate(field: EditableField, value: DraftValue, course: CourseListItem): string | null {
+  switch (field) {
+    case 'title': {
+      const text = String(value ?? '').trim();
+      if (!text) return '課程名稱為必填';
+      return text.length > 200 ? '課程名稱不可超過 200 字' : null;
+    }
+    case 'prodCourseId': {
+      const text = String(value ?? '').trim();
+      if (!text) return '科目代碼為必填';
+      return varcharBytes(text) > 50 ? '科目代碼不可超過 50 位元組（中文字算 2 位元組）' : null;
+    }
+    case 'publishStatus':
+      return value === null ? '上架狀態為必填' : null;
+    case 'scheduleOn':
+    case 'scheduleOff': {
+      const label = field === 'scheduleOn' ? '上架日期' : '下架日期';
+      if (!(value instanceof Date) || isNaN(value.getTime())) return `請輸入有效的${label}`;
+      const iso = toIsoDate(value);
+      if (field === 'scheduleOn' && iso > course.scheduleOff) return '上架日期不可晚於下架日期';
+      if (field === 'scheduleOff' && iso < course.scheduleOn) return '下架日期不可早於上架日期';
+      return null;
+    }
+    case 'canRepeat':
+      return null;
+    default: {
+      const { label, min, max, decimals } = NUMBERS[field];
+      if (typeof value !== 'number' || !Number.isFinite(value)) return `${label}須為數字`;
+      if (value < 0 && min === 0) return `${label}不可為負數`;
+      const scaled = value * 10 ** decimals;
+      if (Math.abs(scaled - Math.round(scaled)) > 1e-6) {
+        return decimals ? `${label}最多 ${decimals} 位小數` : `${label}須為整數`;
+      }
+      return value < min || value > max ? `${label}須介於 ${min} 到 ${max}` : null;
+    }
+  }
+}
+
+/** The update request for a course as `GET /api/courses/{id}` returned it. */
+function toRequest(course: Course): CourseRequest {
+  return {
+    pkid: course.pkid,
+    title: course.title,
+    officialTitle: course.officialTitle,
+    courseId: course.courseId.trim(), // the API compares it with the stored code, trimmed
+    prodCourseId: course.prodCourseId,
+    friendlyUrl: course.friendlyUrl,
+    displayOrder: course.displayOrder,
+    partnerPkid: course.partner.pkid,
+    courseGroupPkid: course.courseGroup?.pkid ?? null,
+    publishStatusPkid: course.publishStatus.pkid,
+    scheduleOn: course.scheduleOn,
+    scheduleOff: course.scheduleOff,
+    hour: course.hour,
+    listPrice: course.listPrice,
+    learningCredit: course.learningCredit,
+    canRepeat: course.canRepeat,
+    material: course.material,
+    objective: course.objective,
+    target: course.target,
+    prerequisites: course.prerequisites,
+    outline: course.outline,
+    towardCertOrExam: course.towardCertOrExam,
+    note: course.note,
+    otherInfo: course.otherInfo,
+    certificationPkids: course.certifications.map((item) => item.pkid),
+    jobCategoryPkids: course.jobCategories.map((item) => item.pkid),
+  };
+}
+
 @Component({
   selector: 'app-course-list',
   imports: [
     DatePipe,
     DecimalPipe,
+    NgTemplateOutlet,
     FormsModule,
     RouterLink,
     ButtonModule,
+    CheckboxModule,
     ConfirmDialogModule,
     DateInput,
     DatePickerModule,
@@ -87,11 +195,20 @@ export class CourseList implements OnInit {
   private readonly lookups = inject(LookupService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly messages = inject(MessageService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   private request?: Subscription;
 
   protected readonly courses = signal<CourseListItem[]>([]);
   protected readonly loading = signal(false);
   protected readonly deleteTarget = signal<CourseListItem | null>(null);
+
+  /** The cell being edited in place; one at a time. */
+  protected readonly editing = signal<{ pkid: number; field: EditableField } | null>(null);
+  protected cellDraft: DraftValue = null;
+  protected readonly editError = signal<string | null>(null);
+  /** Rows with a save in progress; they cannot be edited until it ends. */
+  protected readonly savingRows = signal<ReadonlySet<number>>(new Set());
 
   protected readonly partners = signal<PartnerLookup[]>([]);
   protected readonly courseGroups = signal<CourseGroupLookup[]>([]);
@@ -212,6 +329,132 @@ export class CourseList implements OnInit {
       },
       error: (error) => this.showError('刪除失敗', error),
     });
+  }
+
+  protected isEditing(course: CourseListItem, field: EditableField): boolean {
+    const editing = this.editing();
+    return editing?.pkid === course.pkid && editing.field === field;
+  }
+
+  /** Opens a cell's editor (on double-click). Ignored while another cell is open with an error. */
+  protected edit(course: CourseListItem, field: EditableField): void {
+    if (this.editing() || this.savingRows().has(course.pkid)) return;
+    window.getSelection()?.removeAllRanges(); // a double-click selects the word under the mouse
+    this.cellDraft = this.draftOf(course, field);
+    this.editError.set(null);
+    this.editing.set({ pkid: course.pkid, field });
+    afterNextRender(
+      () =>
+        this.host.nativeElement
+          .querySelector<HTMLElement>('td.editing input, td.editing [role=combobox]')
+          ?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  /**
+   * Saves once focus has left the editor. While its calendar or option list is open, focus is
+   * there and the cell stays open; closing it calls this again.
+   */
+  protected leave(cell: HTMLElement, overlayOpen?: boolean | null): void {
+    if (overlayOpen) return;
+    const editing = this.editing();
+    setTimeout(() => {
+      if (this.editing() === editing && !cell.contains(document.activeElement)) this.commit();
+    });
+  }
+
+  /** Validates the editor's value and, if it is valid, closes the editor and saves any change. */
+  protected commit(): void {
+    const editing = this.editing();
+    const course = editing && this.courses().find((item) => item.pkid === editing.pkid);
+    if (!editing || !course) return this.cancel();
+
+    const error = validate(editing.field, this.cellDraft, course);
+    this.editError.set(error);
+    if (error) return;
+
+    this.editing.set(null);
+    const changes = this.changesOf(editing.field, this.cellDraft);
+    const changed = (Object.keys(changes) as (keyof CourseListItem)[]).some(
+      (key) => JSON.stringify(changes[key]) !== JSON.stringify(course[key]),
+    );
+    if (changed) this.save(course, changes);
+  }
+
+  /** Closes the editor without saving (Escape). */
+  protected cancel(): void {
+    this.editing.set(null);
+    this.editError.set(null);
+  }
+
+  /**
+   * Shows the change at once and saves it through the update endpoint, which takes the whole
+   * course: the list leaves the long text out, so the course is read first. On failure the row
+   * goes back to what it was.
+   */
+  private save(previous: CourseListItem, changes: Partial<CourseListItem>): void {
+    const pkid = previous.pkid;
+    const replaceRow = (row: CourseListItem) =>
+      this.courses.update((list) => list.map((item) => (item.pkid === pkid ? row : item)));
+    const setSaving = (saving: boolean) =>
+      this.savingRows.update((rows) => {
+        const next = new Set(rows);
+        if (saving) next.add(pkid);
+        else next.delete(pkid);
+        return next;
+      });
+
+    const updated = { ...previous, ...changes };
+    replaceRow(updated);
+    setSaving(true);
+    this.service
+      .get(String(pkid))
+      .pipe(switchMap((course) => this.service.update(toRequest({ ...course, ...changes }))))
+      .subscribe({
+        next: () => {
+          setSaving(false);
+          this.messages.add({ severity: 'success', summary: '已儲存', detail: updated.title });
+        },
+        error: (error) => {
+          setSaving(false);
+          replaceRow(previous);
+          this.showError('儲存失敗', error);
+        },
+      });
+  }
+
+  private draftOf(course: CourseListItem, field: EditableField): DraftValue {
+    switch (field) {
+      case 'publishStatus':
+        return course.publishStatus.pkid;
+      case 'scheduleOn':
+      case 'scheduleOff':
+        return parseIsoDate(course[field]);
+      default:
+        return course[field];
+    }
+  }
+
+  /** The row's new values; called only with a valid draft. */
+  private changesOf(field: EditableField, value: DraftValue): Partial<CourseListItem> {
+    switch (field) {
+      case 'title':
+      case 'prodCourseId':
+        return { [field]: String(value).trim() };
+      case 'publishStatus':
+        return {
+          publishStatus: this.publishStatuses().find((status) => status.pkid === value) ?? {
+            pkid: value as number,
+            description: '',
+          },
+        };
+      case 'scheduleOn':
+      case 'scheduleOff':
+        return { [field]: toIsoDate(value as Date) };
+      default:
+        return { [field]: value };
+    }
   }
 
   private showError(summary: string, error: unknown): void {

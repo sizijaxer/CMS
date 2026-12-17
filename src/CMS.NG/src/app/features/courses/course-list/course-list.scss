@@ -28,3 +28,77 @@ th {
   justify-content: flex-end;
   gap: 0.5rem;
 }
+
+/* In-place editing: double-click a cell to edit it. */
+td.editable {
+  cursor: text;
+
+  &:hover:not(.editing) {
+    outline: 1px dashed var(--p-primary-color);
+    outline-offset: -2px;
+  }
+}
+
+/* Editable columns are wide enough for their editors, so opening one does not resize the table. */
+.w-number {
+  width: 6rem;
+}
+
+.w-code {
+  width: 7rem;
+}
+
+/* Three characters (上架中) beside the select's arrow. */
+.w-status {
+  width: 8rem;
+}
+
+.w-date {
+  width: 7.5rem;
+}
+
+/*
+ * Zero width with a full minimum: the editor fills the cell but adds nothing to the column's
+ * width, which the hidden value below keeps as it was.
+ */
+.cell-editor {
+  width: 0;
+  min-width: 100%;
+}
+
+.width-keeper {
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+td.editing {
+  input[pInputText] {
+    width: 100%;
+    text-align: inherit;
+  }
+
+  /* The spin buttons take space a narrow column does not have; the arrow keys still step. */
+  input[type='number'] {
+    appearance: textfield;
+
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      appearance: none;
+      margin: 0;
+    }
+  }
+
+  .error {
+    display: block;
+    margin-top: 0.25rem;
+    color: #dc2626;
+    font-size: 0.85rem;
+    white-space: normal;
+  }
+}
+
+tr.saving {
+  opacity: 0.6;
+}
