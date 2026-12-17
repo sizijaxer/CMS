@@ -40,7 +40,9 @@ describe('Profile', () => {
     await TestBed.inject(Router).navigateByUrl('/profile');
     fixture.detectChanges();
     backend.expectOne(MENU_URL).flush({ isAdmin: false, groups: [] });
-    backend.expectOne(REPORT_KEY_URL).flush({ exists: false, createdTime: null, lastUsedTime: null });
+    backend
+      .expectOne(REPORT_KEY_URL)
+      .flush({ exists: false, createdTime: null, lastUsedTime: null });
   };
 
   const input = (id: string) => element.querySelector<HTMLInputElement>(`#${id}`)!;
@@ -99,7 +101,12 @@ describe('Profile', () => {
     fixture.detectChanges();
 
     expect(element.querySelector('.user-name')!.textContent).toBe('Helen Chen');
-    expect(stored()).toEqual({ userId: 'helen', userName: 'Helen Chen', accessToken: token });
+    expect(stored()).toEqual({
+      userId: 'helen',
+      userName: 'Helen Chen',
+      accessToken: token,
+      mustChangePassword: false,
+    });
     expect(input('userName').value).toBe('Helen Chen');
     expect(saveButton().disabled).toBeTrue();
     expect(add).toHaveBeenCalledWith(jasmine.objectContaining({ severity: 'success' }));

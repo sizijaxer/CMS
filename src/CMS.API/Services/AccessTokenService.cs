@@ -26,6 +26,7 @@ public class AccessTokenService(ISigningKeySource keys, TimeProvider time) : IAc
             {
                 [JwtRegisteredClaimNames.Sub] = user.UserId,
                 [JwtRegisteredClaimNames.Name] = user.UserName,
+                [PasswordGate.StampClaim] = PasswordGate.Stamp(user.PasswordUpdatedTime),
             },
             IssuedAt = now,
             NotBefore = now,

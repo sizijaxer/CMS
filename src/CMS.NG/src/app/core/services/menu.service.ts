@@ -40,12 +40,14 @@ export class MenuService {
   constructor() {
     effect(() => {
       this.accessToken();
+      const locked = this.auth.mustChangePassword();
       untracked(() => {
         this.request?.unsubscribe();
         this.loaded.set(null);
         this.errorState.set(null);
         // token() is null for an expired one: the route guard then goes to the login page.
-        if (this.auth.token()) this.load();
+        // The API refuses the menu until the default password is changed.
+        if (this.auth.token() && !locked) this.load();
       });
     });
   }

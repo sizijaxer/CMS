@@ -5,6 +5,7 @@ import { environment } from '@env/environment';
 import { Observable, tap } from 'rxjs';
 
 import { ChangePasswordRequest, LoginRequest, ProfileResponse, UserProfile } from '../models/auth';
+import { returnUrlParams } from '../utils/return-url.util';
 import { loadSession, saveSession } from '../utils/session-storage.util';
 
 export const PROFILE_KEY = 'auth.profile';
@@ -38,6 +39,9 @@ export class AuthService {
 
   readonly profile = this.profileState.asReadonly();
   readonly userName = computed(() => this.profileState()?.userName ?? '');
+
+  /** Signed in with the system default password: only the change-password page opens. */
+  readonly mustChangePassword = computed(() => this.profileState()?.mustChangePassword ?? false);
 
   /** Every "role" claim (AppUserRole.RoleId) in the stored token. */
   readonly roles = computed<string[]>(() => {
@@ -84,9 +88,24 @@ export class AuthService {
     );
   }
 
-  /** Changes the signed-in user's password. The session and its token stay as they are. */
-  changePassword(request: ChangePasswordRequest): Observable<void> {
-    return this.http.post<void>(CHANGE_PASSWORD_URL, request);
+  /** Changes the signed-in user's password. The old token ends; this session goes on with the new one. */
+  changePassword(request: ChangePasswordRequest): Observable<UserProfile> {
+    return this.http.post<UserProfile>(CHANGE_PASSWORD_URL, request).pipe(
+      tap((profile) => {
+        saveSession(PROFILE_KEY, profile);
+        this.profileState.set(profile);
+      }),
+    );
+  }
+
+  /** The API refused a call because the password is now the default one: go and change it, then come back. */
+  requirePasswordChange(returnUrl: string): void {
+    const profile = this.profileState();
+    if (!profile || profile.mustChangePassword) return;
+    const locked = { ...profile, mustChangePassword: true };
+    saveSession(PROFILE_KEY, locked);
+    this.profileState.set(locked);
+    void this.router.navigate(['/change-password'], { queryParams: returnUrlParams(returnUrl) });
   }
 
   /** Forgets the user: clears all of session storage. */
@@ -98,8 +117,6 @@ export class AuthService {
   /** Clears session storage and goes to the login page; returnUrl brings the user back afterwards. */
   logout(returnUrl?: string): void {
     this.clear();
-    void this.router.navigate(['/login'], {
-      queryParams: returnUrl && returnUrl !== '/' ? { returnUrl } : {},
-    });
+    void this.router.navigate(['/login'], { queryParams: returnUrlParams(returnUrl) });
   }
 }

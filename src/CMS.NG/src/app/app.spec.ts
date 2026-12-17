@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { Router, Routes, provideRouter } from '@angular/router';
+import { Router, Routes, provideRouter, withComponentInputBinding } from '@angular/router';
 import { environment } from '@env/environment';
 import { MessageService } from 'primeng/api';
 
@@ -11,9 +11,16 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { Menu } from './core/models/menu';
-import { AuthService, LOGIN_URL, PROFILE_KEY, PROFILE_URL } from './core/services/auth.service';
+import {
+  AuthService,
+  CHANGE_PASSWORD_URL,
+  LOGIN_URL,
+  PROFILE_KEY,
+  PROFILE_URL,
+} from './core/services/auth.service';
 import { MENU_URL } from './core/services/menu.service';
 import { fakeToken, signIn } from './core/testing/fake-token';
+import { ChangePassword } from './features/change-password/change-password';
 import { NoPages } from './features/no-pages/no-pages';
 
 @Component({ template: 'page' })
@@ -27,10 +34,16 @@ const stubPages = (all: Routes): Routes =>
   all.map((route) => ({
     ...route,
     ...(route.children && { children: stubPages(route.children) }),
-    // The home route keeps its page, the no-pages notice, without the wait for a lazy chunk.
+    // Home (the no-pages notice) and the change-password page are the real ones, without the wait for a lazy chunk.
     ...(route.loadComponent && {
       loadComponent: () =>
-        route.path === 'login' ? loginChunk.then(() => Page) : route.canActivate ? NoPages : Page,
+        route.path === 'login'
+          ? loginChunk.then(() => Page)
+          : route.path === 'change-password'
+            ? ChangePassword
+            : route.canActivate
+              ? NoPages
+              : Page,
     }),
   }));
 
@@ -72,7 +85,7 @@ describe('App', () => {
     TestBed.configureTestingModule({
       imports: [App],
       providers: [
-        provideRouter(stubPages(routes)),
+        provideRouter(stubPages(routes), withComponentInputBinding()),
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
         provideNoopAnimations(),
@@ -181,6 +194,100 @@ describe('App', () => {
       expect(sessionStorage.length).toBe(0);
       expect(url()).toBe('/login');
       expect(element.querySelector('.sidebar')).toBeNull();
+    });
+  });
+
+  describe('with the default password', () => {
+    const change = async () => {
+      for (const [id, value] of [
+        ['currentPassword', 'Test@1234'],
+        ['newPassword', 'New-pass2'],
+        ['confirmPassword', 'New-pass2'],
+      ]) {
+        const input = element.querySelector<HTMLInputElement>(`#${id}`)!;
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+      }
+      element.querySelector('app-password-form form')!.dispatchEvent(new Event('submit'));
+      http.expectOne(CHANGE_PASSWORD_URL).flush({
+        userId: 'helen',
+        userName: 'Helen',
+        accessToken: fakeToken({ jti: 'new' }),
+        mustChangePassword: false,
+      });
+      await settle();
+    };
+    const onlyTheChangePage = () => {
+      expect(element.querySelector('app-change-password')).not.toBeNull();
+      expect(element.querySelector('.sidebar')).toBeNull();
+      http.expectNone(MENU_URL);
+    };
+
+    it('opens only the change-password page after login, then the page asked for', async () => {
+      await render('/login');
+      TestBed.inject(AuthService).login({ userId: 'helen', password: 'Test@1234' }).subscribe();
+      http.expectOne(LOGIN_URL).flush({
+        userId: 'helen',
+        userName: 'Helen',
+        accessToken: fakeToken(),
+        mustChangePassword: true,
+      });
+      void TestBed.inject(Router).navigateByUrl('/courses');
+      await settle();
+
+      expect(url()).toBe('/change-password?returnUrl=%2Fcourses');
+      onlyTheChangePage();
+
+      await change();
+      await flushMenu();
+
+      expect(url()).toBe('/courses');
+      expect(page()).toBe('page');
+      expect(texts('.nav-heading')).toEqual(['系統管理 Admin', '課程管理 Course']);
+    });
+
+    for (const path of ['/courses/5', '/profile', '/', '/no-such-page']) {
+      it(`stays on the change-password page after a refresh at ${path}`, async () => {
+        signIn({}, true);
+        await render(path);
+
+        expect(url()).toMatch(/^\/change-password/);
+        onlyTheChangePage();
+      });
+    }
+
+    it('can log out', async () => {
+      signIn({}, true);
+      await render('/');
+
+      element.querySelector<HTMLButtonElement>('app-change-password .logout')!.click();
+      await settle();
+
+      expect(url()).toBe('/login');
+      expect(sessionStorage.length).toBe(0);
+    });
+
+    it('is asked for when the API starts refusing a signed-in user', async () => {
+      signIn();
+      await render();
+      http
+        .expectOne(MENU_URL)
+        .flush(
+          { code: 'password_change_required', detail: 'x' },
+          { status: 403, statusText: 'Forbidden' },
+        );
+      await settle();
+
+      expect(url()).toBe('/change-password?returnUrl=%2Fcourses');
+      onlyTheChangePage();
+    });
+
+    it('sends a user with their own password home from that page', async () => {
+      signIn();
+      await render('/change-password');
+      await flushMenu();
+
+      expect(url()).toBe('/app-roles');
     });
   });
 

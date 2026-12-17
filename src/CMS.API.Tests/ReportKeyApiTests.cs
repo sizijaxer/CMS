@@ -279,6 +279,53 @@ public class ReportKeyApiTests(ReportKeyFixture fixture) : IClassFixture<ReportK
         Assert.Equal(HttpStatusCode.Unauthorized, (await KeyClient(key).GetAsync("/api/auth/me")).StatusCode);
     }
 
+    // ---- the system default password (PasswordGate) ----
+
+    private async Task SetDefaultPassword(string userId)
+    {
+        await using var connection = fixture.Connect();
+        await connection.ExecuteAsync("UPDATE AppUser SET PasswordHash = @hash WHERE UserId = @userId",
+            new { hash = DefaultPasswordProvider.Hash("Test@1234"), userId });
+    }
+
+    [Theory]
+    [InlineData("GET")]
+    [InlineData("POST")]
+    [InlineData("DELETE")]
+    public async Task With_the_default_password_the_key_cannot_be_managed(string method)
+    {
+        await CreateKey();
+        var before = await Rows();
+        await SetDefaultPassword("helen");
+
+        var response = await _client.SendAsync(new HttpRequestMessage(new HttpMethod(method), Url));
+
+        await AssertProblem(response, HttpStatusCode.Forbidden, PasswordGate.Message);
+        Assert.Equal(before, await Rows());
+    }
+
+    [Fact]
+    public async Task With_the_default_password_the_key_still_works()
+    {
+        var key = await CreateKey();
+        await SetDefaultPassword("helen");
+
+        Assert.Equal(HttpStatusCode.OK, (await KeyClient(key).GetAsync(ProbeUrl)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await KeyClient(key).GetAsync("/api/courses")).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_key_survives_a_password_reset_that_ends_the_session()
+    {
+        var key = await CreateKey();
+
+        var reset = await _client.PostAsync("/api/app-users/helen/reset-password", null);
+
+        Assert.Equal(HttpStatusCode.NoContent, reset.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync(Url)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await KeyClient(key).GetAsync(ProbeUrl)).StatusCode);
+    }
+
     // ---- RowAudit ----
 
     [Fact]

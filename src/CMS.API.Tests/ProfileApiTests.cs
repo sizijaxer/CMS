@@ -136,11 +136,11 @@ public class ProfileApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixtur
     [Theory]
     [InlineData("nobody")]
     [InlineData("HELEN")] // the column ignores case; the token's UserId must match exactly
-    public async Task Unknown_user_is_404(string userId)
+    public async Task Unknown_user_is_401(string userId)
     {
         var response = await Put(new { userName = "X" }, ClientFor(userId));
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("Helen", (await Read("helen")).UserName);
     }
 

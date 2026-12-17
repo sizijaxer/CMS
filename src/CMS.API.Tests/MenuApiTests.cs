@@ -159,11 +159,14 @@ public class MenuApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixture>,
 
     [Theory]
     [InlineData("nobody")]
-    [InlineData("miles@example.com")] // inactive
     [InlineData("HELEN")] // the token names exactly one user
-    public async Task Unknown_or_inactive_user_is_404(string userId)
+    public async Task Unknown_user_is_401(string userId) =>
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Get(userId, "Admin")).StatusCode);
+
+    [Fact]
+    public async Task Inactive_user_is_404()
     {
-        var response = await Get(userId, "Admin");
+        var response = await Get("miles@example.com", "Admin");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);

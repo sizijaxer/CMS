@@ -11,6 +11,7 @@ import { apiErrorMessage, isServerError } from '../utils/api-error.util';
 /**
  * Adds `Authorization: Bearer <token>` to CMS.API requests (never to other hosts). A 401 from the API ends the
  * session and goes to the login page, except from login itself, where it means wrong credentials.
+ * A 403 with the code `password_change_required` goes to the change-password page.
  * A 5xx shows an error toast with the API's safe message. Every error still reaches the caller.
  */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
@@ -28,10 +29,10 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse && error.status === 401 && request.url !== LOGIN_URL) {
         // Already signed out, or signed in again: a page's other requests fail too, after the first one did this.
-        if (auth.profile()?.accessToken !== token) return throwError(() => error);
-        // During a navigation (the menu loads before the first page), come back to where it was going.
-        const target = router.getCurrentNavigation()?.extractedUrl;
-        auth.logout(target ? router.serializeUrl(target) : router.url);
+        if (!token || auth.profile()?.accessToken !== token) return throwError(() => error);
+        auth.logout(currentUrl(router));
+      } else if (isPasswordChangeRequired(error)) {
+        if (auth.profile()?.accessToken === token) auth.requirePasswordChange(currentUrl(router));
       } else if (isServerError(error)) {
         messages.add({
           severity: 'error',
@@ -44,3 +45,17 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     }),
   );
 };
+
+/** During a navigation (the menu loads before the first page), where it is going; otherwise the current page. */
+function currentUrl(router: Router): string {
+  const target = router.getCurrentNavigation()?.extractedUrl;
+  return target ? router.serializeUrl(target) : router.url;
+}
+
+function isPasswordChangeRequired(error: unknown): boolean {
+  return (
+    error instanceof HttpErrorResponse &&
+    error.status === 403 &&
+    error.error?.code === 'password_change_required'
+  );
+}

@@ -42,16 +42,9 @@ Describe 'Token report installer' {
         # Runs the entry the way Claude Code does: the command with its arguments, without a shell.
         $id = '11111111-1111-4111-8111-111111111111'
         $path = Add-Transcript $userProfile $id (New-UsageLine $id 'msg_A') -MinutesAgo 0
-        $start = New-Object Diagnostics.ProcessStartInfo $entry[0].command, (($entry[0].args | ForEach-Object { "`"$_`"" }) -join ' ')
-        $start.UseShellExecute = $false
-        $start.CreateNoWindow = $true
-        $start.RedirectStandardInput = $true
-        $start.EnvironmentVariables['USERPROFILE'] = $userProfile
-        $process = [Diagnostics.Process]::Start($start)
-        $bytes = $Utf8.GetBytes((Get-SessionEndJson $id $path 'C:\no-such-folder\shop'))
-        $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
-        $process.StandardInput.Close()
-        $process.WaitForExit(30000) | Should Be $true
+        $arguments = ($entry[0].args | ForEach-Object { "`"$_`"" }) -join ' '
+        $run = Start-Program $userProfile $entry[0].command $arguments (Get-SessionEndJson $id $path 'C:\no-such-folder\shop')
+        (Complete-Script $run).ExitCode | Should Be 0
         Wait-HookProcess $userProfile
         $stub.Requests.Count | Should Be 1
         $stub.Requests[0].Authorization | Should Be "ReportKey $TestKey"
@@ -62,6 +55,9 @@ Describe 'Token report installer' {
         $original = '{
   "model": "opus", "unknownSetting": {"a": {"b": {"c": {"d": {"e": {"f": [1, [2, [3]]]}}}}}},
   "one": ["only"], "none": [], "empty": {}, "nothing": null, "yes": true, "number": 1.50, "big": 12345678901234567890,
+  "nested": [[[1, 2]], [null], [[]], [{}], [[null]], [[{"a": [[3]]}]], [], [""], [false], [0]], "pair": [[1, 2]], "hole": [null], "hollow": [[]],
+  "numbers": [-1, 0.1, 1e5, 1E-7, 2147483648, 9007199254740991, 0.30000000000000004, 123456789012345678901234567890123],
+  "special": {"date": "\/Date(1)\/", "line": "\u2028 \ud83d\ude00 \t / \/"},
   "text": "' + $chinese + ' <b> & ''q'' \"d\" \\ \u0007 \n", "Case": 1, "case": 2, "": 3,
   "permissions": {"allow": ["Bash(git status:*)"]},
   "hooks": {
@@ -82,6 +78,29 @@ Describe 'Token report installer' {
             'const added=b.hooks.SessionEnd.pop();console.log(added.hooks.length,JSON.stringify(a)===JSON.stringify(b))'
         node -e $compare.Replace('"', '\"') @(Get-Backups)[0].FullName $settingsPath | Should Be '1 true'
         [IO.File]::ReadAllText(@(Get-Backups)[0].FullName) | Should BeExactly $original
+    }
+
+    It 'keeps a setting that Claude Code saves while the installer waits for an answer' {
+        Set-Settings '{ "model": "opus" }'
+        $run = Start-Script $userProfile "-File `"$(Join-Path $ToolFolder 'install.ps1')`"" "$($stub.Url)`r`n" -KeepInputOpen
+        try {
+            # It waits for the key once it uses no processor time.
+            $used = -1
+            while (($now = $run.TotalProcessorTime.TotalMilliseconds) -eq 0 -or $now -ne $used) {
+                $used = $now
+                Start-Sleep -Milliseconds 1500
+                $run.Refresh()
+            }
+            $run.HasExited | Should Be $false
+            Set-Settings '{ "model": "sonnet", "added": true }'
+            $run.StandardInput.WriteLine($TestKey)
+        } finally { $run.StandardInput.Close() }
+        (Complete-Script $run).ExitCode | Should Be 0
+
+        $settings = Get-Settings
+        "$($settings.model) $($settings.added)" | Should Be 'sonnet True'
+        @(Get-HookEntries).Count | Should Be 1
+        [IO.File]::ReadAllText(@(Get-Backups)[0].FullName) | Should BeExactly '{ "model": "sonnet", "added": true }'
     }
 
     It 'leaves one hook when it runs again, also beside a hook of the user' {

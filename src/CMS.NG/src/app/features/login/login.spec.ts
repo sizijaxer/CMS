@@ -13,7 +13,12 @@ describe('Login', () => {
   let navigateByUrl: jasmine.Spy;
   let fixture: ComponentFixture<Login>;
   let element: HTMLElement;
-  const profile: UserProfile = { userId: 'helen', userName: 'Helen', accessToken: 't' };
+  const profile: UserProfile = {
+    userId: 'helen',
+    userName: 'Helen',
+    accessToken: 't',
+    mustChangePassword: false,
+  };
 
   beforeEach(() => {
     auth = jasmine.createSpyObj<AuthService>('AuthService', ['login']);

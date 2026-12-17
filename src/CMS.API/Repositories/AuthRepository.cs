@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Security.Cryptography;
 using System.Text;
 using CMS.API.Data;
@@ -8,13 +9,15 @@ namespace CMS.API.Repositories;
 
 public class AuthRepository(IDbConnectionFactory db, IRowAuditWriter audit) : IAuthRepository
 {
-    private sealed record Candidate(string UserId, string UserName, bool IsActive, string PasswordHash);
+    private sealed record Candidate(string UserId, string UserName, bool IsActive, string PasswordHash, DateTime? PasswordUpdatedTime);
+
+    private sealed record StoredPassword(string PasswordHash, DateTime? PasswordUpdatedTime, string? ConfigValue);
 
     public async Task<AuthenticatedUser?> AuthenticateAsync(string userId, string password)
     {
         await using var connection = await db.OpenAsync();
         var candidate = await connection.QuerySingleOrDefaultAsync<Candidate>(
-            "SELECT UserId, UserName, IsActive, PasswordHash FROM AppUser WHERE UserId = @userId",
+            "SELECT UserId, UserName, IsActive, PasswordHash, PasswordUpdatedTime FROM AppUser WHERE UserId = @userId",
             new { userId });
 
         // The column collation is case-insensitive and '=' ignores trailing spaces; "exact" means ordinal here.
@@ -27,11 +30,40 @@ public class AuthRepository(IDbConnectionFactory db, IRowAuditWriter audit) : IA
             !string.Equals(candidate.UserId, userId, StringComparison.Ordinal))
             return null;
 
+        return await WithRolesAsync(connection, candidate);
+    }
+
+    public async Task<AuthenticatedUser?> GetUserAsync(string userId)
+    {
+        await using var connection = await db.OpenAsync();
+        var user = await connection.QuerySingleOrDefaultAsync<Candidate>("""
+            SELECT UserId, UserName, IsActive, PasswordHash, PasswordUpdatedTime FROM AppUser
+            WHERE UserId = @userId COLLATE Latin1_General_100_BIN2 AND IsActive = 1
+            """, new { userId });
+        return user is null ? null : await WithRolesAsync(connection, user);
+    }
+
+    public async Task<PasswordState?> GetPasswordStateAsync(string userId)
+    {
+        await using var connection = await db.OpenAsync();
+        var stored = await connection.QuerySingleOrDefaultAsync<StoredPassword>("""
+            SELECT PasswordHash, PasswordUpdatedTime,
+                (SELECT configValue FROM SysConfig WHERE configKey = N'appConfig') AS ConfigValue
+            FROM AppUser WHERE UserId = @userId COLLATE Latin1_General_100_BIN2
+            """, new { userId });
+        return stored is null
+            ? null
+            : new PasswordState(
+                stored.PasswordUpdatedTime, DefaultPasswordProvider.IsDefaultHash(stored.PasswordHash, stored.ConfigValue));
+    }
+
+    private static async Task<AuthenticatedUser> WithRolesAsync(DbConnection connection, Candidate user)
+    {
         var roleIds = (await connection.QueryAsync<string>(
             "SELECT RoleId FROM AppUserRole WHERE UserId = @userId ORDER BY RoleId",
-            new { userId = candidate.UserId })).AsList();
+            new { userId = user.UserId })).AsList();
 
-        return new AuthenticatedUser(candidate.UserId, candidate.UserName, roleIds);
+        return new AuthenticatedUser(user.UserId, user.UserName, roleIds, user.PasswordUpdatedTime);
     }
 
     public async Task<bool> UpdateUserNameAsync(string userId, string userName)
