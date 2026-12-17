@@ -2,8 +2,12 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using CMS.API.Services;
 using Dapper;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CMS.API.Tests;
@@ -486,5 +490,84 @@ public class TokenUsageReportsApiTests(TokenUsageReportFixture fixture)
             await connection.ExecuteAsync("UPDATE AppUser SET IsActive = 0 WHERE UserId = N'helen'");
         Assert.Equal(HttpStatusCode.Forbidden, (await _hook.PostAsJsonAsync(Url, report)).StatusCode);
         Assert.Empty(await Rows());
+    }
+
+    // ---- the system default password (PasswordGate), which locks JWTs only ----
+
+    private const string DefaultPassword = "Test@1234"; // seeded in SysConfig
+
+    private async Task GiveHelenTheDefaultPassword()
+    {
+        await using var connection = fixture.Connect();
+        await connection.ExecuteAsync("UPDATE AppUser SET PasswordHash = @hash WHERE UserId = N'helen'",
+            new { hash = DefaultPasswordProvider.Hash(DefaultPassword) });
+    }
+
+    /// <summary>With the JWT of helen, an Admin. The same route as the report.</summary>
+    private Task<HttpResponseMessage> QueryUsage() =>
+        fixture.CreateClient().GetAsync($"{Url}?dateFrom=2030-03-01&dateTo=2030-03-31");
+
+    [Fact]
+    public async Task With_the_default_password_a_report_is_stored_but_an_Admin_cannot_query_usage()
+    {
+        Assert.Equal(HttpStatusCode.OK, (await QueryUsage()).StatusCode);
+        await GiveHelenTheDefaultPassword();
+
+        await AssertStored(Report(Message("msg_1")), added: 1, skipped: 0);
+
+        var row = Assert.Single(await Rows());
+        Assert.Equal(("msg_1", "helen"), (row.MessageId, row.UserId));
+        var query = await QueryUsage();
+        Assert.Equal(HttpStatusCode.Forbidden, query.StatusCode);
+        Assert.Equal(PasswordGate.Code,
+            (await query.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Reports_go_on_after_the_password_is_changed()
+    {
+        await GiveHelenTheDefaultPassword();
+        var change = await fixture.CreateClient().PostAsJsonAsync("/api/auth/change-password",
+            new { currentPassword = DefaultPassword, newPassword = "New-pass2", confirmPassword = "New-pass2" });
+        Assert.Equal(HttpStatusCode.OK, change.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await QueryUsage()).StatusCode); // the older JWT has ended
+
+        await AssertStored(Report(Message("msg_1")), added: 1, skipped: 0);
+
+        Assert.Equal("helen", Assert.Single(await Rows()).UserId);
+    }
+
+    [Fact]
+    public async Task Reports_go_on_after_the_password_is_reset()
+    {
+        var reset = await fixture.CreateClient().PostAsync("/api/app-users/helen/reset-password", null);
+        Assert.Equal(HttpStatusCode.NoContent, reset.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await QueryUsage()).StatusCode); // the older JWT has ended
+
+        await AssertStored(Report(Message("msg_1")), added: 1, skipped: 0);
+
+        Assert.Equal("helen", Assert.Single(await Rows()).UserId);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_report_key_opens_no_other_endpoint(bool defaultPassword)
+    {
+        if (defaultPassword)
+            await GiveHelenTheDefaultPassword();
+        var others = fixture.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(e => e.Metadata.GetMetadata<ControllerActionDescriptor>() is { } action &&
+                $"{action.ControllerName}.{action.ActionName}" is not ("TokenUsageReports.Report" or "Auth.Login"))
+            .SelectMany(e => e.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods,
+                (e, method) => (Method: method, Path: Regex.Replace(e.RoutePattern.RawText!, @"\{[^}]*\}", "1")))
+            .ToList();
+        Assert.Contains(("GET", "api/token-usages"), others);
+
+        foreach (var (method, path) in others)
+        {
+            var response = await _hook.SendAsync(new HttpRequestMessage(new HttpMethod(method), "/" + path));
+            Assert.True(response.StatusCode == HttpStatusCode.Unauthorized, $"{method} {path}: {response.StatusCode}");
+        }
     }
 }

@@ -7,13 +7,7 @@ import { InputTextModule } from 'primeng/inputtext';
 
 import { AuthService } from '../../core/services/auth.service';
 import { apiErrorMessage } from '../../core/utils/api-error.util';
-
-/** Only a path inside this app: no other site, no protocol-relative "//host", not the login page again. */
-function safeReturnUrl(url: string | undefined): string {
-  return url && url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/login')
-    ? url
-    : '/';
-}
+import { safeReturnUrl } from '../../core/utils/return-url.util';
 
 @Component({
   selector: 'app-login',

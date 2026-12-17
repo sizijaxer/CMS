@@ -19,7 +19,8 @@ Reference implementation for new features: list with filters, view, add, edit, d
   of `defaultPassword` from the JSON in `SysConfig` where `configKey = 'appConfig'`, and sets `PasswordUpdatedTime`. If that is missing
   the API answers 500 and saves nothing. Update never touches either column.
 - `POST /api/app-users/{id}/reset-password` sets the default password again. The edit form's
-  重設為預設密碼 shows to Admins, confirms, and sends only the UserId.
+  重設為預設密碼 shows to Admins, confirms, and sends only the UserId. It ends the user's sessions at once, and they must
+  change the password after the next login (Auth, "Default password").
 - The test fixture seeds `SysConfig` with `{"defaultPassword":"Test@1234"}`.
 
 ## Course (`課程管理 Course\課程 Course`)
@@ -55,20 +56,35 @@ Tokens
   and menu authorization APIs, the token usage query, and the AppRole, AppUser and menu page lookups, need the `Admin` role (403 otherwise); every other API accepts
   any signed-in user.
   `AuthorizationTests` lists both, so a new exception must be added there on purpose. Swagger is public.
-- A token outlives deactivation, role changes and renames for its 24 h. No rate limit on wrong passwords.
+- A token outlives deactivation, role changes and renames for its 24 h, but not a password change or reset, nor the user's
+  deletion. No rate limit on wrong passwords.
+- `PasswordGate` (middleware between authentication and authorization) reads the user's row on every request with a token. The
+  token's `pwd_time` claim is the `PasswordUpdatedTime` it was issued for; if that is no longer the stored one, or is missing, the
+  answer is 401. So a script that changes `PasswordHash` must set `PasswordUpdatedTime` too, or old tokens keep working.
 - Test clients carry a token for helen (Admin); key `test-signing-key-0123456789abcdef`. Set
   `DefaultRequestHeaders.Authorization = null` for anonymous calls, `CmsApiFixture.CreateToken(...)` for others.
+
+Default password
+- A user whose `PasswordHash` is that of the current `defaultPassword` must change it first, however they got it (created, reset,
+  imported): login answers `mustChangePassword: true` and the token gets a 403 with `code: "password_change_required"` everywhere but
+  `POST /api/auth/change-password`, the one action marked `[AllowBeforePasswordChange]` (`AuthorizationTests` lists it).
+- There is no flag in the database. After `defaultPassword` is changed, users still on the old default are no longer asked. Without
+  a `defaultPassword` nobody is asked; each login logs a warning.
+- Angular: `authGuard` sends such a user to `/change-password` (no sidebar, no menu request) from every page, then on to the page they
+  asked for. `authInterceptor` does the same for the 403. `PasswordForm` is shared with the profile page.
+- A report key is not a JWT, so it keeps working with the default password and after a reset. Managing the key is refused.
 
 Profile and password (the token's `sub`, never the body)
 - `PUT /api/auth/profile` `{ userName }`: trimmed, 1–200 characters. The token's `name` stays old until next login.
 - `POST /api/auth/change-password`: checks the current password, then `PasswordPolicy` (8+ characters, 3 of A–Z / a–z /
-  0–9 / ASCII symbols), then the confirmation; each is a 400 keyed by property name (`CurrentPassword`, ...).
-  `core/utils/password.util.ts` repeats the rule for the form: change both together.
-- Never answer 401 for a business error: the app treats any 401 as signed out. Inactive or unknown users get 404.
+  0–9 / ASCII symbols), that it is not the default password, then the confirmation; each is a 400 keyed by property name (`CurrentPassword`, ...).
+  `core/utils/password.util.ts` repeats the rule for the form: change both together. It answers like login, with a
+  new token for this session; the user's other sessions end.
+- Never answer 401 for a business error: the app treats any 401 as signed out. Inactive users get 404.
 
 Report key (for the Claude Code token usage hook; `docs/adr/0002`)
 - `GET / POST / DELETE /api/auth/report-key`, with the JWT's `sub`: status (exists, created, last used), create or
-  replace (the key, `cmsrk_…`, returned this once), revoke. Inactive or unknown users get 404. Shown on 我的資料 by
+  replace (the key, `cmsrk_…`, returned this once), revoke. Inactive users get 404. Shown on 我的資料 by
   `ReportKey`, which keeps a new key on screen until the page is left.
 - `AppUserReportKey` holds one SHA-256 per user. Deleting a user deletes the key; RowAudit names the key's
   `UserId`, never the key or hash. `LastUsedTime` is set, and audited, on the first use each day.
@@ -89,7 +105,7 @@ Token usage report (`POST /api/token-usages`, report key only; spec `spec/custom
   report at a time. `CMS` is at compatibility level 100: no `OPENJSON`.
 
 Angular
-- `/login` is the only public route; the rest sit under `authGuard` (token in session storage `auth.profile`, not past
+- `/login` is the only public route; `/change-password` has its own guard, and the rest sit under `authGuard` (token in session storage `auth.profile`, not past
   `exp`). `authInterceptor` adds the Bearer header for `apiUrl` only; a 401 (not from login) signs out.
 - A 5xx shows its toast in `authInterceptor`, with the API's `detail`. Pages show other failures with `showApiError`, which skips
   5xx so there is never a second toast; a page's inline load error still shows.
@@ -109,7 +125,8 @@ Spec: `spec/custom/AgentTokenUsage/`. Admin only; there is no page, so no `MenuP
 
 ## Token usage hook (`tools/token-report`)
 
-Windows PowerShell 5.1. Each developer runs `powershell -ExecutionPolicy Bypass -File tools\token-report\install.ps1`, and again
+Windows PowerShell 5.1 and Claude Code 2.1.139 or later: the installed hook uses `args`, which that version added, and an older one
+may ignore it and report nothing. Each developer runs `powershell -ExecutionPolicy Bypass -File tools\token-report\install.ps1`, and again
 after a change to `report.ps1`, which is copied to `%USERPROFILE%\.cms-token-report`. Check what would be sent, without
 sending or writing (the sample is made up; without `-TranscriptPath` it reads the sessions of the last 7 days):
 
@@ -121,6 +138,9 @@ powershell -ExecutionPolicy Bypass -File tools\token-report\report.ps1 -DryRun -
   negative or above the cache write total, the hook reports 0 and keeps the message: its cost is then at the lower price.
 - Claude Code waits for a `SessionEnd` hook when it closes, so `report.ps1` hands the input to a hidden process of its own and
   returns in about 0.3 s. Those processes run one at a time (the `lock` file).
+- Before it waits for the lock, a process saves its ending session as `outbox\<session>.<time>.ending`, with nothing written after the
+  hook started: the session may be resumed meanwhile. Without the lock it may only add that file. The next process with the lock makes
+  it the session's report (`.json`), unless a later one is there; a report's file time is the time up to which it covers the session.
 - The ending session is sent first, then the rest of `outbox\` and every other session changed in the last 7 days. Sessions
   written in the last 10 minutes wait for a later run: they may hold half a message, and the API never replaces one.
 - A 400 or 403 moves the report to `failed\`. It is not sent again unless its session goes on; to retry, move the file back to
@@ -137,7 +157,7 @@ Spec: `spec/menu/menu.spec.md`.
 
 - Two levels: `MenuGroup` is a heading, `MenuItem` a page. `AppRoleMenuItem` holds the items each role sees; a user gets
   the union of their roles, and `Admin` gets every item by rule, without rows. Groups with no visible item are left out.
-- Roles are read from the database, not the token, so a change shows on the next refresh. An unknown or inactive user gets 404.
+- Roles are read from the database, not the token, so a change shows on the next refresh. An inactive user gets 404.
 - `MenuPages` (API code) lists every page an item can open. Its `AdminOnly` pages never reach another role, even if assigned.
 - A page outside the menu does not open by URL: `authGuard` goes home with a toast. An item covers its sub-pages by whole
   path segments. An Admin opens every page; `/` and `/profile` are open to everyone. This hides pages, it does not protect

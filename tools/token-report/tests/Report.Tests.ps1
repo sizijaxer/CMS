@@ -362,6 +362,116 @@ Describe 'Token report hook' {
         }
     }
 
+    Context 'Waiting for another run' {
+        # What a busy run does: no other run sends until it is disposed.
+        function Lock-Hook {
+            [IO.File]::Open((Join-Path $userProfile '.cms-token-report\lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+        }
+
+        function Wait-Until([scriptblock]$Condition, [string]$What) {
+            $deadline = [DateTime]::UtcNow.AddSeconds(15)
+            while (-not (& $Condition)) {
+                if ([DateTime]::UtcNow -gt $deadline) { throw "Waited too long: $What" }
+                Start-Sleep -Milliseconds 50
+            }
+        }
+
+        function Get-OutboxFile([string]$Text) {
+            $outbox = Join-Path $userProfile '.cms-token-report\outbox'
+            if (Test-Path -LiteralPath $outbox) {
+                Get-ChildItem -LiteralPath $outbox -File | Where-Object { $_.Extension -ne '.tmp' } |
+                    Where-Object { [IO.File]::ReadAllText($_.FullName).Contains($Text) }
+            }
+        }
+
+        # Ends a session and returns at once, with its report still to be sent.
+        function Start-SessionEnd([string[]]$Lines) {
+            $path = Add-Transcript $userProfile $Ending $Lines -MinutesAgo 0
+            $script = Join-Path $userProfile '.cms-token-report\report.ps1'
+            $json = Get-SessionEndJson $Ending $path 'C:\x'
+            (Complete-Script (Start-Script $userProfile "-NonInteractive -File `"$script`"" $json)).ExitCode | Should Be 0
+        }
+
+        # What a shutdown does to the runs that are waiting.
+        function Stop-Runs([int[]]$Except) {
+            Get-HookProcess $userProfile | Where-Object { $Except -notcontains $_.ProcessId } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+        }
+
+        # A later session, when the transcript of the first is gone: only the outbox can hold its report.
+        function Invoke-LaterSession {
+            Remove-Item -LiteralPath (Join-Path $userProfile '.claude\projects\C--work-shop') -Recurse
+            $path = Add-Transcript $userProfile $Other (New-UsageLine $Other 'msg_O') -MinutesAgo 0
+            $null = Invoke-Hook $userProfile (Get-SessionEndJson $Other $path 'C:\x')
+        }
+
+        It 'reports nothing that was written after the session ended' {
+            $lock = Lock-Hook
+            try {
+                Start-SessionEnd (New-UsageLine $Ending 'msg_A' -Out 1)
+                # The session is resumed, and its next message is still streaming.
+                $path = Join-Path $userProfile ".claude\projects\C--work-shop\$Ending.jsonl"
+                [IO.File]::AppendAllText($path, (New-UsageLine $Ending 'msg_half' -Out 2 -Time ([DateTime]::UtcNow)) + "`n", $Utf8)
+                Start-Sleep -Seconds 2
+            } finally { $lock.Dispose() }
+            Wait-HookProcess $userProfile
+            Get-Sent | Should Be 'msg_A 1'
+        }
+
+        It 'has the report in the outbox before it waits, so a shutdown does not lose it' {
+            $lock = Lock-Hook
+            try {
+                Start-SessionEnd (New-UsageLine $Ending 'msg_A' -Out 1)
+                Wait-Until { Get-OutboxFile 'msg_A' } 'the report in the outbox'
+                Stop-Runs
+                Wait-HookProcess $userProfile
+            } finally { $lock.Dispose() }
+            Invoke-LaterSession
+            Get-Sent | Should Be 'msg_A 1'
+            Get-ReportFile $userProfile | Should BeNullOrEmpty
+        }
+
+        It 'keeps a newer report of the session that another run is sending' {
+            $stub.State.DelayMs[$Ending] = 4000
+            Start-SessionEnd (New-UsageLine $Ending 'msg_A' -Out 1)
+            Wait-Until { $stub.Requests.Count } 'the first request'
+            $sender = @(Get-HookProcess $userProfile)[0].ProcessId
+
+            Start-SessionEnd @((New-UsageLine $Ending 'msg_A' -Out 1), (New-UsageLine $Ending 'msg_B' -Out 2))
+            Wait-Until { Get-OutboxFile 'msg_B' } 'the newer report in the outbox'
+            Stop-Runs -Except $sender
+            $stub.Requests.Count | Should Be 1
+            Wait-HookProcess $userProfile
+
+            $stub.State.DelayMs.Clear()
+            $stub.Requests.Clear()
+            Invoke-LaterSession
+            Get-Sent | Should Be 'msg_A 1, msg_B 2'
+            Get-ReportFile $userProfile | Should BeNullOrEmpty
+        }
+
+        It 'does not let an older report that was saved late replace a newer one' {
+            $late = Join-Path $userProfile 'late'
+            $lock = Lock-Hook
+            try {
+                Start-SessionEnd (New-UsageLine $Ending 'msg_A' -Out 1)
+                Wait-Until { Get-OutboxFile 'msg_A' } 'the older report in the outbox'
+                Stop-Runs
+                Wait-HookProcess $userProfile
+                $older = Get-OutboxFile 'msg_A'
+                Move-Item -LiteralPath $older.FullName $late
+            } finally { $lock.Dispose() }
+
+            $stub.State.Status[$Ending] = 500
+            $null = Invoke-SessionEnd @((New-UsageLine $Ending 'msg_A' -Out 1), (New-UsageLine $Ending 'msg_B' -Out 2))
+            Move-Item -LiteralPath $late $older.FullName
+            $stub.State.Status[$Ending] = 200
+            $stub.Requests.Clear()
+            Invoke-LaterSession
+            Get-Sent | Should Be 'msg_A 1, msg_B 2'
+            Get-ReportFile $userProfile | Should BeNullOrEmpty
+        }
+    }
+
     Context 'Dry run' {
         $sample = Join-Path $ToolFolder 'sample\5a3c1e70-0000-4000-8000-00000000c0de.jsonl'
         $script = Join-Path $ToolFolder 'report.ps1'

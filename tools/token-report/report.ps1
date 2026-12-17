@@ -10,9 +10,10 @@ param(
     [string]$TranscriptPath,
     # With -DryRun: the time to take as now, such as 2026-12-16T12:00:00Z.
     [string]$AsOf,
-    # Set by the hook for its own background process, with the SessionEnd input as UTF-8 in base64.
+    # Set by the hook for its own background process, with the SessionEnd input as UTF-8 in base64, and when that came.
     [switch]$Worker,
-    [string]$SessionEnd
+    [string]$SessionEnd,
+    [string]$EndedAt
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,10 +41,12 @@ function Start-Worker {
     $reader = New-Object IO.StreamReader ([Console]::OpenStandardInput()), $Utf8
     $text = [Convert]::ToBase64String($Utf8.GetBytes($reader.ReadToEnd()))
     $argument = if ($text) { "-SessionEnd $text" }
+    # When Claude Code started this process: nothing the session holds is later, unless it is resumed.
+    $ended = [Diagnostics.Process]::GetCurrentProcess().StartTime.ToUniversalTime().ToString('o', $Invariant)
     # Start-Process goes through the shell, so the process inherits no handle that Claude Code could wait on.
     # It works in its own folder, or it would lock the session's folder.
     Start-Process (Join-Path $PSHOME 'powershell.exe') -WindowStyle Hidden -WorkingDirectory $PSScriptRoot -ArgumentList (
-        "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Worker $argument")
+        "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Worker -EndedAt $ended $argument")
 }
 
 function Test-Text($Value, [int]$MaxLength) {
@@ -210,18 +213,43 @@ function Get-ReportFiles([string]$Folder, [string]$SessionId) {
     }
 }
 
-# Puts the session's reports in the outbox, in place of any older ones.
-function Save-Reports([string]$SessionId, [string[]]$Files, [string]$Cwd) {
+# Saves the ending session's reports in the outbox without the lock, one JSON body per line. Another run may be sending
+# or replacing the session's reports, so this only adds a file, under a name no other run uses. Receive-Ending does the rest.
+function Save-Ending([string]$SessionId, [string[]]$Files, [string]$Cwd) {
     $reports = @(Get-Reports $SessionId $Files $Cwd)
     if (-not $reports.Count) { return }
+    $path = Join-Path $Outbox "$SessionId.$($Now.UtcTicks).ending"
+    [IO.File]::WriteAllText("$path.tmp", ($reports -join "`n"), $Utf8)
+    [IO.File]::Move("$path.tmp", $path)
+}
+
+# Makes reports to send of what Save-Ending left, by this run or by one that is waiting or was cut off. Needs the lock.
+function Receive-Ending {
+    foreach ($path in [IO.Directory]::GetFiles($Outbox, '*.ending') | Where-Object { $_.EndsWith('.ending') }) {
+        try {
+            $id, $ticks = [IO.Path]::GetFileName($path).Split('.')[0, 1]
+            $upTo = New-Object DateTime ([long]$ticks), 'Utc'
+            # A later report of the session holds all that this one does.
+            $later = @(Get-ReportFiles $Outbox $id) + @(Get-ReportFiles $Failed $id) |
+                Where-Object { $_ -and [IO.File]::GetLastWriteTimeUtc($_) -gt $upTo }
+            if (-not $later) { Set-Reports $id ([IO.File]::ReadAllLines($path)) $upTo }
+            [IO.File]::Delete($path)
+        } catch { Write-Log "$([IO.Path]::GetFileName($path)): $_" }
+    }
+}
+
+# Puts the session's reports in the outbox, in place of any older ones. Needs the lock. The time of a report's file is the
+# time up to which it covers the session.
+function Set-Reports([string]$SessionId, [string[]]$Reports, [DateTime]$UpTo) {
     foreach ($old in @(Get-ReportFiles $Outbox $SessionId) + @(Get-ReportFiles $Failed $SessionId)) {
         if ($old) { [IO.File]::Delete($old) }
     }
-    for ($i = 0; $i -lt $reports.Count; $i++) {
+    for ($i = 0; $i -lt $Reports.Count; $i++) {
         $name = if ($i) { "$SessionId.$($i + 1).json" } else { "$SessionId.json" }
         $path = Join-Path $Outbox $name
         # Moved into place when complete, so a half-written report is never sent.
-        [IO.File]::WriteAllText("$path.tmp", $reports[$i], $Utf8)
+        [IO.File]::WriteAllText("$path.tmp", $Reports[$i], $Utf8)
+        [IO.File]::SetLastWriteTimeUtc("$path.tmp", $UpTo)
         [IO.File]::Delete($path)
         [IO.File]::Move("$path.tmp", $path)
     }
@@ -282,31 +310,39 @@ function Wait-Lock {
 
 function Invoke-Worker {
     foreach ($folder in $Outbox, $Failed) { [IO.Directory]::CreateDirectory($folder) | Out-Null }
+    # The ending session is saved before the wait, which a shutdown can cut short, and up to its end: it may be resumed
+    # meanwhile, and the API never replaces a message it got half-written.
+    $endingId = ''
+    $problem = ''
+    try {
+        $ending = $Utf8.GetString([Convert]::FromBase64String($SessionEnd)) | ConvertFrom-Json
+        if (Test-SessionId $ending.session_id) {
+            $endingId = $ending.session_id
+            Set-Clock ([DateTimeOffset]::Parse($EndedAt, $Invariant, 'AssumeUniversal'))
+            $transcripts = @(@($ending.transcript_path) + @((Get-Sessions)[$endingId]) | Where-Object { $_ } | Select-Object -Unique)
+            Save-Ending $endingId (Get-SessionFiles $transcripts) $ending.cwd
+        }
+    } catch { $problem = "Ending session: $_" }
+
     $lock = Wait-Lock
     try {
         Set-Clock ([DateTimeOffset]::UtcNow)
         try { [IO.File]::Delete($LogFile) } catch { }
+        if ($problem) { Write-Log $problem }
         $client = $null
         try { $client = New-Client } catch { Write-Log 'config.json cannot be used. Run install.ps1 again.' }
-        $sessions = Get-Sessions
+        Receive-Ending
 
         # The ending session first: it is the one that matters if the computer is being shut down.
-        $endingId = ''
-        try {
-            $ending = $Utf8.GetString([Convert]::FromBase64String($SessionEnd)) | ConvertFrom-Json
-            if (Test-SessionId $ending.session_id) {
-                $endingId = $ending.session_id
-                $transcripts = @(@($ending.transcript_path) + @($sessions[$endingId]) | Where-Object { $_ } | Select-Object -Unique)
-                Save-Reports $endingId (Get-SessionFiles $transcripts) $ending.cwd
-            }
-        } catch { Write-Log "Ending session: $_" }
         if ($endingId -and $client) { Send-Reports $client (Get-ReportFiles $Outbox $endingId) }
 
+        $sessions = Get-Sessions
         foreach ($id in $sessions.Keys) {
             if ($id -eq $endingId) { continue }
             try {
                 $files = @(Get-SessionFiles $sessions[$id])
-                if (Test-Due $id $files) { Save-Reports $id $files }
+                $reports = @(if (Test-Due $id $files) { Get-Reports $id $files })
+                if ($reports.Count) { Set-Reports $id $reports $Now.UtcDateTime }
             } catch { Write-Log "${id}: $_" }
         }
         if ($client) {

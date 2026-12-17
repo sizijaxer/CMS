@@ -5,13 +5,15 @@ import { map } from 'rxjs';
 
 import { AuthService } from '../services/auth.service';
 import { MenuService, canOpen, pagePath } from '../services/menu.service';
+import { returnUrlParams } from '../utils/return-url.util';
 
 /** Pages every signed-in user can open, whatever their menu: home and the profile. */
 const ALWAYS_OPEN = ['/', '/profile'];
 
 /**
- * App pages need a token in session storage (and not past its expiry); otherwise go to the login page. A page must
- * also be in the user's menu, so this waits for the menu to load; otherwise go home with a toast.
+ * App pages need a token in session storage (and not past its expiry); otherwise go to the login page. A user with the
+ * system default password gets no page but the one to change it. A page must also be in the user's menu, so this waits
+ * for the menu to load; otherwise go home with a toast.
  */
 export const authGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
@@ -21,6 +23,10 @@ export const authGuard: CanActivateFn = (_route, state) => {
     return router.createUrlTree(['/login'], {
       queryParams: state.url && state.url !== '/' ? { returnUrl: state.url } : {},
     });
+  }
+
+  if (auth.mustChangePassword()) {
+    return router.createUrlTree(['/change-password'], { queryParams: returnUrlParams(state.url) });
   }
 
   if (ALWAYS_OPEN.includes(pagePath(state.url))) return true;
@@ -40,6 +46,17 @@ export const authGuard: CanActivateFn = (_route, state) => {
         return router.createUrlTree(['/']);
       }),
     );
+};
+
+/** The change-password page is only for a user who must change it; others use the profile page. */
+export const changePasswordGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  if (!auth.token()) {
+    auth.clear();
+    return router.createUrlTree(['/login']);
+  }
+  return auth.mustChangePassword() || router.createUrlTree(['/']);
 };
 
 /**

@@ -43,8 +43,13 @@ function Wait-HookProcess([string]$UserProfile, [int]$Seconds = 60) {
     }
 }
 
-function Start-Script([string]$UserProfile, [string]$Arguments, [string]$InputText) {
-    $start = New-Object Diagnostics.ProcessStartInfo $PowerShellExe, "-NoProfile -ExecutionPolicy Bypass $Arguments"
+function Start-Script([string]$UserProfile, [string]$Arguments, [string]$InputText, [switch]$KeepInputOpen) {
+    Start-Program $UserProfile $PowerShellExe "-NoProfile -ExecutionPolicy Bypass $Arguments" $InputText -KeepInputOpen:$KeepInputOpen
+}
+
+# With -KeepInputOpen the caller can write more input, and must close it.
+function Start-Program([string]$UserProfile, [string]$Path, [string]$Arguments, [string]$InputText, [switch]$KeepInputOpen) {
+    $start = New-Object Diagnostics.ProcessStartInfo $Path, $Arguments
     $start.UseShellExecute = $false
     $start.CreateNoWindow = $true
     $start.RedirectStandardInput = $true
@@ -55,7 +60,7 @@ function Start-Script([string]$UserProfile, [string]$Arguments, [string]$InputTe
     $process = [Diagnostics.Process]::Start($start)
     $bytes = $Utf8.GetBytes($InputText)
     $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
-    $process.StandardInput.Close()
+    if ($KeepInputOpen) { $process.StandardInput.BaseStream.Flush() } else { $process.StandardInput.Close() }
     $process
 }
 
