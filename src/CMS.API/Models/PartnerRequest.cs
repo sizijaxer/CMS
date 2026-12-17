@@ -6,7 +6,7 @@ namespace CMS.API.Models;
 public class PartnerRequest
 {
     /// <summary>Ignored on create, where the database assigns it; identifies the partner on update.</summary>
-    public short Pkid { get; set; }
+    public short? Pkid { get; set; }
 
     [Required(ErrorMessage = "廠商名稱為必填")]
     [StringLength(50, ErrorMessage = "廠商名稱不可超過 50 字")]

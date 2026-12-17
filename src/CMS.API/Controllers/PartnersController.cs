@@ -37,7 +37,7 @@ public class PartnersController(IPartnerRepository repository) : ControllerBase
     public async Task<ActionResult> Update(PartnerRequest request)
     {
         Normalize(request);
-        return await repository.UpdateAsync(request) ? NoContent() : PartnerNotFound(request.Pkid);
+        return await repository.UpdateAsync(request) ? NoContent() : PartnerNotFound(request.Pkid ?? 0);
     }
 
     [HttpDelete("{id:int}")]

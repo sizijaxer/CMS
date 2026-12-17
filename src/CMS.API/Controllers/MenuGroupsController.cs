@@ -38,7 +38,7 @@ public class MenuGroupsController(IMenuGroupRepository repository) : ControllerB
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult> Update(MenuGroupRequest request) =>
-        await repository.UpdateAsync(request) ? NoContent() : GroupNotFound(request.Pkid);
+        await repository.UpdateAsync(request) ? NoContent() : GroupNotFound(request.Pkid ?? 0);
 
     /// <summary>Moves the group one place up or down. At the edge, nothing changes.</summary>
     [HttpPut("{pkid:int}/move")]

@@ -41,7 +41,7 @@ public class MenuItemsController(IMenuItemRepository repository) : ControllerBas
     public async Task<ActionResult> Update(MenuItemRequest request)
     {
         var result = await repository.UpdateAsync(request);
-        return result == MenuItemResult.Saved ? NoContent() : Refused(result, request.Pkid);
+        return result == MenuItemResult.Saved ? NoContent() : Refused(result, request.Pkid ?? 0);
     }
 
     /// <summary>Moves the item one place up or down in its group. At the edge, nothing changes.</summary>

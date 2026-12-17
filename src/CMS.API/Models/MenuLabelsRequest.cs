@@ -12,7 +12,7 @@ public abstract class MenuLabelsRequest
     private string _labelEn = "";
 
     /// <summary>Identifies the row on update; ignored on create.</summary>
-    public int Pkid { get; set; }
+    public int? Pkid { get; set; }
 
     [Required(ErrorMessage = "繁中名稱為必填")]
     [StringLength(100, ErrorMessage = "繁中名稱不可超過 100 字")]

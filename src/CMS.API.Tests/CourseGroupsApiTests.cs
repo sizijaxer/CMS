@@ -167,6 +167,17 @@ public class CourseGroupsApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiF
             await _client.PutAsJsonAsync(Url, new CourseGroupRequest { Pkid = 99, Description = "x" }),
             HttpStatusCode.NotFound, "99");
 
+    [Fact]
+    public async Task Update_without_a_pkid_returns_404_and_changes_nothing()
+    {
+        var before = await _client.GetStringAsync(Url);
+
+        foreach (var request in new object[] { new { description = "x" }, new { pkid = (short?)null, description = "x" } })
+            await AssertProblem(await _client.PutAsJsonAsync(Url, request), HttpStatusCode.NotFound, "0");
+
+        Assert.Equal(before, await _client.GetStringAsync(Url));
+    }
+
     // ---- delete ----
 
     [Fact]

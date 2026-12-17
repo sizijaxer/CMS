@@ -8,7 +8,8 @@ public class MenuItemRequest : MenuLabelsRequest, IValidatableObject
     private string _route = "";
     private string _icon = "";
 
-    public int MenuGroupPkid { get; set; }
+    [Required(ErrorMessage = "群組為必填")]
+    public int? MenuGroupPkid { get; set; }
 
     /// <summary>One of <see cref="MenuPages"/>.</summary>
     [Required(ErrorMessage = "頁面為必填")]

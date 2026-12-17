@@ -26,7 +26,7 @@ public class MenuItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) 
         public int DisplayOrder { get; set; }
     }
 
-    private static Task<AuditRow?> ReadAuditRowAsync(DbConnection connection, DbTransaction transaction, int pkid) =>
+    private static Task<AuditRow?> ReadAuditRowAsync(DbConnection connection, DbTransaction transaction, int? pkid) =>
         AuditSnapshot.ReadAsync<AuditRow>(connection, transaction, Table, "pkid = @pkid", new { pkid });
 
     private sealed record ItemRow(int Pkid, int MenuGroupPkid, string Route, int DisplayOrder);
@@ -61,9 +61,10 @@ public class MenuItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) 
 
     public async Task<(MenuItemResult Result, int Pkid)> CreateAsync(MenuItemRequest request)
     {
+        var groupPkid = request.MenuGroupPkid!.Value; // [Required]
         await using var connection = await db.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync();
-        if (!await LockGroupAsync(connection, transaction, request.MenuGroupPkid))
+        if (!await LockGroupAsync(connection, transaction, groupPkid))
             return (MenuItemResult.GroupNotFound, 0);
         var items = await LockItemsAsync(connection, transaction);
         if (items.Any(i => SamePage(i.Route, request.Route)))
@@ -77,7 +78,7 @@ public class MenuItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) 
             new
             {
                 request.MenuGroupPkid, request.LabelZh, request.LabelEn, request.Route, request.Icon,
-                DisplayOrder = LastPlace(items, request.MenuGroupPkid),
+                DisplayOrder = LastPlace(items, groupPkid),
             }, transaction);
         var row = await ReadAuditRowAsync(connection, transaction, pkid);
         await audit.LogInsertAsync(Table, row!, connection, transaction);
@@ -87,9 +88,10 @@ public class MenuItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) 
 
     public async Task<MenuItemResult> UpdateAsync(MenuItemRequest request)
     {
+        var groupPkid = request.MenuGroupPkid!.Value; // [Required]
         await using var connection = await db.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync();
-        var groupExists = await LockGroupAsync(connection, transaction, request.MenuGroupPkid);
+        var groupExists = await LockGroupAsync(connection, transaction, groupPkid);
         var items = await LockItemsAsync(connection, transaction);
         var before = await ReadAuditRowAsync(connection, transaction, request.Pkid);
         if (before is null)
@@ -102,7 +104,7 @@ public class MenuItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) 
                 return MenuItemResult.Protected;
             if (items.Any(i => SamePage(i.Route, request.Route)))
                 return MenuItemResult.PageInUse;
-            if (MenuPages.IsAdminOnly(request.Route) && await IsAssignedAsync(connection, transaction, request.Pkid))
+            if (MenuPages.IsAdminOnly(request.Route) && await IsAssignedAsync(connection, transaction, before.Pkid))
                 return MenuItemResult.AssignedToRoles;
         }
 
@@ -117,7 +119,7 @@ public class MenuItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) 
                 request.MenuGroupPkid, request.LabelZh, request.LabelEn, request.Route, request.Icon, request.Pkid,
                 DisplayOrder = request.MenuGroupPkid == before.MenuGroupPkid
                     ? before.DisplayOrder
-                    : LastPlace(items, request.MenuGroupPkid),
+                    : LastPlace(items, groupPkid),
             }, transaction);
         var after = await ReadAuditRowAsync(connection, transaction, request.Pkid);
         await audit.LogUpdateAsync(Table, before, after!, connection, transaction);

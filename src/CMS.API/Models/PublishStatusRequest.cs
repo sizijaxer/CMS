@@ -14,7 +14,12 @@ public class PublishStatusRequest
     [StringLength(50, ErrorMessage = "狀態說明不可超過 50 字")]
     public string Description { get; set; } = "";
 
-    public bool IsDraft { get; set; }
-    public bool IsPublished { get; set; }
-    public bool IsDiscontinued { get; set; }
+    [Required(ErrorMessage = "草稿為必填")]
+    public bool? IsDraft { get; set; }
+
+    [Required(ErrorMessage = "已發布為必填")]
+    public bool? IsPublished { get; set; }
+
+    [Required(ErrorMessage = "已下架為必填")]
+    public bool? IsDiscontinued { get; set; }
 }

@@ -41,7 +41,7 @@ public class MenuGroupRepository(IDbConnectionFactory db, IRowAuditWriter audit)
         public int DisplayOrder { get; set; }
     }
 
-    private static Task<AuditRow?> ReadAuditRowAsync(DbConnection connection, DbTransaction transaction, int pkid) =>
+    private static Task<AuditRow?> ReadAuditRowAsync(DbConnection connection, DbTransaction transaction, int? pkid) =>
         AuditSnapshot.ReadAsync<AuditRow>(connection, transaction, Table, "pkid = @pkid", new { pkid });
 
     private sealed record GroupRow(int Pkid, string LabelZh, string LabelEn, int DisplayOrder);

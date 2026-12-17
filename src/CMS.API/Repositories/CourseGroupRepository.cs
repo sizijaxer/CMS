@@ -24,7 +24,7 @@ public class CourseGroupRepository(IDbConnectionFactory db, IRowAuditWriter audi
         public string Description { get; set; } = "";
     }
 
-    private static Task<AuditRow?> ReadAuditRowAsync(DbConnection connection, DbTransaction transaction, int pkid) =>
+    private static Task<AuditRow?> ReadAuditRowAsync(DbConnection connection, DbTransaction transaction, int? pkid) =>
         AuditSnapshot.ReadAsync<AuditRow>(connection, transaction, Table, "pkid = @pkid", new { pkid });
 
     public async Task<IEnumerable<CourseGroup>> QueryAsync(CourseGroupQuery query)

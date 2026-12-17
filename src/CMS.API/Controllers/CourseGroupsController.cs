@@ -37,7 +37,7 @@ public class CourseGroupsController(ICourseGroupRepository repository) : Control
     public async Task<ActionResult> Update(CourseGroupRequest request)
     {
         request.Description = request.Description.Trim();
-        return await repository.UpdateAsync(request) ? NoContent() : GroupNotFound(request.Pkid);
+        return await repository.UpdateAsync(request) ? NoContent() : GroupNotFound(request.Pkid ?? 0);
     }
 
     [HttpDelete("{id:int}")]

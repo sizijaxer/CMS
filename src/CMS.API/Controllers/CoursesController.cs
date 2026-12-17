@@ -67,7 +67,7 @@ public class CoursesController(ICourseRepository repository) : ControllerBase
                 CourseUpdateResult.Updated => NoContent(),
                 CourseUpdateResult.CourseIdChanged => ValidationProblem(new ValidationProblemDetails(
                     new Dictionary<string, string[]> { [nameof(CourseRequest.CourseId)] = ["簡介代碼建立後不可修改"] })),
-                _ => CourseNotFound(request.Pkid),
+                _ => CourseNotFound(request.Pkid ?? 0),
             };
         }
         catch (SqlException ex) when (UnknownReference(ex) is { } message)

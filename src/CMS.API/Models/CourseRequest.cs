@@ -6,7 +6,7 @@ namespace CMS.API.Models;
 public class CourseRequest : IValidatableObject
 {
     /// <summary>Ignored on create, where the database assigns it; identifies the course on update.</summary>
-    public int Pkid { get; set; }
+    public int? Pkid { get; set; }
 
     [Required(ErrorMessage = "課程名稱為必填")]
     [StringLength(200, ErrorMessage = "課程名稱不可超過 200 字")]
