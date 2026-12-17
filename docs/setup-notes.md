@@ -44,6 +44,26 @@ To try a change in the browser without writing to `CMS`:
   junction, point `environment.development.ts` at the scratch API and run `npx ng serve --port 4300`.
 - Drop the scratch database afterwards.
 
+## SonarQube scan
+
+Needs `dotnet-sonarscanner` (global tool) and an analysis token in `$env:SONAR_TOKEN`, never in a file. Without the coverage
+reports the quality gate fails on new code. From the repository root, in this order:
+
+```powershell
+dotnet sonarscanner begin /k:"sizijaxer-CMS" /n:"sizijaxer-CMS" /d:sonar.projectDescription="sizijaxer-CMS" `
+  /d:sonar.host.url="<server>" /d:sonar.token="$env:SONAR_TOKEN" /d:sonar.projectBaseDir="$PWD" `
+  /d:sonar.exclusions="**/node_modules/**,**/dist/**,**/.angular/**,**/bin/**,**/obj/**" `
+  /d:sonar.cs.opencover.reportsPaths="src/CMS.API.Tests/TestResults/sonar/**/coverage.opencover.xml" `
+  /d:sonar.javascript.lcov.reportPaths="src/CMS.NG/coverage/lcov.info"
+dotnet build src\CMS.sln -c Release --no-incremental
+Remove-Item -Recurse -Force src\CMS.API.Tests\TestResults\sonar -ErrorAction SilentlyContinue
+dotnet test src\CMS.API.Tests -c Release --no-build --collect "XPlat Code Coverage;Format=opencover" `
+  --results-directory src\CMS.API.Tests\TestResults\sonar
+Push-Location src\CMS.NG
+npx ng test --watch=false --browsers=ChromeHeadless --code-coverage --karma-config karma.coverage.conf.js
+Pop-Location
+dotnet sonarscanner end /d:sonar.token="$env:SONAR_TOKEN"
+```
 ## Package versions
 
 - Keep `Microsoft.Data.SqlClient` on 7.x while targeting .NET 9. 8.0.0 only ships a .NET 10 build and throws
