@@ -7,7 +7,8 @@ existing SQL Server database. `database/*.sql` is the schema source of truth.
 
 - `CMS` on `.\SQLEXPRESS` holds real data: never write to it. Manual write checks: `docs/setup-notes.md`.
 - No password hash in any API request or response, and no password in any response.
-- Every API endpoint needs a JWT. Never answer 401 for a business error: the UI signs out on any 401.
+- Every API endpoint needs a JWT, except the token usage report, which takes a report key (`docs/adr/0002`). Never
+  answer 401 for a business error: the UI signs out on any 401.
 - Before upgrading a package, read "Package versions" in `docs/setup-notes.md`.
 
 ## Cross-Cutting Conventions
@@ -20,6 +21,7 @@ Row Audit, API:
       commit: a failed change leaves no audit row.
 - [ ] Log a private `AuditRow` class holding exactly the table's columns in table order, read with
       `AuditSnapshot.ReadAsync`, not the API model. Insert: read it after. Update: before and after. Delete: before.
+- Exception: `TokenUsageMessage` is not audited (`docs/adr/0003`).
 - The writer fills the rest; never insert into `RowAudit` yourself. ActionDesc = first string column (Insert / Delete;
   `AppRoleMenuItem` passes its own `description`) or comma-separated changed column names (Update; no change, no row).
   PrimaryKeyValues = pkid as a string. UserName = the JWT `name`, else `system`. RowAudit's own `pkid` is IDENTITY.
