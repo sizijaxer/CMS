@@ -47,7 +47,7 @@ Existing rows in the CMS database:
 Required (NOT NULL):
 - `pkid`: whole number 0–255, unique, cannot be changed after creation
 - `Description`: not blank, at most 50 characters
-- `IsDraft`, `IsPublished`, `IsDiscontinued`: default to false
+- `IsDraft`, `IsPublished`, `IsDiscontinued`: the form defaults to false; the API answers 400 when one is missing
 
 Optional (nullable): none.
 
@@ -148,9 +148,14 @@ public class PublishStatusRequest
     [StringLength(50, ErrorMessage = "狀態說明不可超過 50 字")]
     public string Description { get; set; } = "";
 
-    public bool IsDraft { get; set; }
-    public bool IsPublished { get; set; }
-    public bool IsDiscontinued { get; set; }
+    [Required(ErrorMessage = "草稿為必填")]
+    public bool? IsDraft { get; set; }
+
+    [Required(ErrorMessage = "已發布為必填")]
+    public bool? IsPublished { get; set; }
+
+    [Required(ErrorMessage = "已下架為必填")]
+    public bool? IsDiscontinued { get; set; }
 }
 
 public class PublishStatusQuery

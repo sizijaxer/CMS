@@ -33,7 +33,7 @@ public class FeaturedPromoItemCreateRequest : FeaturedPromoItemContent
 /// <summary>The date and center are fixed after creation; the slot changes only through the slot endpoint.</summary>
 public class FeaturedPromoItemUpdateRequest : FeaturedPromoItemContent
 {
-    public int Pkid { get; set; }
+    public int? Pkid { get; set; }
 }
 
 public class FeaturedPromoItemSlotRequest

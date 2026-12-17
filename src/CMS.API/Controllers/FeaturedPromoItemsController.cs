@@ -53,7 +53,7 @@ public class FeaturedPromoItemsController(IFeaturedPromoItemRepository repositor
         Normalize(request);
         try
         {
-            return await repository.UpdateAsync(request) ? NoContent() : ItemNotFound(request.Pkid);
+            return await repository.UpdateAsync(request) ? NoContent() : ItemNotFound(request.Pkid ?? 0);
         }
         catch (SqlException ex) when (ex.IsForeignKeyViolation())
         {

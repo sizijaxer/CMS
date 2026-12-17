@@ -6,7 +6,7 @@ function base64Url(json: unknown): string {
   return btoa(String.fromCharCode(...bytes))
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
-    .replace(/=+$/, '');
+    .replaceAll('=', '');
 }
 
 /** An unsigned JWT-shaped token for tests: the browser never checks the signature. */

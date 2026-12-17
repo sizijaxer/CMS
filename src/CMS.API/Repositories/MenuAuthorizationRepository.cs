@@ -90,8 +90,7 @@ public class MenuAuthorizationRepository(IDbConnectionFactory db, IMenuGroupRepo
             return $"「{adminOnly.LabelZh} {adminOnly.LabelEn}」僅限 {RoleNames.Admin} 角色使用，不可指派";
 
         foreach (var (roleId, menuItemPkid) in remove)
-            await AppRoleMenuItems.DeleteAsync(connection, transaction, audit,
-                "a.RoleId = @roleId AND a.MenuItemPkid = @menuItemPkid", new { roleId, menuItemPkid });
+            await AppRoleMenuItems.DeleteAsync(connection, transaction, audit, roleId, menuItemPkid);
         foreach (var (roleId, menuItemPkid) in add)
             await AppRoleMenuItems.AddAsync(
                 connection, transaction, audit, roleId, menuItemPkid, items[menuItemPkid].Route);

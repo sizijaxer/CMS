@@ -4,6 +4,10 @@ obj/
 TestResults/
 *.user
 
+# SonarQube scanner output
+.sonarqube/
+.scannerwork/
+
 # IDEs
 .vs/
 .idea/

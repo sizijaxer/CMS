@@ -15,7 +15,7 @@ import { menuLabel } from '../menu-label.validator';
 /** PrimeNG's own list of icon classes (`pi pi-book`), as the API saves them: `pi-book`. */
 const ICONS = [
   ...new Set((Object.values(PrimeIcons) as string[]).map((icon) => icon.replace('pi ', ''))),
-].sort();
+].sort((a, b) => a.localeCompare(b));
 
 /** The content of the item's add / edit dialog. The editor saves, and closes the dialog. */
 @Component({

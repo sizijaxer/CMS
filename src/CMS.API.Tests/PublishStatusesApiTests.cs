@@ -20,6 +20,7 @@ public class PublishStatusesApiTests(CmsApiFixture fixture) : IClassFixture<CmsA
         Pkid = pkid,
         Description = "審核中",
         IsDraft = true,
+        IsPublished = false,
         IsDiscontinued = true,
     };
 
@@ -140,6 +141,24 @@ public class PublishStatusesApiTests(CmsApiFixture fixture) : IClassFixture<CmsA
             var body = await response.Content.ReadFromJsonAsync<JsonElement>();
             Assert.True(body.GetProperty("errors").TryGetProperty(field, out _), body.ToString());
         }
+    }
+
+    [Theory]
+    [InlineData("isDraft", "IsDraft")]
+    [InlineData("isPublished", "IsPublished")]
+    [InlineData("isDiscontinued", "IsDiscontinued")]
+    public async Task Missing_flag_returns_400_and_changes_nothing(string omitted, string field)
+    {
+        var request = new Dictionary<string, object>
+        {
+            ["pkid"] = 2, ["description"] = "x", ["isDraft"] = true, ["isPublished"] = true, ["isDiscontinued"] = true,
+        };
+        request.Remove(omitted);
+        var before = await _client.GetStringAsync($"{Url}/2");
+
+        await Invalid_request_returns_400_for_the_field(field, request);
+
+        Assert.Equal(before, await _client.GetStringAsync($"{Url}/2"));
     }
 
     // ---- edit ----

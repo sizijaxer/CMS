@@ -27,7 +27,7 @@ public class PartnerRepository(IDbConnectionFactory db, IRowAuditWriter audit) :
         public string? ImageFilename { get; set; }
     }
 
-    private static Task<AuditRow?> ReadAuditRowAsync(DbConnection connection, DbTransaction transaction, int pkid) =>
+    private static Task<AuditRow?> ReadAuditRowAsync(DbConnection connection, DbTransaction transaction, int? pkid) =>
         AuditSnapshot.ReadAsync<AuditRow>(connection, transaction, Table, "pkid = @pkid", new { pkid });
 
     public async Task<IEnumerable<Partner>> QueryAsync(PartnerQuery query)

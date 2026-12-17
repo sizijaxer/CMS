@@ -178,6 +178,7 @@ public class MenuItemsApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixt
 
     public static TheoryData<string, string?, string> BadFields() => new()
     {
+        { "MenuGroupPkid", null, "群組為必填" },
         { "LabelZh", null, "繁中名稱為必填" },
         { "LabelZh", "  ", "繁中名稱為必填" },
         { "LabelEn", new string('x', 101), "英文名稱不可超過 100 字" },

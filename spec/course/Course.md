@@ -246,7 +246,7 @@ public class Course : CourseListItem    // single course
 
 public class CourseRequest : IValidatableObject
 {
-    public int Pkid { get; set; }                       // ignored on create
+    public int? Pkid { get; set; }                       // ignored on create
 
     [Required] [StringLength(200)] public string Title { get; set; } = "";
     [StringLength(300)] public string? OfficialTitle { get; set; }

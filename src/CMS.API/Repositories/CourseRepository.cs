@@ -42,7 +42,7 @@ public class CourseRepository(IDbConnectionFactory db, IRowAuditWriter audit) : 
         public bool CanRepeat { get; set; }
     }
 
-    private static Task<AuditRow?> ReadAuditRowAsync(DbConnection connection, DbTransaction transaction, int pkid) =>
+    private static Task<AuditRow?> ReadAuditRowAsync(DbConnection connection, DbTransaction transaction, int? pkid) =>
         AuditSnapshot.ReadAsync<AuditRow>(connection, transaction, Table, "pkid = @pkid", new { pkid });
 
     private const string ListColumns = """
@@ -199,7 +199,7 @@ public class CourseRepository(IDbConnectionFactory db, IRowAuditWriter audit) : 
                 Note = @Note, CanRepeat = @CanRepeat, OtherInfo = @OtherInfo
             WHERE pkid = @Pkid
             """, Parameters(request), transaction);
-        await ReplaceLinksAsync(connection, transaction, request.Pkid, request);
+        await ReplaceLinksAsync(connection, transaction, before.Pkid, request);
         var after = await ReadAuditRowAsync(connection, transaction, request.Pkid);
         await audit.LogUpdateAsync(Table, before, after!, connection, transaction);
         await transaction.CommitAsync();
