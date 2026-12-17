@@ -55,10 +55,11 @@ public class AuthApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixture>,
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal(["userId", "userName", "accessToken"], body.EnumerateObject().Select(p => p.Name));
+        Assert.Equal(["userId", "userName", "accessToken", "mustChangePassword"], body.EnumerateObject().Select(p => p.Name));
         Assert.Equal("helen", body.GetProperty("userId").GetString());
         Assert.Equal("Helen", body.GetProperty("userName").GetString());
         Assert.False(string.IsNullOrEmpty(body.GetProperty("accessToken").GetString()));
+        Assert.False(body.GetProperty("mustChangePassword").GetBoolean());
     }
 
     [Fact]
@@ -195,7 +196,10 @@ public class AuthApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixture>,
         var now = DateTime.UtcNow;
         var descriptor = new SecurityTokenDescriptor
         {
-            Claims = new Dictionary<string, object> { ["sub"] = "helen", ["name"] = "Helen", ["role"] = new[] { "Admin" } },
+            Claims = new Dictionary<string, object>
+            {
+                ["sub"] = "helen", ["name"] = "Helen", ["role"] = new[] { "Admin" }, ["pwd_time"] = "0",
+            },
             SigningCredentials = new SigningCredentials(
                 new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)), SecurityAlgorithms.HmacSha256),
         };

@@ -21,8 +21,16 @@ export function fakeToken(claims: Record<string, unknown> = {}): string {
 }
 
 /** Stores a signed-in profile the way AuthService.login does. Call before the service is created. */
-export function signIn(claims: Record<string, unknown> = {}): UserProfile {
-  const profile = { userId: 'helen', userName: 'Helen', accessToken: fakeToken(claims) };
+export function signIn(
+  claims: Record<string, unknown> = {},
+  mustChangePassword = false,
+): UserProfile {
+  const profile = {
+    userId: 'helen',
+    userName: 'Helen',
+    accessToken: fakeToken(claims),
+    mustChangePassword,
+  };
   sessionStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
   return profile;
 }

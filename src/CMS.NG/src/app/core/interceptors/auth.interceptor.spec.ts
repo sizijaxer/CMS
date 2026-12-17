@@ -91,6 +91,18 @@ describe('authInterceptor', () => {
     expect(toast).not.toHaveBeenCalled();
   });
 
+  it('signs out once, when the page sends another request after the 401', () => {
+    signIn();
+    setUp();
+    const url = `${environment.apiUrl}/app-roles`;
+
+    http.get(url).subscribe({ error: () => http.get(url).subscribe({ error: () => undefined }) });
+    backend.expectOne(url).flush(null, { status: 401, statusText: 'Unauthorized' });
+    backend.expectOne(url).flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
   it('leaves a 401 from login itself to the login page', () => {
     setUp();
     sessionStorage.setItem('other', '1');
@@ -154,6 +166,29 @@ describe('authInterceptor', () => {
     for (const status of [403, 404, 409]) fail(api, status, { detail: 'x' });
 
     expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('on 403 password_change_required keeps the session and goes to the change-password page', () => {
+    signIn();
+    setUp();
+
+    const error = fail(api, 403, { code: 'password_change_required', detail: 'x' });
+    fail(api, 403, { code: 'password_change_required', detail: 'x' });
+
+    expect(error.status).toBe(403);
+    expect(navigate).toHaveBeenCalledOnceWith(['/change-password'], { queryParams: {} });
+    expect(JSON.parse(sessionStorage.getItem(PROFILE_KEY)!).mustChangePassword).toBeTrue();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('leaves any other 403 alone', () => {
+    signIn();
+    setUp();
+
+    fail(api, 403, null);
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(TestBed.inject(AuthService).mustChangePassword()).toBeFalse();
   });
 
   it('ignores a 500 from another host', () => {
