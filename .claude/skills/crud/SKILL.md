@@ -91,7 +91,7 @@ spec generation. Reading it now."
 Read `spec/{SUB_SYSTEM}/{TABLE}.md` (just generated or pre-existing).
 Read `spec/code-gen.convention.md` for scaffolding conventions.
 Follow `src/CMS.API/CLAUDE.md`, `src/CMS.NG/CLAUDE.md` and the AppRole notes in `docs/feature-notes.md`
-(string PKs); `RowAudit` logging is not implemented (`docs/setup-notes.md`).
+(string PKs), including the row audit and error handling checklists in those `CLAUDE.md` files.
 
 Build in this order:
 
