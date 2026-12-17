@@ -86,6 +86,7 @@ builder.Services.AddScoped<IRowAuditRepository, RowAuditRepository>();
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<IAccessTokenService, AccessTokenService>();
 builder.Services.AddScoped<IReportKeyRepository, ReportKeyRepository>();
+builder.Services.AddScoped<ITokenUsageRepository, TokenUsageRepository>();
 
 var app = builder.Build();
 
