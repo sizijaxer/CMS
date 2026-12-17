@@ -103,7 +103,7 @@ app.UseAuthorization();
 // Every controller needs a valid bearer token; only POST /api/auth/login is [AllowAnonymous].
 app.MapControllers().RequireAuthorization();
 
-app.Run();
+await app.RunAsync();
 
 // Exposed for WebApplicationFactory in CMS.API.Tests.
 public partial class Program;
