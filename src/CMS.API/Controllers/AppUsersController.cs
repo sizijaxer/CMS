@@ -83,7 +83,7 @@ public class AppUsersController(IAppUserRepository repository) : ControllerBase
         }
         catch (SqlException ex) when (ex.IsForeignKeyViolation())
         {
-            return Problem(detail: $"使用者「{id}」仍有角色，無法刪除", statusCode: StatusCodes.Status409Conflict);
+            return Problem(detail: $"使用者「{id}」仍有角色或 token 用量紀錄，無法刪除", statusCode: StatusCodes.Status409Conflict);
         }
     }
 

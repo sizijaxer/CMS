@@ -353,7 +353,7 @@ public class AppUsersApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixtu
     {
         var response = await _client.DeleteAsync("/api/app-users/helen");
 
-        await AssertProblem(response, HttpStatusCode.Conflict, "使用者「helen」仍有角色，無法刪除");
+        await AssertProblem(response, HttpStatusCode.Conflict, "使用者「helen」仍有角色或 token 用量紀錄，無法刪除");
         Assert.NotNull(await GetUser("helen"));
     }
 

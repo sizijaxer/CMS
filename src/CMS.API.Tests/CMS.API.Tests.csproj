@@ -28,6 +28,7 @@
     <None Include="..\..\database\course.sql" Link="course.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\database\promotion.sql" Link="promotion.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\database\menu.sql" Link="menu.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\database\token-usage.sql" Link="token-usage.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
