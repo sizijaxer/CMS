@@ -13,17 +13,19 @@ import {
   passwordPolicyValidator,
   passwordsMatchValidator,
 } from '../../core/utils/password.util';
+import { ReportKey } from './report-key/report-key';
 
 type PasswordField = 'currentPassword' | 'newPassword' | 'confirmPassword';
 
 const NOT_BLANK = /\S/;
 
 /**
- * 我的資料: the signed-in user may change only their own name and password. UserId and roles are shown, not edited.
+ * 我的資料: the signed-in user may change only their own name and password, and manage their own report key
+ * (`ReportKey`). UserId and roles are shown, not edited.
  */
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, TagModule],
+  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, TagModule, ReportKey],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })

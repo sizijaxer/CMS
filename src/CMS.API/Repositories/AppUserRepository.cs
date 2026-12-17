@@ -135,6 +135,8 @@ public class AppUserRepository(
         if (row is null)
             return false;
 
+        // A report key goes with its user; roles and token usage still block the delete (foreign keys).
+        await ReportKeyRepository.DeleteForUserAsync(connection, transaction, audit, row.UserId);
         await connection.ExecuteAsync("DELETE FROM AppUser WHERE UserId = @userId", new { userId }, transaction);
         await audit.LogDeleteAsync(Table, row, connection, transaction);
         await transaction.CommitAsync();
