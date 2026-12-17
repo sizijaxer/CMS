@@ -53,7 +53,7 @@ Tokens
 - Validation reads the same key through `SysConfigSigningKeyManager`, cached 1 minute; a missing key refuses every token.
   Claims keep their JWT names (`MapInboundClaims = false`, `RoleClaimType = "role"`).
 - Every controller needs a token; only login is `[AllowAnonymous]`. The AppRole, AppUser, menu group, menu item
-  and menu authorization APIs, and the AppRole, AppUser and menu page lookups, need the `Admin` role (403 otherwise); every other API accepts
+  and menu authorization APIs, the token usage query, and the AppRole, AppUser and menu page lookups, need the `Admin` role (403 otherwise); every other API accepts
   any signed-in user.
   `AuthorizationTests` lists both, so a new exception must be added there on purpose. Swagger is public.
 - A token outlives deactivation, role changes and renames for its 24 h, but not a password change or reset, nor the user's
@@ -91,6 +91,16 @@ Report key (for the Claude Code token usage hook; `docs/adr/0002`)
 - `ReportKeyAuthenticationHandler` reads `Authorization: ReportKey <key>` only where an endpoint names the scheme;
   unknown key 401 (`WWW-Authenticate: ReportKey`), inactive owner 403. Tests: `ReportKeyFixture` adds a probe endpoint.
 
+Token usage report (`POST /api/token-usages`, report key only; spec `spec/custom/AgentTokenUsage/AgentTokenUsage.spec.md`)
+- Stores one `TokenUsageMessage` per message for the key's owner and answers `{ added, skipped }`. A stored `MessageId` is
+  skipped, never replaced. No RowAudit (`docs/adr/0003`).
+- `TaipeiTime` (fixed UTC+8, from `TimeProvider`) gives the usage date and "today". `CostUsd` uses the latest `ModelPrice`
+  on or before that date, else NULL; every cache write is charged at `CacheWritePerMTok`.
+- Any fault refuses the whole report: 400 with a Chinese `detail` (`TokenUsageReportRules`; `UnreadableBodyFilter` for a body
+  that cannot be read). Each token count is at most 1,000,000,000, so costs and totals cannot overflow.
+- Repeated ids are found in SQL, because the column ignores case, width and trailing spaces. An application lock takes one
+  report at a time. `CMS` is at compatibility level 100: no `OPENJSON`.
+
 Angular
 - `/login` is the only public route; `/change-password` has its own guard, and the rest sit under `authGuard` (token in session storage `auth.profile`, not past
   `exp`). `authInterceptor` adds the Bearer header for `apiUrl` only; a 401 (not from login) signs out.
@@ -100,6 +110,41 @@ Angular
 - The AppUser reset button shows only for the `Admin` role (case-sensitive), read from the token. The sidebar
   is described in Menu below.
 - `/` opens the first item in the user's menu (`homeGuard`), or the no-pages notice. The user name in the sidebar links to `/profile`.
+
+## Token usage (`GET /api/token-usages`)
+
+Spec: `spec/custom/AgentTokenUsage/`. Admin only; there is no page, so no `MenuPages` entry.
+
+- `?dateFrom=&dateTo=` (Taipei dates, both included, both required, at most 366 days; else 400), and optional `userId`,
+  `project` and `model`, matched whole but, like the grouping, by the database collation (case ignored).
+- Returns the rows of `vTokenUsageDaily`, oldest date first; the grouping and sums live only in the view. `costUsd` covers
+  the priced messages and is null when none is priced; `hasUnpricedUsage` marks a cost that is incomplete.
+
+## Token usage hook (`tools/token-report`)
+
+Windows PowerShell 5.1 and Claude Code 2.1.139 or later: the installed hook uses `args`, which that version added, and an older one
+may ignore it and report nothing. Each developer runs `powershell -ExecutionPolicy Bypass -File tools\token-report\install.ps1`, and again
+after a change to `report.ps1`, which is copied to `%USERPROFILE%\.cms-token-report`. Check what would be sent, without
+sending or writing (the sample is made up; without `-TranscriptPath` it reads the sessions of the last 7 days):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\token-report\report.ps1 -DryRun -AsOf 2026-12-16T12:00:00Z -TranscriptPath tools\token-report\sample\5a3c1e70-0000-4000-8000-00000000c0de.jsonl
+```
+
+- Claude Code waits for a `SessionEnd` hook when it closes, so `report.ps1` hands the input to a hidden process of its own and
+  returns in about 0.3 s. Those processes run one at a time (the `lock` file).
+- Before it waits for the lock, a process saves its ending session as `outbox\<session>.<time>.ending`, with nothing written after the
+  hook started: the session may be resumed meanwhile. Without the lock it may only add that file. The next process with the lock makes
+  it the session's report (`.json`), unless a later one is there; a report's file time is the time up to which it covers the session.
+- The ending session is sent first, then the rest of `outbox\` and every other session changed in the last 7 days. Sessions
+  written in the last 10 minutes wait for a later run: they may hold half a message, and the API never replaces one.
+- A 400 or 403 moves the report to `failed\`. It is not sent again unless its session goes on; to retry, move the file back to
+  `outbox\`. Any other failure, 401 too, keeps it in `outbox\`. `last-run.log` has the API's answers to the last run.
+- `TokenUsageReportRules` refuses a whole report over one message, so the script drops or splits what it would refuse: change both together.
+- The project is `owner/repo` of `origin`, else the folder name. For a swept session the folder is the last `cwd` in its transcript.
+- Compacting a conversation also uses tokens, but its record has no message id, so it is not reported.
+- The installer changes only its own entry in `~/.claude/settings.json`, and leaves a `.bak` copy beside it. It refuses a file that is not valid JSON.
+- Keep the scripts ASCII. The tests (Pester 3.4) run them as processes with a temporary `USERPROFILE` and a local HTTP stub.
 
 ## Menu (`GET /api/menu`, the sidebar)
 

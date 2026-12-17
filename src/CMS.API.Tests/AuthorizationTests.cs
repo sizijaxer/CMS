@@ -30,6 +30,7 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
         "/api/courses", "/api/lookups/app-roles", "/api/lookups/promotions?promoCode=x", "/api/auth/me",
         "/api/row-audits?tableName=Course&pkid=1", "/api/menu",
         "/api/menu-groups", "/api/menu-authorizations", "/api/lookups/menu-pages", "/api/auth/report-key",
+        "/api/token-usages?dateFrom=2026-12-01&dateTo=2026-12-31",
     ];
 
     [Fact]
@@ -62,7 +63,7 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
     }
 
     [Fact]
-    public void Only_role_user_and_menu_management_requires_the_Admin_role()
+    public void Only_role_user_and_menu_management_and_token_usage_require_the_Admin_role()
     {
         var withRoles = fixture.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .Where(e => e.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(a => !string.IsNullOrEmpty(a.Roles)))
@@ -79,13 +80,14 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
                 "MenuGroups.Create", "MenuGroups.Delete", "MenuGroups.Get", "MenuGroups.GetAll", "MenuGroups.Move",
                 "MenuGroups.Update",
                 "MenuItems.Create", "MenuItems.Delete", "MenuItems.Get", "MenuItems.Move", "MenuItems.Update",
+                "TokenUsages.Get",
             ],
             withRoles.Order(StringComparer.Ordinal));
     }
 
     /// <summary>
     /// The report key is the one credential that is not a JWT. Each endpoint that accepts it is listed here, and it
-    /// accepts nothing else. The token usage report (#14) will be the only one.
+    /// accepts nothing else.
     /// </summary>
     [Fact]
     public void Endpoints_that_accept_a_report_key_are_listed()
@@ -96,7 +98,7 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
             .Select(e => e.Metadata.GetMetadata<ControllerActionDescriptor>())
             .Select(a => $"{a!.ControllerName}.{a.ActionName}");
 
-        Assert.Empty(withReportKey);
+        Assert.Equal(["TokenUsageReports.Report"], withReportKey);
     }
 
     [Theory]
@@ -117,6 +119,7 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
     [InlineData("GET", "/api/lookups/app-users")]
     [InlineData("GET", "/api/menu-authorizations")]
     [InlineData("PUT", "/api/menu-authorizations")]
+    [InlineData("GET", "/api/token-usages?dateFrom=2026-12-01&dateTo=2026-12-31")]
     public async Task Admin_only_endpoint_is_403_for_other_roles_and_saves_nothing(string method, string url)
     {
         var before = await RolesAndUsers();
