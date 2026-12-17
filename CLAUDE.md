@@ -54,6 +54,10 @@ Import-Module Pester -RequiredVersion 3.4.0 ; Invoke-Pester tools\token-report  
 - AppRole, AppUser, Course, FeaturedPromoItem, Auth (login, tokens, roles, profile, passwords): `docs/feature-notes.md`.
 - Ports, test and scratch databases, versions, what is not implemented: `docs/setup-notes.md`.
 
+## gstack
+
+Use the `/browse` skill from gstack for all web browsing. Never use `mcp__claude-in-chrome__*` tools.
+
 ## Agent skills
 
 ### Issue tracker
