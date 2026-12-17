@@ -35,14 +35,14 @@
 >
   <ng-template #header>
     <tr>
-      <th pSortableColumn="pkid" class="narrow">主代碼 <p-sortIcon field="pkid" /></th>
-      <th pSortableColumn="description">狀態說明 <p-sortIcon field="description" /></th>
+      <th scope="col" pSortableColumn="pkid" class="narrow">主代碼 <p-sortIcon field="pkid" /></th>
+      <th scope="col" pSortableColumn="description">狀態說明 <p-sortIcon field="description" /></th>
       @for (flag of flags; track flag.field) {
-        <th [pSortableColumn]="flag.field" class="narrow center">
+        <th scope="col" [pSortableColumn]="flag.field" class="narrow center">
           {{ flag.label }} <p-sortIcon [field]="flag.field" />
         </th>
       }
-      <th class="narrow center">操作</th>
+      <th scope="col" class="narrow center">操作</th>
     </tr>
   </ng-template>
   <ng-template #body let-status>

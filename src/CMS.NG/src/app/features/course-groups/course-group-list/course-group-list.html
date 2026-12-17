@@ -35,15 +35,15 @@
 >
   <ng-template #header>
     <tr>
-      <th pSortableColumn="pkid" class="narrow">主代碼 <p-sortIcon field="pkid" /></th>
-      <th pSortableColumn="description">群組名稱 <p-sortIcon field="description" /></th>
-      <th pSortableColumn="courseCount" class="narrow center">
+      <th scope="col" pSortableColumn="pkid" class="narrow">主代碼 <p-sortIcon field="pkid" /></th>
+      <th scope="col" pSortableColumn="description">群組名稱 <p-sortIcon field="description" /></th>
+      <th scope="col" pSortableColumn="courseCount" class="narrow center">
         課程數 <p-sortIcon field="courseCount" />
       </th>
-      <th pSortableColumn="partnerCourseGroupCount" class="wide center">
+      <th scope="col" pSortableColumn="partnerCourseGroupCount" class="wide center">
         合作廠商課程群組數 <p-sortIcon field="partnerCourseGroupCount" />
       </th>
-      <th class="narrow center">操作</th>
+      <th scope="col" class="narrow center">操作</th>
     </tr>
   </ng-template>
   <ng-template #body let-group>

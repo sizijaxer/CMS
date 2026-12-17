@@ -35,17 +35,17 @@
 >
   <ng-template #header>
     <tr>
-      <th pSortableColumn="pkid" class="narrow">主代碼 <p-sortIcon field="pkid" /></th>
-      <th pSortableColumn="roleId">角色代碼 <p-sortIcon field="roleId" /></th>
-      <th pSortableColumn="roleName">角色名稱 <p-sortIcon field="roleName" /></th>
-      <th pSortableColumn="permissionLevel" class="narrow center">
+      <th scope="col" pSortableColumn="pkid" class="narrow">主代碼 <p-sortIcon field="pkid" /></th>
+      <th scope="col" pSortableColumn="roleId">角色代碼 <p-sortIcon field="roleId" /></th>
+      <th scope="col" pSortableColumn="roleName">角色名稱 <p-sortIcon field="roleName" /></th>
+      <th scope="col" pSortableColumn="permissionLevel" class="narrow center">
         權限等級 <p-sortIcon field="permissionLevel" />
       </th>
-      <th pSortableColumn="description" class="wide">描述 <p-sortIcon field="description" /></th>
-      <th pSortableColumn="userCount" class="narrow center">
+      <th scope="col" pSortableColumn="description" class="wide">描述 <p-sortIcon field="description" /></th>
+      <th scope="col" pSortableColumn="userCount" class="narrow center">
         使用者數 <p-sortIcon field="userCount" />
       </th>
-      <th class="narrow center">操作</th>
+      <th scope="col" class="narrow center">操作</th>
     </tr>
   </ng-template>
   <ng-template #body let-role>
