@@ -115,7 +115,7 @@ function validate(field: EditableField, value: DraftValue, course: CourseListIte
     case 'scheduleOn':
     case 'scheduleOff': {
       const label = field === 'scheduleOn' ? '上架日期' : '下架日期';
-      if (!(value instanceof Date) || isNaN(value.getTime())) return `請輸入有效的${label}`;
+      if (!(value instanceof Date) || Number.isNaN(value.getTime())) return `請輸入有效的${label}`;
       const iso = toIsoDate(value);
       if (field === 'scheduleOn' && iso > course.scheduleOff) return '上架日期不可晚於下架日期';
       if (field === 'scheduleOff' && iso < course.scheduleOn) return '下架日期不可早於上架日期';
