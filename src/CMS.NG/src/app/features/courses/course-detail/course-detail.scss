@@ -41,3 +41,26 @@ dd {
   background: #eef2f7;
   border-radius: 999px;
 }
+
+.actions {
+  flex-wrap: wrap;
+}
+
+/* The line under the buttons: how to save the PDF, or why it cannot be exported. */
+.export-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: #64748b;
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+/* While the customer sheet is on the page, print only the sheet (see styles.scss). */
+@media print {
+  :host:has(app-course-print-sheet) {
+    .page-header,
+    .card {
+      display: none;
+    }
+  }
+}

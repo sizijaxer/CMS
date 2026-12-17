@@ -30,6 +30,13 @@ Reference implementation for new features: list with filters, view, add, edit, d
 - Delete is refused (409) while `CourseFAQ`, `CourseRelatedLink` or `HotCourse` rows exist. `CourseInCertification`
   and `CourseJobCategories` cascade. `CourseRecomm` is neither checked nor touched.
 - The text columns (`Outline`, `Objective`, `Note`, ...) hold HTML in places. The detail page shows them as plain text.
+- 匯出 PDF prints a customer sheet from the browser (`docs/designs/course-pdf.md`). Only 上架中 (`PublishStatus` pkid 2) within its dates
+  can be exported; a new published status would need `ON_SALE_STATUS_PKID` changed. While such a course is open, Ctrl+P
+  prints the sheet too, so its internal page can no longer be printed.
+- `htmlToText` knows a fixed list of tags (`KNOWN_TAGS`); any other `<...>` prints as text. To see the tags in use, read only:
+  `SELECT pkid, CourseId FROM Course WHERE Outline LIKE '%<[a-z]%'`, and the same for the other text columns.
+- If 匯出 PDF opens no print dialog: use desktop Chrome or Edge, try Ctrl+P, then check whether a browser policy turns printing
+  off. Trying again is safe, as the export writes nothing.
 - The list endpoint leaves the long text out (about 2.4 MB in total); `GET /api/courses/{id}` returns it.
 - One existing course (`NINS-1`) has a 下架日期 before its 上架日期, which the API refuses on save.
 - The list edits cells in place: double-click opens the editor, leaving it (or Enter) saves, Escape cancels. 主代碼,

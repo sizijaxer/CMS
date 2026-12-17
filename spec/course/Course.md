@@ -484,4 +484,15 @@ Each has a default, which is what the spec above describes.
 3. **`ScheduleOff` before `ScheduleOn`.** Default: refused, as it can only be a mistake. One existing course, `NINS-1` (pkid 1980: 2023-02-17 to 2013-12-17), already breaks the rule, so saving it will require fixing its dates first. The alternative is not to check.
 4. **Default sort.** Default: `DisplayOrder ASC, pkid DESC` (the `/crud` rule). `sample1.spec.md` says `CourseId ASC` instead.
 
-Not in this spec, although `sample1.spec.md` describes them: the copy-course action, the inline related-link and recommended-course panels, the QR code and the PDF print. They belong with the child features.
+Not in this spec, although `sample1.spec.md` describes them: the copy-course action and the inline related-link and recommended-course panels. They belong with the child features.
+
+---
+
+## PDF for customers (匯出 PDF)
+
+Design, print rules, tests and manual checklist: `docs/designs/course-pdf.md`. Frontend only; no API or database change.
+
+- 匯出 PDF on the detail page, between 返回 and 編輯, calls `window.print()`; the user picks 「另存為 PDF」. The suggested file name is the `CourseId`.
+- Enabled only when `PublishStatus_pkid` is 2 (上架中) and today is within 上架日期 to 下架日期, both included. Otherwise it is disabled, with the reason under the buttons.
+- `CoursePrintSheet` (`features/courses/course-print-sheet/`) holds the A4 sheet. It has the customer fields only, with the labels of the public course page; empty fields are left out. 備註, 其他資訊, the codes, dates, status, group, credit and counts are never printed.
+- `htmlToText` (`core/utils/html-to-text.util.ts`) turns the long text columns into plain text.
