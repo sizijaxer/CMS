@@ -9,7 +9,7 @@ namespace CMS.API.Repositories;
 /// <summary>One message ready to store: checked, with its time in UTC and its date in Taipei.</summary>
 public record TokenUsageMessageRow(
     string MessageId, string Model, DateTime UsageTime, DateOnly UsageDate,
-    long InputTokens, long CacheCreationTokens, long CacheReadTokens, long OutputTokens);
+    long InputTokens, long CacheCreationTokens, long CacheCreation1hTokens, long CacheReadTokens, long OutputTokens);
 
 public interface ITokenUsageReportRepository
 {
@@ -39,6 +39,7 @@ public class TokenUsageReportRepository(IDbConnectionFactory db) : ITokenUsageRe
                 UsageDate date NOT NULL,
                 InputTokens bigint NOT NULL,
                 CacheCreationTokens bigint NOT NULL,
+                CacheCreation1hTokens bigint NOT NULL,
                 CacheReadTokens bigint NOT NULL,
                 OutputTokens bigint NOT NULL)
             """, transaction: transaction);
@@ -64,17 +65,19 @@ public class TokenUsageReportRepository(IDbConnectionFactory db) : ITokenUsageRe
 
         var added = await connection.ExecuteAsync("""
             INSERT INTO TokenUsageMessage (MessageId, SessionId, UserId, Project, Model, UsageTime, UsageDate,
-                InputTokens, CacheCreationTokens, CacheReadTokens, OutputTokens, CostUsd)
+                InputTokens, CacheCreationTokens, CacheCreation1hTokens, CacheReadTokens, OutputTokens, CostUsd)
             SELECT r.MessageId, @sessionId, @userId, @project, r.Model, r.UsageTime, r.UsageDate,
-                r.InputTokens, r.CacheCreationTokens, r.CacheReadTokens, r.OutputTokens,
-                -- Counts are at most 10 digits (TokenUsageReport.MaxTokens), which keeps the sum inside decimal(38).
+                r.InputTokens, r.CacheCreationTokens, r.CacheCreation1hTokens, r.CacheReadTokens, r.OutputTokens,
+                -- Counts are at most 10 digits (TokenUsageReport.MaxTokens), which keeps the sum inside decimal(38):
+                -- five products of decimal(29, 6) add up to decimal(33, 6).
                 (CAST(r.InputTokens AS decimal(10, 0)) * p.InputPerMTok
-                    + CAST(r.CacheCreationTokens AS decimal(10, 0)) * p.CacheWritePerMTok
+                    + CAST(r.CacheCreationTokens - r.CacheCreation1hTokens AS decimal(10, 0)) * p.CacheWritePerMTok
+                    + CAST(r.CacheCreation1hTokens AS decimal(10, 0)) * p.CacheWrite1hPerMTok
                     + CAST(r.CacheReadTokens AS decimal(10, 0)) * p.CacheReadPerMTok
                     + CAST(r.OutputTokens AS decimal(10, 0)) * p.OutputPerMTok) / 1000000
             FROM #Report r
             OUTER APPLY (
-                SELECT TOP (1) InputPerMTok, CacheWritePerMTok, CacheReadPerMTok, OutputPerMTok
+                SELECT TOP (1) InputPerMTok, CacheWritePerMTok, CacheWrite1hPerMTok, CacheReadPerMTok, OutputPerMTok
                 FROM ModelPrice
                 WHERE Model = r.Model AND EffectiveDate <= r.UsageDate
                 ORDER BY EffectiveDate DESC) p
@@ -94,12 +97,13 @@ public class TokenUsageReportRepository(IDbConnectionFactory db) : ITokenUsageRe
         table.Columns.Add("UsageDate", typeof(DateTime));
         table.Columns.Add("InputTokens", typeof(long));
         table.Columns.Add("CacheCreationTokens", typeof(long));
+        table.Columns.Add("CacheCreation1hTokens", typeof(long));
         table.Columns.Add("CacheReadTokens", typeof(long));
         table.Columns.Add("OutputTokens", typeof(long));
         foreach (var m in messages)
         {
             table.Rows.Add(m.MessageId, m.Model, m.UsageTime, m.UsageDate.ToDateTime(TimeOnly.MinValue),
-                m.InputTokens, m.CacheCreationTokens, m.CacheReadTokens, m.OutputTokens);
+                m.InputTokens, m.CacheCreationTokens, m.CacheCreation1hTokens, m.CacheReadTokens, m.OutputTokens);
         }
         return table;
     }

@@ -62,6 +62,15 @@ function Get-Message($Entry) {
     $counts = [long[]]($usage['input_tokens'], $usage['cache_creation_input_tokens'], $usage['cache_read_input_tokens'], $usage['output_tokens'])
     if (($counts -lt 0) -or ($counts -gt 1000000000) -or -not ($counts -gt 0)) { return }
 
+    # How many of the cache writes are kept for 1 hour. 0, the cheaper price, if the entry does not say, or says what cannot
+    # be: the message's other counts are still good.
+    $write1h = 0
+    $detail = $usage['cache_creation']
+    if ($detail -is [Collections.IDictionary]) {
+        $value = $detail['ephemeral_1h_input_tokens']
+        if (($value -is [int] -or $value -is [long]) -and $value -ge 0 -and $value -le $counts[1]) { $write1h = $value }
+    }
+
     $time = [DateTimeOffset]::MinValue
     if (-not [DateTimeOffset]::TryParse([string]$Entry['timestamp'], $Invariant, 'AssumeUniversal', [ref]$time)) { return }
     if ($time -lt $Earliest -or $time -gt $Now) { return }
@@ -69,7 +78,8 @@ function Get-Message($Entry) {
     [ordered]@{
         messageId = $message['id']; model = $message['model']
         usageTime = $time.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", $Invariant)
-        inputTokens = $counts[0]; cacheCreationTokens = $counts[1]; cacheReadTokens = $counts[2]; outputTokens = $counts[3]
+        inputTokens = $counts[0]; cacheCreationTokens = $counts[1]; cacheCreation1hTokens = $write1h
+        cacheReadTokens = $counts[2]; outputTokens = $counts[3]
     }
 }
 

@@ -48,7 +48,8 @@ public class TokenUsageReportsController(ITokenUsageReportRepository repository,
         var usageTime = message.UsageTimeUtc!.Value;
         return new TokenUsageMessageRow(
             message.MessageId!, message.Model!, usageTime, TaipeiTime.DateOf(usageTime), message.InputTokens!.Value,
-            message.CacheCreationTokens!.Value, message.CacheReadTokens!.Value, message.OutputTokens!.Value);
+            message.CacheCreationTokens!.Value, message.CacheCreation1hTokens!.Value, message.CacheReadTokens!.Value,
+            message.OutputTokens!.Value);
     }
 
     private ObjectResult Refused(string detail) => Problem(detail: detail, statusCode: StatusCodes.Status400BadRequest);

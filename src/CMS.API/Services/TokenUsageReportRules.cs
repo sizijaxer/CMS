@@ -47,6 +47,9 @@ public static class TokenUsageReportRules
             ?? TextFault("Model", message.Model, 100)
             ?? CountFault("InputTokens", message.InputTokens)
             ?? CountFault("CacheCreationTokens", message.CacheCreationTokens)
+            ?? CountFault("CacheCreation1hTokens", message.CacheCreation1hTokens)
+            ?? (message.CacheCreation1hTokens > message.CacheCreationTokens
+                ? "CacheCreation1hTokens 不可超過 CacheCreationTokens" : null)
             ?? CountFault("CacheReadTokens", message.CacheReadTokens)
             ?? CountFault("OutputTokens", message.OutputTokens);
     }

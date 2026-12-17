@@ -79,7 +79,10 @@ Token usage report (`POST /api/token-usages`, report key only; spec `spec/custom
 - Stores one `TokenUsageMessage` per message for the key's owner and answers `{ added, skipped }`. A stored `MessageId` is
   skipped, never replaced. No RowAudit (`docs/adr/0003`).
 - `TaipeiTime` (fixed UTC+8, from `TimeProvider`) gives the usage date and "today". `CostUsd` uses the latest `ModelPrice`
-  on or before that date, else NULL; every cache write is charged at `CacheWritePerMTok`.
+  on or before that date, else NULL.
+- Cache writes have two prices: `CacheWritePerMTok` for those kept 5 minutes (1.25x input) and `CacheWrite1hPerMTok` for
+  those kept 1 hour (2x input). `cacheCreationTokens` counts both; `cacheCreation1hTokens`, required, is the 1-hour part of
+  it. Rows stored before the split hold 0 there and keep their cost.
 - Any fault refuses the whole report: 400 with a Chinese `detail` (`TokenUsageReportRules`; `UnreadableBodyFilter` for a body
   that cannot be read). Each token count is at most 1,000,000,000, so costs and totals cannot overflow.
 - Repeated ids are found in SQL, because the column ignores case, width and trailing spaces. An application lock takes one
@@ -114,6 +117,8 @@ sending or writing (the sample is made up; without `-TranscriptPath` it reads th
 powershell -ExecutionPolicy Bypass -File tools\token-report\report.ps1 -DryRun -AsOf 2026-12-16T12:00:00Z -TranscriptPath tools\token-report\sample\5a3c1e70-0000-4000-8000-00000000c0de.jsonl
 ```
 
+- 1-hour cache writes come from `usage.cache_creation.ephemeral_1h_input_tokens`. If that is missing, not a whole number,
+  negative or above the cache write total, the hook reports 0 and keeps the message: its cost is then at the lower price.
 - Claude Code waits for a `SessionEnd` hook when it closes, so `report.ps1` hands the input to a hidden process of its own and
   returns in about 0.3 s. Those processes run one at a time (the `lock` file).
 - The ending session is sent first, then the rest of `outbox\` and every other session changed in the last 7 days. Sessions

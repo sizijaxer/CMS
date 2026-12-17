@@ -31,7 +31,10 @@ public class TokenUsageReportMessage
     private static DateTime Cut(DateTime time) => time.AddTicks(-(time.Ticks % TimeSpan.TicksPerMillisecond));
 
     public long? InputTokens { get; set; }
+    /// <summary>All cache writes, whatever their lifetime.</summary>
     public long? CacheCreationTokens { get; set; }
+    /// <summary>The part of <see cref="CacheCreationTokens"/> that is kept for 1 hour, which has its own price.</summary>
+    public long? CacheCreation1hTokens { get; set; }
     public long? CacheReadTokens { get; set; }
     public long? OutputTokens { get; set; }
 }
