@@ -124,7 +124,7 @@ Build in this order:
      only once the record is loaded
    - Primary-Foreign link buttons if spec has them
 10. **Form component** — `{NG_PROJECT}/src/app/features/{table-plural}/{table-kebab}-form/`
-    - Reactive Forms; `forkJoin` for parallel lookups; sticky `p-toolbar`
+    - Reactive Forms; `forkJoin` for parallel lookups; buttons in `.page-header`
     - `<app-row-audit-badge>` (`RowAuditBadge`) right after the `<h1>` in `.page-header`,
       only once the record is loaded
 11. **Lazy route** — add to `{NG_PROJECT}/src/app/app.routes.ts`, inside the
