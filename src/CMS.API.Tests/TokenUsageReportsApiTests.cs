@@ -80,6 +80,7 @@ public class TokenUsageReportsApiTests(TokenUsageReportFixture fixture)
             ["usageTime"] = Noon,
             ["inputTokens"] = 1,
             ["cacheCreationTokens"] = 2,
+            ["cacheCreation1hTokens"] = 0,
             ["cacheReadTokens"] = 3,
             ["outputTokens"] = 4,
         };
@@ -109,7 +110,7 @@ public class TokenUsageReportsApiTests(TokenUsageReportFixture fixture)
     private sealed record Row(
         string MessageId, Guid SessionId, string UserId, string Project, string Model, DateTime UsageTime,
         DateTime UsageDate, long InputTokens, long CacheCreationTokens, long CacheReadTokens, long OutputTokens,
-        decimal? CostUsd);
+        decimal? CostUsd, long CacheCreation1hTokens);
 
     // There is no endpoint yet that reads single messages, so stored rows are read from the database.
     private async Task<List<Row>> Rows()
@@ -125,14 +126,15 @@ public class TokenUsageReportsApiTests(TokenUsageReportFixture fixture)
     {
         await AssertStored(
             Report(
-                Message("msg_1", ("inputTokens", 10), ("cacheCreationTokens", 20), ("cacheReadTokens", 30), ("outputTokens", 40)),
+                Message("msg_1", ("inputTokens", 10), ("cacheCreationTokens", 20), ("cacheCreation1hTokens", 15),
+                    ("cacheReadTokens", 30), ("outputTokens", 40)),
                 Message("msg_2", ("model", "claude-haiku-5-5"))),
             added: 2, skipped: 0);
 
         var rows = await Rows();
         Assert.Equal(
             new Row("msg_1", Guid.Parse(Session), "helen", "sizijaxer/cms", "claude-opus-5-5",
-                new DateTime(2030, 3, 10, 4, 0, 0), new DateTime(2030, 3, 10), 10, 20, 30, 40, null),
+                new DateTime(2030, 3, 10, 4, 0, 0), new DateTime(2030, 3, 10), 10, 20, 30, 40, null, 15),
             rows[0]);
         Assert.Equal(("msg_2", "claude-haiku-5-5"), (rows[1].MessageId, rows[1].Model));
     }
@@ -246,13 +248,14 @@ public class TokenUsageReportsApiTests(TokenUsageReportFixture fixture)
     // ---- cost ----
 
     private async Task AddPrice(
-        string model, string effectiveDate, decimal input, decimal cacheWrite, decimal cacheRead, decimal output)
+        string model, string effectiveDate, decimal input, decimal cacheWrite, decimal cacheRead, decimal output,
+        decimal cacheWrite1h = 0)
     {
         await using var connection = fixture.Connect();
         await connection.ExecuteAsync("""
-            INSERT INTO ModelPrice (Model, EffectiveDate, InputPerMTok, CacheWritePerMTok, CacheReadPerMTok, OutputPerMTok)
-            VALUES (@model, @effectiveDate, @input, @cacheWrite, @cacheRead, @output)
-            """, new { model, effectiveDate, input, cacheWrite, cacheRead, output });
+            INSERT INTO ModelPrice (Model, EffectiveDate, InputPerMTok, CacheWritePerMTok, CacheWrite1hPerMTok, CacheReadPerMTok, OutputPerMTok)
+            VALUES (@model, @effectiveDate, @input, @cacheWrite, @cacheWrite1h, @cacheRead, @output)
+            """, new { model, effectiveDate, input, cacheWrite, cacheWrite1h, cacheRead, output });
     }
 
     [Fact]
@@ -270,6 +273,21 @@ public class TokenUsageReportsApiTests(TokenUsageReportFixture fixture)
 
         // 4 + 10 + 2 + 2, and 0.000012 + 0.005 + 0.0000042 + 0.00014 rounded to six places.
         Assert.Equal([18m, 0.005156m], (await Rows()).Select(r => r.CostUsd));
+    }
+
+    [Theory]
+    [InlineData(2_000_000, 500_000, 11.5)] // 1.5M at 5 and 0.5M at 8
+    [InlineData(2_000_000, 0, 10)]
+    [InlineData(2_000_000, 2_000_000, 16)]
+    public async Task One_hour_cache_writes_are_charged_at_their_own_price(int cacheCreation, int oneHour, decimal cost)
+    {
+        await AddPrice("claude-opus-5-5", "2030-01-01", input: 0, cacheWrite: 5, cacheRead: 0, output: 0, cacheWrite1h: 8);
+
+        await AssertStored(
+            Report(Message("msg_1", ("cacheCreationTokens", cacheCreation), ("cacheCreation1hTokens", oneHour))),
+            added: 1, skipped: 0);
+
+        Assert.Equal(cost, Assert.Single(await Rows()).CostUsd);
     }
 
     [Fact]
@@ -366,6 +384,7 @@ public class TokenUsageReportsApiTests(TokenUsageReportFixture fixture)
     [Theory]
     [InlineData("inputTokens")]
     [InlineData("cacheCreationTokens")]
+    [InlineData("cacheCreation1hTokens")]
     [InlineData("cacheReadTokens")]
     [InlineData("outputTokens")]
     public async Task A_missing_negative_or_impossible_token_count_is_refused(string field)
@@ -377,17 +396,23 @@ public class TokenUsageReportsApiTests(TokenUsageReportFixture fixture)
     }
 
     [Fact]
+    public Task More_1_hour_cache_writes_than_cache_writes_are_refused() =>
+        AssertRefused(
+            Report(Message("msg_1"), Message("msg_2", ("cacheCreationTokens", 20), ("cacheCreation1hTokens", 21))),
+            "第 2 則訊息：CacheCreation1hTokens 不可超過 CacheCreationTokens");
+
+    [Fact]
     public async Task The_largest_token_counts_accepted_can_be_priced_and_totalled()
     {
-        await AddPrice("claude-opus-5-5", "2030-01-01", 10, 10, 10, 50);
+        await AddPrice("claude-opus-5-5", "2030-01-01", 10, 10, 10, 50, cacheWrite1h: 20);
         const int max = 1_000_000_000;
 
         await AssertStored(
-            Report(Message("msg_1", ("inputTokens", max), ("cacheCreationTokens", max), ("cacheReadTokens", max),
-                ("outputTokens", max))),
+            Report(Message("msg_1", ("inputTokens", max), ("cacheCreationTokens", max),
+                ("cacheCreation1hTokens", max / 2), ("cacheReadTokens", max), ("outputTokens", max))),
             added: 1, skipped: 0);
 
-        Assert.Equal(80_000m, Assert.Single(await Rows()).CostUsd);
+        Assert.Equal(85_000m, Assert.Single(await Rows()).CostUsd);
     }
 
     [Theory]

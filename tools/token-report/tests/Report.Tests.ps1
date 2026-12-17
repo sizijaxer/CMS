@@ -24,7 +24,7 @@ Describe 'Token report hook' {
 
     It 'sends the ending session to the API with the report key' {
         $result = Invoke-SessionEnd @(
-            (New-UsageLine $Ending 'msg_A' -Model 'claude-opus-5-5' -In 1 -Write 2 -Read 3 -Out 4))
+            (New-UsageLine $Ending 'msg_A' -Model 'claude-opus-5-5' -In 1 -Write 20 -Write1h 15 -Read 3 -Out 4))
 
         $result.ExitCode | Should Be 0
         $result.Output + $result.Error | Should BeNullOrEmpty
@@ -39,7 +39,7 @@ Describe 'Token report hook' {
         $message = $request.Body.messages[0]
         $message.messageId | Should Be 'msg_A'
         $message.model | Should Be 'claude-opus-5-5'
-        "$($message.inputTokens) $($message.cacheCreationTokens) $($message.cacheReadTokens) $($message.outputTokens)" | Should Be '1 2 3 4'
+        "$($message.inputTokens) $($message.cacheCreationTokens) $($message.cacheCreation1hTokens) $($message.cacheReadTokens) $($message.outputTokens)" | Should Be '1 20 15 3 4'
     }
 
     # The messages sent for a session, over all its requests, as "id output".
@@ -53,6 +53,26 @@ Describe 'Token report hook' {
             (New-UsageLine $Ending 'msg_A' -Out 5), (New-UsageLine $Ending 'msg_A' -Out 90), (New-UsageLine $Ending 'msg_A' -Out 7),
             (New-UsageLine $Ending 'msg_B' -Out 8))
         Get-Sent | Should Be 'msg_A 90, msg_B 8'
+    }
+
+    It 'reports 0 tokens of 1-hour cache writes when the transcript does not say, or not credibly, and keeps the message' {
+        $line = New-UsageLine $Ending 'msg_ID' -Write 20 -Write1h 15
+        $detail = '"cache_creation":{"ephemeral_5m_input_tokens":5,"ephemeral_1h_input_tokens":15}'
+        $line.Contains($detail) | Should Be $true
+        $lines = @($line.Replace('msg_ID', 'msg_whole'), $line.Replace('msg_ID', 'msg_none').Replace(",$detail", ''))
+        $odd = 'null', '"many"', '"15"', 'true', '1.5', '-1', '21', '99999999999999999999', '{}', '[15]'
+        $lines += 0..9 | ForEach-Object { $line.Replace('msg_ID', "msg_odd$_").Replace('tokens":15', "tokens`":$($odd[$_])") }
+        $lines += $line.Replace('msg_ID', 'msg_text').Replace($detail, '"cache_creation":"15"')
+        $lines += $line.Replace('msg_ID', 'msg_all').Replace($detail, '"cache_creation":{"ephemeral_1h_input_tokens":20}')
+        $null = Invoke-SessionEnd $lines
+        $messages = $stub.Requests[0].Body.messages
+        @($messages).Count | Should Be 14
+        @($messages | Where-Object { $_.cacheCreationTokens -ne 20 }).Count | Should Be 0
+        # Read from the text: a missing count and a null would both read as nothing from the parsed body.
+        $sent = [regex]::Matches($stub.Requests[0].Text, '"messageId":"([^"]+)"[^}]*"cacheCreation1hTokens":([^,}]+)')
+        @($sent).Count | Should Be 14
+        ($sent | Where-Object { $_.Groups[2].Value -ne '0' } | ForEach-Object { "$($_.Groups[1].Value) $($_.Groups[2].Value)" }) -join ', ' |
+            Should Be 'msg_whole 15, msg_all 20'
     }
 
     It 'counts subagents with the session that started them' {
@@ -469,9 +489,10 @@ Describe 'Token report hook' {
             $report = $result.Output | ConvertFrom-Json
             $report.sessionId | Should Be '5a3c1e70-0000-4000-8000-00000000c0de'
             $report.project | Should Be 'sample-shop'
-            ($report.messages | ForEach-Object { "$($_.messageId) $($_.usageTime) $($_.outputTokens)" }) -join ', ' | Should Be (
-                'msg_sample_1 2026-12-15T15:58:07.200Z 210, msg_sample_2 2026-12-15T16:01:30.000Z 95, ' +
-                'msg_sample_sub_1 2026-12-15T15:59:10.000Z 40')
+            ($report.messages | ForEach-Object {
+                "$($_.messageId) $($_.usageTime) $($_.cacheCreationTokens)/$($_.cacheCreation1hTokens) $($_.outputTokens)" }) -join ', ' | Should Be (
+                'msg_sample_1 2026-12-15T15:58:07.200Z 3000/3000 210, msg_sample_2 2026-12-15T16:01:30.000Z 400/300 95, ' +
+                'msg_sample_sub_1 2026-12-15T15:59:10.000Z 900/0 40')
             $stub.Requests.Count | Should Be 0
             Test-Path -LiteralPath (Join-Path $userProfile '.cms-token-report') | Should Be $false
         }

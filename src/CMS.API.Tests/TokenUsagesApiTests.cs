@@ -24,9 +24,9 @@ public class TokenUsagesApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFi
         await using var connection = fixture.Connect();
         await connection.ExecuteAsync("""
             INSERT INTO TokenUsageMessage (MessageId, SessionId, UserId, Project, Model, UsageTime, UsageDate,
-                InputTokens, CacheCreationTokens, CacheReadTokens, OutputTokens, CostUsd)
+                InputTokens, CacheCreationTokens, CacheCreation1hTokens, CacheReadTokens, OutputTokens, CostUsd)
             VALUES (@messageId, NEWID(), @userId, @project, @model, @usageDate, @usageDate,
-                @input, @cacheWrite, @cacheRead, @output, @cost)
+                @input, @cacheWrite, @cacheWrite, @cacheRead, @output, @cost)
             """, new { messageId, userId, project, model, usageDate, input, cacheWrite, cacheRead, output, cost });
     }
 

@@ -90,7 +90,9 @@ function Invoke-Hook([string]$UserProfile, [string]$InputText) {
 function New-UsageLine {
     param(
         [string]$SessionId, [string]$MessageId, $Time = [DateTime]::UtcNow.AddHours(-1), [string]$Cwd = 'C:\no-such-folder\shop',
-        [string]$Model = 'claude-sonnet-5-5', [long]$In = 10, [long]$Write = 20, [long]$Read = 30, [long]$Out = 40, $Content = 'made up')
+        [string]$Model = 'claude-sonnet-5-5', [long]$In = 10, [long]$Write = 20, [long]$Read = 30, [long]$Out = 40, $Content = 'made up',
+        # The part of -Write that is kept for 1 hour.
+        [long]$Write1h = 0)
     if ($Time -is [DateTime]) { $Time = $Time.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", [Globalization.CultureInfo]::InvariantCulture) }
     ConvertTo-Json -Compress -Depth 10 -InputObject ([ordered]@{
         type = 'assistant'; timestamp = $Time; cwd = $Cwd; sessionId = $SessionId
@@ -98,7 +100,7 @@ function New-UsageLine {
             id = $MessageId; type = 'message'; role = 'assistant'; model = $Model; content = @(@{ type = 'text'; text = $Content })
             usage = [ordered]@{
                 input_tokens = $In; cache_creation_input_tokens = $Write; cache_read_input_tokens = $Read; output_tokens = $Out
-                cache_creation = @{ ephemeral_5m_input_tokens = $Write }
+                cache_creation = [ordered]@{ ephemeral_5m_input_tokens = $Write - $Write1h; ephemeral_1h_input_tokens = $Write1h }
             }
         }
     })
