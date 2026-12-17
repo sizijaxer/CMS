@@ -29,7 +29,7 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
         "/api/app-roles", "/api/app-users", "/api/publish-statuses", "/api/partners", "/api/course-groups",
         "/api/courses", "/api/lookups/app-roles", "/api/lookups/promotions?promoCode=x", "/api/auth/me",
         "/api/row-audits?tableName=Course&pkid=1", "/api/menu",
-        "/api/menu-groups", "/api/menu-authorizations", "/api/lookups/menu-pages",
+        "/api/menu-groups", "/api/menu-authorizations", "/api/lookups/menu-pages", "/api/auth/report-key",
     ];
 
     [Fact]
@@ -81,6 +81,22 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
                 "MenuItems.Create", "MenuItems.Delete", "MenuItems.Get", "MenuItems.Move", "MenuItems.Update",
             ],
             withRoles.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// The report key is the one credential that is not a JWT. Each endpoint that accepts it is listed here, and it
+    /// accepts nothing else. The token usage report (#14) will be the only one.
+    /// </summary>
+    [Fact]
+    public void Endpoints_that_accept_a_report_key_are_listed()
+    {
+        var withReportKey = fixture.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .Where(e => e.Metadata.GetOrderedMetadata<IAuthorizeData>()
+                .Any(a => a.AuthenticationSchemes?.Split(',').Contains(ReportKeyAuthentication.Scheme) == true))
+            .Select(e => e.Metadata.GetMetadata<ControllerActionDescriptor>())
+            .Select(a => $"{a!.ControllerName}.{a.ActionName}");
+
+        Assert.Empty(withReportKey);
     }
 
     [Theory]

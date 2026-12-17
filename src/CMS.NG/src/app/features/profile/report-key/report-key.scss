@@ -1,0 +1,44 @@
+.card {
+  max-width: 480px;
+}
+
+.hint,
+.none {
+  margin: 0 0 1rem;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.key-times {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0 0 1rem;
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.key-value {
+  display: flex;
+  gap: 0.5rem;
+
+  input {
+    flex: 1;
+    font-family: monospace;
+  }
+}
+
+.warning {
+  color: #b45309;
+}
+
+.key-actions {
+  display: flex;
+  gap: 0.5rem;
+}

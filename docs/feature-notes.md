@@ -72,6 +72,7 @@ Default password
   a `defaultPassword` nobody is asked; each login logs a warning.
 - Angular: `authGuard` sends such a user to `/change-password` (no sidebar, no menu request) from every page, then on to the page they
   asked for. `authInterceptor` does the same for the 403. `PasswordForm` is shared with the profile page.
+- A report key is not a JWT, so it keeps working with the default password and after a reset. Managing the key is refused.
 
 Profile and password (the token's `sub`, never the body)
 - `PUT /api/auth/profile` `{ userName }`: trimmed, 1–200 characters. The token's `name` stays old until next login.
@@ -80,6 +81,15 @@ Profile and password (the token's `sub`, never the body)
   `core/utils/password.util.ts` repeats the rule for the form: change both together. It answers like login, with a
   new token for this session; the user's other sessions end.
 - Never answer 401 for a business error: the app treats any 401 as signed out. Inactive users get 404.
+
+Report key (for the Claude Code token usage hook; `docs/adr/0002`)
+- `GET / POST / DELETE /api/auth/report-key`, with the JWT's `sub`: status (exists, created, last used), create or
+  replace (the key, `cmsrk_…`, returned this once), revoke. Inactive users get 404. Shown on 我的資料 by
+  `ReportKey`, which keeps a new key on screen until the page is left.
+- `AppUserReportKey` holds one SHA-256 per user. Deleting a user deletes the key; RowAudit names the key's
+  `UserId`, never the key or hash. `LastUsedTime` is set, and audited, on the first use each day.
+- `ReportKeyAuthenticationHandler` reads `Authorization: ReportKey <key>` only where an endpoint names the scheme;
+  unknown key 401 (`WWW-Authenticate: ReportKey`), inactive owner 403. Tests: `ReportKeyFixture` adds a probe endpoint.
 
 Angular
 - `/login` is the only public route; `/change-password` has its own guard, and the rest sit under `authGuard` (token in session storage `auth.profile`, not past

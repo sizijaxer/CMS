@@ -7,6 +7,7 @@ import { MessageService } from 'primeng/api';
 
 import { authInterceptor } from '../../core/interceptors/auth.interceptor';
 import { CHANGE_PASSWORD_URL, PROFILE_KEY } from '../../core/services/auth.service';
+import { REPORT_KEY_URL } from '../../core/services/report-key.service';
 import { fakeToken, signIn } from '../../core/testing/fake-token';
 import { PASSWORD_POLICY_MESSAGE } from '../../core/utils/password.util';
 import { Profile } from './profile';
@@ -35,6 +36,9 @@ describe('Profile: change password', () => {
     fixture = TestBed.createComponent(Profile);
     element = fixture.nativeElement;
     fixture.detectChanges();
+    backend
+      .expectOne(REPORT_KEY_URL)
+      .flush({ exists: false, createdTime: null, lastUsedTime: null });
   });
 
   afterEach(() => {

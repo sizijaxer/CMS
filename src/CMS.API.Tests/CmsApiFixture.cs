@@ -14,7 +14,7 @@ namespace CMS.API.Tests;
 
 /// <summary>
 /// Hosts the API against a throwaway database built from database/admin.sql, course.sql,
-/// promotion.sql and menu.sql, so the tests run the real SQL without touching the CMS database. Set CMS_TEST_SERVER to use another SQL Server.
+/// promotion.sql, menu.sql and token-usage.sql, so the tests run the real SQL without touching the CMS database. Set CMS_TEST_SERVER to use another SQL Server.
 /// </summary>
 public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -76,7 +76,7 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
         await using var connection = Connect();
         await connection.OpenAsync();
-        foreach (var file in new[] { "admin.sql", "course.sql", "promotion.sql", "menu.sql" })
+        foreach (var file in new[] { "admin.sql", "course.sql", "promotion.sql", "menu.sql", "token-usage.sql" })
             await RunScriptAsync(connection, file);
     }
 
@@ -86,6 +86,14 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         await using var connection = Connect();
         await connection.OpenAsync();
         await RunScriptAsync(connection, "menu.sql", skipExisting: false);
+    }
+
+    /// <summary>Runs database/token-usage.sql (again), as an operator would: after a reset it adds the starting prices.</summary>
+    public async Task RunTokenUsageScriptAsync()
+    {
+        await using var connection = Connect();
+        await connection.OpenAsync();
+        await RunScriptAsync(connection, "token-usage.sql", skipExisting: false);
     }
 
     private static async Task RunScriptAsync(SqlConnection connection, string file, bool skipExisting = true)
@@ -110,12 +118,18 @@ public class CmsApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         }
     }
 
-    /// <summary>Restores the rows every test starts from. The menu is empty: see <see cref="RunMenuScriptAsync"/>.</summary>
+    /// <summary>
+    /// Restores the rows every test starts from. The menu and the prices are empty: see <see cref="RunMenuScriptAsync"/>
+    /// and <see cref="RunTokenUsageScriptAsync"/>.
+    /// </summary>
     public async Task ResetDataAsync()
     {
         await using var connection = Connect();
         await connection.ExecuteAsync("""
             DELETE FROM RowAudit;
+            DELETE FROM TokenUsageMessage;
+            DELETE FROM ModelPrice;
+            DELETE FROM AppUserReportKey;
             DELETE FROM AppRoleMenuItem;
             DELETE FROM MenuItem;
             DELETE FROM MenuGroup;

@@ -1,0 +1,68 @@
+<section class="card" aria-labelledby="report-key-heading">
+  <h2 id="report-key-heading">回報金鑰</h2>
+  <p class="hint">
+    Claude Code 結束工作階段時，用這把金鑰把你的 token 用量回報到 CMS。安裝回報程式時貼上它。
+  </p>
+
+  @if (status(); as status) {
+    @if (status.exists) {
+      <dl class="key-times">
+        <dt>建立時間</dt>
+        <dd>{{ status.createdTime | date: 'yyyy-MM-dd HH:mm' }}</dd>
+        <dt>最後使用</dt>
+        <dd>
+          @if (status.lastUsedTime) {
+            {{ status.lastUsedTime | date: 'yyyy-MM-dd HH:mm' }}
+          } @else {
+            尚未使用
+          }
+        </dd>
+      </dl>
+    } @else {
+      <p class="none">尚未建立回報金鑰。</p>
+    }
+
+    @if (newKey(); as key) {
+      <div class="field">
+        <label for="report-key-value">新的回報金鑰</label>
+        <div class="key-value">
+          <input pInputText id="report-key-value" [value]="key" readonly />
+          <p-button label="複製" icon="pi pi-copy" severity="secondary" (onClick)="copy()" />
+        </div>
+        <small class="warning">
+          <i class="pi pi-exclamation-triangle"></i>
+          這把金鑰只會顯示這一次，離開此頁後就無法再看到。請現在複製並妥善保存。
+        </small>
+      </div>
+    }
+
+    <div class="key-actions">
+      @if (status.exists) {
+        <p-button label="重新產生" icon="pi pi-refresh" [loading]="busy()" (onClick)="create()" />
+        <p-button
+          label="撤銷"
+          icon="pi pi-ban"
+          severity="danger"
+          [outlined]="true"
+          [disabled]="busy()"
+          (onClick)="revoke()"
+        />
+      } @else {
+        <p-button label="建立金鑰" icon="pi pi-key" [loading]="busy()" (onClick)="create()" />
+      }
+    </div>
+  }
+</section>
+
+<p-confirmDialog>
+  <ng-template #message>
+    <i class="pi pi-exclamation-triangle"></i>
+    <span>
+      @if (confirming() === 'replace') {
+        確定要重新產生回報金鑰？舊金鑰會立即失效，已安裝的回報程式要改用新金鑰。
+      } @else {
+        確定要撤銷回報金鑰？使用此金鑰的電腦將無法再回報 token 用量。
+      }
+    </span>
+  </ng-template>
+</p-confirmDialog>

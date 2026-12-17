@@ -24,7 +24,7 @@ Setup details and one-time context. Code rules are in the `CLAUDE.md` files; fea
 
 ## Test database
 
-- `CmsApiFixture` creates a `CMS_Test_{guid}` database from `database/admin.sql`, `course.sql`, `promotion.sql` and `menu.sql` (with `USE` removed; a table or constraint already created by an earlier script is skipped) and drops it
+- `CmsApiFixture` creates a `CMS_Test_{guid}` database from `database/admin.sql`, `course.sql`, `promotion.sql`, `menu.sql` and `token-usage.sql` (with `USE` removed; a table or constraint already created by an earlier script is skipped) and drops it
   afterwards. It needs permission to create databases. `CMS_TEST_SERVER` selects another server.
 
 ## Manual checks (scratch database)
@@ -33,7 +33,7 @@ To try a change in the browser without writing to `CMS`:
 
 - The developer may already have the API on 5000 and `ng serve` on 4200, against `CMS`. Leave them running and use
   other ports, for example 5055 and 4300. That API also locks `bin\Debug`: run the tests with `-c Release`.
-- Create a scratch database and run `database/admin.sql`, `course.sql`, `promotion.sql` and `menu.sql` (UTF-8: `-f 65001`)
+- Create a scratch database and run `database/admin.sql`, `course.sql`, `promotion.sql`, `menu.sql` and `token-usage.sql` (UTF-8: `-f 65001`)
   with the `USE` line removed. Shared tables appear in more than one script, so "already exists" errors (Msg 2714) are expected. Run
   `sqlcmd` from PowerShell; Git Bash mangles its options. Seed rows like `CmsApiFixture.ResetDataAsync`. To sign in,
   `appConfig` needs a `symmetricSecurityKey` of 32+ characters and a user a `PasswordHash` (SHA-256, lowercase hex).

@@ -8,15 +8,17 @@ import { TagModule } from 'primeng/tag';
 import { PasswordForm } from '../../core/components/password-form/password-form';
 import { AuthService } from '../../core/services/auth.service';
 import { showApiError } from '../../core/utils/api-error.util';
+import { ReportKey } from './report-key/report-key';
 
 const NOT_BLANK = /\S/;
 
 /**
- * 我的資料: the signed-in user may change only their own name and password. UserId and roles are shown, not edited.
+ * 我的資料: the signed-in user may change only their own name and password, and manage their own report key
+ * (`ReportKey`). UserId and roles are shown, not edited.
  */
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, PasswordForm, TagModule],
+  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, PasswordForm, ReportKey, TagModule],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })
