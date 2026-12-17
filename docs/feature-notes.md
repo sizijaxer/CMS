@@ -104,6 +104,28 @@ Spec: `spec/custom/AgentTokenUsage/`. Admin only; there is no page, so no `MenuP
 - Returns the rows of `vTokenUsageDaily`, oldest date first; the grouping and sums live only in the view. `costUsd` covers
   the priced messages and is null when none is priced; `hasUnpricedUsage` marks a cost that is incomplete.
 
+## Token usage hook (`tools/token-report`)
+
+Windows PowerShell 5.1. Each developer runs `powershell -ExecutionPolicy Bypass -File tools\token-report\install.ps1`, and again
+after a change to `report.ps1`, which is copied to `%USERPROFILE%\.cms-token-report`. Check what would be sent, without
+sending or writing (the sample is made up; without `-TranscriptPath` it reads the sessions of the last 7 days):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\token-report\report.ps1 -DryRun -AsOf 2026-12-16T12:00:00Z -TranscriptPath tools\token-report\sample\5a3c1e70-0000-4000-8000-00000000c0de.jsonl
+```
+
+- Claude Code waits for a `SessionEnd` hook when it closes, so `report.ps1` hands the input to a hidden process of its own and
+  returns in about 0.3 s. Those processes run one at a time (the `lock` file).
+- The ending session is sent first, then the rest of `outbox\` and every other session changed in the last 7 days. Sessions
+  written in the last 10 minutes wait for a later run: they may hold half a message, and the API never replaces one.
+- A 400 or 403 moves the report to `failed\`. It is not sent again unless its session goes on; to retry, move the file back to
+  `outbox\`. Any other failure, 401 too, keeps it in `outbox\`. `last-run.log` has the API's answers to the last run.
+- `TokenUsageReportRules` refuses a whole report over one message, so the script drops or splits what it would refuse: change both together.
+- The project is `owner/repo` of `origin`, else the folder name. For a swept session the folder is the last `cwd` in its transcript.
+- Compacting a conversation also uses tokens, but its record has no message id, so it is not reported.
+- The installer changes only its own entry in `~/.claude/settings.json`, and leaves a `.bak` copy beside it. It refuses a file that is not valid JSON.
+- Keep the scripts ASCII. The tests (Pester 3.4) run them as processes with a temporary `USERPROFILE` and a local HTTP stub.
+
 ## Menu (`GET /api/menu`, the sidebar)
 
 Spec: `spec/menu/menu.spec.md`.

@@ -45,6 +45,7 @@ Exceptions:
 dotnet run --project src\CMS.API ; dotnet test src\CMS.sln
 npm start --prefix src\CMS.NG ; npm run build --prefix src\CMS.NG
 cd src\CMS.NG ; npx ng test --watch=false --browsers=ChromeHeadless
+Import-Module Pester -RequiredVersion 3.4.0 ; Invoke-Pester tools\token-report   # Windows PowerShell 5.1
 ```
 
 ## Read when needed
