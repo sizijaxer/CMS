@@ -101,7 +101,7 @@
     </div>
     @for (flag of flags; track flag.field) {
       <div class="field">
-        <label [id]="flag.field + '-label'">{{ flag.label }}</label>
+        <span class="field-label" [id]="flag.field + '-label'">{{ flag.label }}</span>
         <p-select
           [inputId]="flag.field"
           [ariaLabelledBy]="flag.field + '-label'"

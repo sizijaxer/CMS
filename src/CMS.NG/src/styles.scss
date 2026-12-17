@@ -61,7 +61,8 @@ body {
   gap: 0.4rem;
   margin-bottom: 1.1rem;
 
-  label {
+  label,
+  .field-label {
     font-size: 0.95rem;
     font-weight: 600;
   }
