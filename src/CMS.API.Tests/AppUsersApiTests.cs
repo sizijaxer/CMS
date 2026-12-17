@@ -370,13 +370,14 @@ public class AppUsersApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixtu
     [Fact]
     public async Task ResetPassword_sets_the_default_hash_and_time()
     {
-        var response = await _client.PostAsync("/api/app-users/helen/reset-password", null);
+        // Not helen: resetting the caller's own password ends their token.
+        var response = await _client.PostAsync("/api/app-users/miles@example.com/reset-password", null);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        var (hash, time) = await ReadPassword("helen");
+        var (hash, time) = await ReadPassword("miles@example.com");
         Assert.Equal(DefaultPasswordProvider.Hash(DefaultPassword), hash);
         Assert.InRange(time!.Value, DateTime.Now.AddMinutes(-5), DateTime.Now.AddMinutes(5));
-        Assert.Equal("Helen", (await GetUser("helen"))!.UserName);
+        Assert.Equal("Miles", (await GetUser("miles@example.com"))!.UserName);
     }
 
     [Fact]
@@ -407,10 +408,11 @@ public class AppUsersApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixtu
 
     private static readonly DateTime LongAgo = new(2020, 1, 1);
 
+    /// <summary>For miles only: helen's token is for her password as seeded.</summary>
     private async Task SetPasswordTime(DateTime time)
     {
         await using var connection = fixture.Connect();
-        await connection.ExecuteAsync("UPDATE AppUser SET PasswordUpdatedTime = @time", new { time });
+        await connection.ExecuteAsync("UPDATE AppUser SET PasswordUpdatedTime = @time WHERE UserId = N'miles@example.com'", new { time });
     }
 
     [Theory]
@@ -435,7 +437,7 @@ public class AppUsersApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixtu
         client.DefaultRequestHeaders.Authorization = new("Bearer", new Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler()
             .CreateToken(new Microsoft.IdentityModel.Tokens.SecurityTokenDescriptor
             {
-                Claims = new Dictionary<string, object> { ["sub"] = "helen", ["name"] = "Helen" },
+                Claims = new Dictionary<string, object> { ["sub"] = "helen", ["name"] = "Helen", ["pwd_time"] = "0" },
                 Expires = DateTime.UtcNow.AddHours(1),
                 SigningCredentials = new(new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(
                     System.Text.Encoding.UTF8.GetBytes(CmsApiFixture.SigningKey)), "HS256"),
@@ -474,7 +476,7 @@ public class AppUsersApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixtu
         Assert.Equal(DefaultPasswordProvider.Hash("Changed#2026"), hash);
         Assert.InRange(time!.Value, before.AddSeconds(-5), DateTime.Now.AddSeconds(5));
         // Only the target user.
-        Assert.Equal(("secret-hash", (DateTime?)LongAgo), await ReadPassword("helen"));
+        Assert.Equal(("secret-hash", (DateTime?)null), await ReadPassword("helen"));
     }
 
     [Fact]

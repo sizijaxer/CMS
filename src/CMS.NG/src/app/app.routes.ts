@@ -1,12 +1,19 @@
 import { Routes } from '@angular/router';
 
-import { authGuard, homeGuard } from './core/guards/auth.guard';
+import { authGuard, changePasswordGuard, homeGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
     path: 'login',
     title: '登入',
     loadComponent: () => import('./features/login/login').then((m) => m.Login),
+  },
+  {
+    path: 'change-password',
+    title: '變更密碼',
+    canActivate: [changePasswordGuard],
+    loadComponent: () =>
+      import('./features/change-password/change-password').then((m) => m.ChangePassword),
   },
   {
     // Every app page needs a token in session storage and, but for home and the profile, a menu item.

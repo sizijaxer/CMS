@@ -51,6 +51,17 @@ public class AuthorizationTests(CmsApiFixture fixture) : IClassFixture<CmsApiFix
     }
 
     [Fact]
+    public void Only_change_password_is_open_before_the_default_password_is_changed()
+    {
+        var open = fixture.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .Where(e => e.Metadata.GetMetadata<AllowBeforePasswordChangeAttribute>() is not null)
+            .Select(e => e.Metadata.GetMetadata<ControllerActionDescriptor>())
+            .Select(a => $"{a!.ControllerName}.{a.ActionName}");
+
+        Assert.Equal(["Auth.ChangePassword"], open);
+    }
+
+    [Fact]
     public void Only_role_user_and_menu_management_requires_the_Admin_role()
     {
         var withRoles = fixture.Services.GetRequiredService<EndpointDataSource>().Endpoints
