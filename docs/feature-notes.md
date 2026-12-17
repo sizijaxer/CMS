@@ -214,6 +214,7 @@ Spec: `spec/menu/menu.spec.md`.
   the writer's optional `description`.
 - Also audited: AppUser reset password and Auth profile / change password (`AppUser` Update rows, the password
   hash named but never written), and FeaturedPromoItem slot moves (one Update row per row moved, so a swap writes two).
+- PrimaryKeyValues is the key as a string; RowAudit's own `pkid` is IDENTITY.
 - UserName is the token's `name`, which stays old after a profile rename until the next login; `system` without a
   signed-in user. ActionDesc is `varchar(1000)` in CP950, so long Chinese text is trimmed to fit its bytes.
 - Viewing: `GET /api/row-audits?tableName=Course&pkid=123` returns DateTime, UserName, ActionType and ActionDesc,

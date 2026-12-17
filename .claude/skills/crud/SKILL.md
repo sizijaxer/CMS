@@ -91,7 +91,7 @@ spec generation. Reading it now."
 Read `spec/{SUB_SYSTEM}/{TABLE}.md` (just generated or pre-existing).
 Read `spec/code-gen.convention.md` for scaffolding conventions.
 Follow `src/CMS.API/CLAUDE.md`, `src/CMS.NG/CLAUDE.md` and the AppRole notes in `docs/feature-notes.md`
-(string PKs); `RowAudit` logging is not implemented (`docs/setup-notes.md`).
+(string PKs), including the row audit and error handling checklists in those `CLAUDE.md` files.
 
 Build in this order:
 
@@ -120,11 +120,13 @@ Build in this order:
    - Filter drawer with all query fields from spec
    - `confirmDelete` message includes the record's PK and display name
 9. **Detail component** — `{NG_PROJECT}/src/app/features/{table-plural}/{table-kebab}-detail/`
-   - `RowAuditBadgeComponent` in toolbar `#start`
+   - `<app-row-audit-badge>` (`RowAuditBadge`) right after the `<h1>` in `.page-header`,
+     only once the record is loaded
    - Primary-Foreign link buttons if spec has them
 10. **Form component** — `{NG_PROJECT}/src/app/features/{table-plural}/{table-kebab}-form/`
-    - Reactive Forms; `forkJoin` for parallel lookups; sticky `p-toolbar`
-    - `RowAuditBadgeComponent` in toolbar `#start`
+    - Reactive Forms; `forkJoin` for parallel lookups; buttons in `.page-header`
+    - `<app-row-audit-badge>` (`RowAuditBadge`) right after the `<h1>` in `.page-header`,
+      only once the record is loaded
 11. **Lazy route** — add to `{NG_PROJECT}/src/app/app.routes.ts`, inside the
     `authGuard` parent's `children` (never at the top level, which is public)
     (route order: `/new` before `/:id`)

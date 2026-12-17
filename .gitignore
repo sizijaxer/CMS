@@ -24,3 +24,5 @@ appsettings.*.local.json
 # System files
 .DS_Store
 Thumbs.db
+
+.claude/worktrees/
