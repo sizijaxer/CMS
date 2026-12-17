@@ -52,7 +52,7 @@ Tokens
 - Validation reads the same key through `SysConfigSigningKeyManager`, cached 1 minute; a missing key refuses every token.
   Claims keep their JWT names (`MapInboundClaims = false`, `RoleClaimType = "role"`).
 - Every controller needs a token; only login is `[AllowAnonymous]`. The AppRole, AppUser, menu group, menu item
-  and menu authorization APIs, and the AppRole, AppUser and menu page lookups, need the `Admin` role (403 otherwise); every other API accepts
+  and menu authorization APIs, the token usage query, and the AppRole, AppUser and menu page lookups, need the `Admin` role (403 otherwise); every other API accepts
   any signed-in user.
   `AuthorizationTests` lists both, so a new exception must be added there on purpose. Swagger is public.
 - A token outlives deactivation, role changes and renames for its 24 h. No rate limit on wrong passwords.
@@ -94,6 +94,15 @@ Angular
 - The AppUser reset button shows only for the `Admin` role (case-sensitive), read from the token. The sidebar
   is described in Menu below.
 - `/` opens the first item in the user's menu (`homeGuard`), or the no-pages notice. The user name in the sidebar links to `/profile`.
+
+## Token usage (`GET /api/token-usages`)
+
+Spec: `spec/custom/AgentTokenUsage/`. Admin only; there is no page, so no `MenuPages` entry.
+
+- `?dateFrom=&dateTo=` (Taipei dates, both included, both required, at most 366 days; else 400), and optional `userId`,
+  `project` and `model`, matched whole but, like the grouping, by the database collation (case ignored).
+- Returns the rows of `vTokenUsageDaily`, oldest date first; the grouping and sums live only in the view. `costUsd` covers
+  the priced messages and is null when none is priced; `hasUnpricedUsage` marks a cost that is incomplete.
 
 ## Menu (`GET /api/menu`, the sidebar)
 
