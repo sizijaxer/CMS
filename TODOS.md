@@ -73,3 +73,15 @@ direction, not a decided design.
 The reports each end with a "Not assessed" section. The largest gaps: no dynamic testing, the real `SysConfig`
 values, the deployment, and the business repositories and Angular feature components, which were searched but not
 read line by line.
+
+## Deferred from /qa of the Course PDF feature
+
+Deferred on 2026-12-18. The QA run found no defect in the feature itself. Report:
+`.gstack/qa-reports/qa-report-localhost-4200-2026-12-18.md`.
+
+- [ ] **Two `MenuEditor items` unit tests fail.** `menu-editor.spec.ts:461` finds no `.p-select-filter`
+      ("finds icons by name and previews them", "adds an item to the group it was opened from, with trimmed labels").
+      Same result in 3 runs of `npx ng test --watch=false --browsers=ChromeHeadless`; not part of the PDF feature.
+- [ ] **Course PDF checks that need a real print dialog.** Items 1, 6, 7 and 10 of the manual checklist in
+      `docs/designs/course-pdf.md`: headers and footers in Chrome and Edge, the suggested file name, the words
+      「另存為 PDF」, and a phone scan of the QR code. Headless Chromium passed the first.
