@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using CMS.API.Models;
+using Dapper;
 
 namespace CMS.API.Tests;
 
@@ -30,6 +31,13 @@ public class AppRolesApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixtu
         Assert.Equal(status, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Contains(text, body.GetProperty("detail").GetString());
+    }
+
+    private async Task<List<string>> StoredUsers(string roleId)
+    {
+        await using var connection = fixture.Connect();
+        return (await connection.QueryAsync<string>(
+            "SELECT UserId + '/' + RoleId FROM AppUserRole WHERE RoleId = @roleId ORDER BY UserId", new { roleId })).AsList();
     }
 
     // ---- list / filter ----
@@ -194,6 +202,37 @@ public class AppRolesApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixtu
         var role = await GetRole("Admin");
         Assert.Equal("Administrator", role!.RoleName);
         Assert.Equal("helen", Assert.Single(role.Users).UserId);
+    }
+
+    // The login token and the role checks read AppUserRole as it is stored, and compare case-sensitively.
+    [Fact]
+    public async Task Create_and_update_store_ids_as_their_own_tables_spell_them()
+    {
+        var request = NewRole("admin");
+        request.UserIds = ["HELEN", "Miles@Example.com"];
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.PutAsJsonAsync("/api/app-roles", request)).StatusCode);
+        Assert.Equal(["helen/Admin", "miles@example.com/Admin"], await StoredUsers("Admin"));
+
+        request = NewRole();
+        request.UserIds = ["HELEN"];
+        Assert.Equal(HttpStatusCode.Created, (await _client.PostAsJsonAsync("/api/app-roles", request)).StatusCode);
+        Assert.Equal(["helen/Editor"], await StoredUsers("Editor"));
+    }
+
+    [Fact]
+    public async Task Create_and_update_with_a_null_user_return_400_and_save_nothing()
+    {
+        var request = NewRole();
+        request.UserIds = ["helen", null!];
+        var create = await _client.PostAsJsonAsync("/api/app-roles", request);
+        Assert.Equal(HttpStatusCode.BadRequest, create.StatusCode);
+        Assert.Contains("使用者不可為 null", await create.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync("/api/app-roles/Editor")).StatusCode);
+
+        request = NewRole("Admin");
+        request.UserIds = [null!];
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync("/api/app-roles", request)).StatusCode);
+        Assert.Equal(["helen/Admin"], await StoredUsers("Admin"));
     }
 
     [Fact]

@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace CMS.API.Models;
 
 /// <summary>Write DTO. There is no password member: the hash is set only by the API.</summary>
-public class AppUserRequest
+public class AppUserRequest : IValidatableObject
 {
     /// <summary>Primary key. Identifies the user on update and cannot be changed.</summary>
     // '/', "." and ".." do not survive as a URL path segment (GET/DELETE /api/app-users/{id}).
@@ -21,4 +21,11 @@ public class AppUserRequest
 
     /// <summary>Assigned roles (AppRole.RoleId). Replaces the existing assignments.</summary>
     public List<string> RoleIds { get; set; } = [];
+
+    /// <summary>Model validation lets a JSON null entry through.</summary>
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (RoleIds.Any(roleId => roleId is null))
+            yield return new ValidationResult("角色不可為 null", [nameof(RoleIds)]);
+    }
 }

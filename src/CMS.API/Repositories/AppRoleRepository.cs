@@ -117,10 +117,8 @@ public class AppRoleRepository(IDbConnectionFactory db, IRowAuditWriter audit) :
 
     private static Task<int> InsertUsersAsync(
         DbConnection connection, DbTransaction transaction, AppRoleRequest request) =>
-        connection.ExecuteAsync(
-            "INSERT INTO AppUserRole (UserId, RoleId) VALUES (@UserId, @RoleId)",
-            request.UserIds
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Select(userId => new { UserId = userId, request.RoleId }),
-            transaction);
+        AppUserRoles.InsertAsync(
+            connection,
+            transaction,
+            request.UserIds.Distinct(StringComparer.OrdinalIgnoreCase).Select(userId => (userId, request.RoleId)));
 }
