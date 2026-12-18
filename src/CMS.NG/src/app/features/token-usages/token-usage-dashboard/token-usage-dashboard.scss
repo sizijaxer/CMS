@@ -1,0 +1,155 @@
+.range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+
+  .field {
+    margin-bottom: 0;
+  }
+
+  .error {
+    align-self: center;
+    color: #dc2626;
+  }
+}
+
+.notice {
+  .error {
+    color: #dc2626;
+  }
+}
+
+.warn {
+  color: #b45309;
+}
+
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tiles,
+.breakdowns {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1rem;
+
+  .card {
+    margin-bottom: 0;
+  }
+}
+
+.tiles {
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+
+.breakdowns {
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.tile-label {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.tile-value {
+  font-size: 1.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile-note {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 12rem;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.day {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  height: 100%;
+
+  &:hover {
+    background: #f1f5f9;
+  }
+}
+
+.bar {
+  width: 100%;
+  min-height: 2px;
+  background: #3b82f6;
+  border-radius: 2px 2px 0 0;
+
+  &.empty {
+    min-height: 0;
+  }
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.4rem;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.breakdown {
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: 0.35rem 0.5rem 0.35rem 0;
+  }
+
+  th {
+    font-weight: 400;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+}
+
+.share {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 9rem;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.share-bar {
+  height: 0.6rem;
+  max-width: 5rem;
+  background: #93c5fd;
+  border-radius: 2px;
+}

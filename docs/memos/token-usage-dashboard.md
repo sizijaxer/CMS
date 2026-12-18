@@ -6,6 +6,9 @@ Repo: sizijaxer/CMS
 Status: APPROVED
 Mode: Discovery
 
+Update 2026-12-18: the owner chose to build the page now, before the KILL/CONTINUE date. It is 用量儀表板 (`/token-usages`); see
+`docs/feature-notes.md`. Whether a manager would decide anything with the numbers is still not known.
+
 ## What we learned
 
 - No one has asked for these numbers or looked them up unprompted. The owner has talked to 0 possible readers in the last

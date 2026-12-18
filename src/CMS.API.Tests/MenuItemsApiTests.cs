@@ -103,7 +103,7 @@ public class MenuItemsApiTests(CmsApiFixture fixture) : IClassFixture<CmsApiFixt
         Assert.Equal(
             [
                 "/app-roles*", "/app-users*", "/course-groups", "/courses", "/featured-promo-items",
-                "/menu-authorizations*", "/menus*", "/partners", "/publish-statuses",
+                "/menu-authorizations*", "/menus*", "/partners", "/publish-statuses", "/token-usages*",
             ],
             pages.EnumerateArray()
                 .Select(p => p.GetProperty("route").GetString() + (p.GetProperty("adminOnly").GetBoolean() ? "*" : ""))
