@@ -1,0 +1,174 @@
+<header class="page-header">
+  <h1>用量儀表板 Token Usage</h1>
+  <span class="subtitle">Claude Code 用量與成本</span>
+</header>
+
+<form class="card range" (ngSubmit)="search()">
+  <div class="field">
+    <label for="dateFrom">起始日期</label>
+    <p-datepicker
+      inputId="dateFrom"
+      name="dateFrom"
+      dateFormat="yy/mm/dd"
+      appendTo="body"
+      [(ngModel)]="draft.dateFrom"
+    />
+  </div>
+  <div class="field">
+    <label for="dateTo">結束日期</label>
+    <p-datepicker
+      inputId="dateTo"
+      name="dateTo"
+      dateFormat="yy/mm/dd"
+      appendTo="body"
+      [(ngModel)]="draft.dateTo"
+    />
+  </div>
+  <p-button type="submit" label="查詢" icon="pi pi-search" [loading]="loading()" />
+  @if (rangeError(); as message) {
+    <span class="error" role="alert">{{ message }}</span>
+  }
+</form>
+
+@if (loadError(); as message) {
+  <section class="card notice" role="alert">
+    <p class="error">載入失敗：{{ message }}</p>
+    <p-button label="重試" icon="pi pi-refresh" severity="secondary" (onClick)="search()" />
+  </section>
+} @else if (range() && !rows().length) {
+  <section class="card notice">
+    <p>此期間沒有用量資料</p>
+  </section>
+} @else if (range()) {
+  <section class="tiles">
+    <div class="card tile">
+      <span class="tile-label">成本 (USD)</span>
+      <span class="tile-value">{{ format(totals().costUsd, 'cost') }}</span>
+      @if (totals().unpriced) {
+        <span class="tile-note warn">部分用量尚無價格，成本不完整</span>
+      } @else {
+        <span class="tile-note">依 API 牌價估算，不是帳單金額</span>
+      }
+    </div>
+    <div class="card tile">
+      <span class="tile-label">輸入 Tokens</span>
+      <span class="tile-value">{{ format(totals().totalInputTokens, 'tokens') }}</span>
+      <span class="tile-note">含快取寫入與快取讀取</span>
+    </div>
+    <div class="card tile">
+      <span class="tile-label">輸出 Tokens</span>
+      <span class="tile-value">{{ format(totals().outputTokens, 'tokens') }}</span>
+    </div>
+    <div class="card tile">
+      <span class="tile-label">回報人數</span>
+      <span class="tile-value">{{ userCount() }}</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <h2>每日用量</h2>
+      <p-selectButton
+        ariaLabel="圖表指標"
+        optionLabel="label"
+        optionValue="value"
+        size="small"
+        [options]="metricOptions"
+        [allowEmpty]="false"
+        [ngModel]="metric()"
+        (ngModelChange)="metric.set($event)"
+      />
+    </div>
+    <!-- The same numbers are in the table below, for readers who cannot use the chart. -->
+    <div class="chart" role="img" aria-label="每日用量長條圖，數字見下方明細">
+      @for (day of days(); track day.date) {
+        <div class="day" [title]="day.label">
+          <div class="bar" [class.empty]="!day.value" [style.height.%]="day.height"></div>
+        </div>
+      }
+    </div>
+    <div class="axis">
+      <span>{{ days()[0].date }}</span>
+      <span>單日最高 {{ format(peak()) }}</span>
+      <span>{{ days()[days().length - 1].date }}</span>
+    </div>
+  </section>
+
+  <section class="breakdowns">
+    @for (breakdown of breakdowns(); track breakdown.title) {
+      <div class="card breakdown">
+        <h2>依{{ breakdown.title }}</h2>
+        <table>
+          <tbody>
+            @for (group of breakdown.groups; track group.key) {
+              <tr>
+                <th scope="row">{{ group.key }}</th>
+                <td class="number">{{ format(group.value) }}</td>
+                <td class="share">
+                  <div class="share-bar" [style.width.%]="group.percent"></div>
+                  <span>{{ group.percent.toFixed(1) }}%</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <p-table
+    [value]="rows()"
+    showGridlines
+    stripedRows
+    size="small"
+    paginator
+    paginatorPosition="top"
+    [rows]="20"
+    [rowsPerPageOptions]="[10, 20, 50, 100]"
+    showCurrentPageReport
+    currentPageReportTemplate="{first}–{last} 筆，共 {totalRecords} 筆"
+    [tableStyle]="{ 'min-width': '70rem' }"
+  >
+    <ng-template #header>
+      <tr>
+        <th scope="col" pSortableColumn="usageDate">日期 <p-sortIcon field="usageDate" /></th>
+        <th scope="col" pSortableColumn="userId">使用者 <p-sortIcon field="userId" /></th>
+        <th scope="col" pSortableColumn="project">專案 <p-sortIcon field="project" /></th>
+        <th scope="col" pSortableColumn="model">模型 <p-sortIcon field="model" /></th>
+        <th scope="col" pSortableColumn="inputTokens" class="number">
+          輸入 <p-sortIcon field="inputTokens" />
+        </th>
+        <th scope="col" pSortableColumn="cacheCreationTokens" class="number">
+          快取寫入 <p-sortIcon field="cacheCreationTokens" />
+        </th>
+        <th scope="col" pSortableColumn="cacheReadTokens" class="number">
+          快取讀取 <p-sortIcon field="cacheReadTokens" />
+        </th>
+        <th scope="col" pSortableColumn="outputTokens" class="number">
+          輸出 <p-sortIcon field="outputTokens" />
+        </th>
+        <th scope="col" pSortableColumn="costUsd" class="number">
+          成本 (USD) <p-sortIcon field="costUsd" />
+        </th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-row>
+      <tr>
+        <td>{{ row.usageDate }}</td>
+        <td>{{ row.userId }}</td>
+        <td>{{ row.project }}</td>
+        <td>{{ row.model }}</td>
+        <td class="number">{{ format(row.inputTokens, 'tokens') }}</td>
+        <td class="number">{{ format(row.cacheCreationTokens, 'tokens') }}</td>
+        <td class="number">{{ format(row.cacheReadTokens, 'tokens') }}</td>
+        <td class="number">{{ format(row.outputTokens, 'tokens') }}</td>
+        <td class="number">
+          {{ row.costUsd === null ? '—' : format(row.costUsd, 'cost') }}
+          @if (row.hasUnpricedUsage) {
+            <span class="warn">（不完整）</span>
+          }
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+}

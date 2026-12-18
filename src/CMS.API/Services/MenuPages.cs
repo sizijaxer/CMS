@@ -13,6 +13,7 @@ public static class MenuPages
         new("/app-users", AdminOnly: true),
         new("/menus", AdminOnly: true),
         new("/menu-authorizations", AdminOnly: true),
+        new("/token-usages", AdminOnly: true),
         new("/publish-statuses"),
         new("/partners"),
         new("/course-groups"),

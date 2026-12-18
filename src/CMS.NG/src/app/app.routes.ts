@@ -109,6 +109,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'token-usages',
+        title: '用量儀表板 Token Usage',
+        loadComponent: () =>
+          import('./features/token-usages/token-usage-dashboard/token-usage-dashboard').then(
+            (m) => m.TokenUsageDashboard,
+          ),
+      },
+      {
         path: 'publish-statuses',
         children: [
           {

@@ -127,7 +127,13 @@ Angular
 
 ## Token usage (`GET /api/token-usages`)
 
-Spec: `spec/custom/AgentTokenUsage/`. Admin only; there is no page, so no `MenuPages` entry.
+Spec: `spec/custom/AgentTokenUsage/`. Admin only.
+
+- 用量儀表板 (`/token-usages`, `TokenUsageDashboard`) was added after the spec, which left a page out. It is in `MenuPages` as
+  Admin only, but `database/menu.sql` gives it no starting item: an Admin opens it by URL, or adds the item in 選單維護.
+- The page asks for one date range (the last 30 days at first) and works out everything else in the browser: totals, one bar per
+  date, and the shares by user, project and model, in cost or in tokens (total input plus output). It repeats the 366-day limit.
+- No chart library: the bars are `div`s. The cost is what the usage would cost at API prices, and the page says so.
 
 - `?dateFrom=&dateTo=` (Taipei dates, both included, both required, at most 366 days; else 400), and optional `userId`,
   `project` and `model`, matched whole but, like the grouping, by the database collation (case ignored).
