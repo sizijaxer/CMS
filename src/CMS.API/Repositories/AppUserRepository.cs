@@ -168,10 +168,8 @@ public class AppUserRepository(
 
     private static Task<int> InsertRolesAsync(
         DbConnection connection, DbTransaction transaction, AppUserRequest request) =>
-        connection.ExecuteAsync(
-            "INSERT INTO AppUserRole (UserId, RoleId) VALUES (@UserId, @RoleId)",
-            request.RoleIds
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Select(roleId => new { request.UserId, RoleId = roleId }),
-            transaction);
+        AppUserRoles.InsertAsync(
+            connection,
+            transaction,
+            request.RoleIds.Distinct(StringComparer.OrdinalIgnoreCase).Select(roleId => (request.UserId, roleId)));
 }

@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CMS.API.Models;
 
-public class AppRoleRequest
+public class AppRoleRequest : IValidatableObject
 {
     /// <summary>Primary key. Identifies the role on update and cannot be changed.</summary>
     // '/', "." and ".." do not survive as a URL path segment (GET/DELETE /api/app-roles/{id}).
@@ -23,4 +23,11 @@ public class AppRoleRequest
 
     /// <summary>Assigned users (AppUser.UserId). Replaces the existing assignments.</summary>
     public List<string> UserIds { get; set; } = [];
+
+    /// <summary>Model validation lets a JSON null entry through.</summary>
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (UserIds.Any(userId => userId is null))
+            yield return new ValidationResult("使用者不可為 null", [nameof(UserIds)]);
+    }
 }

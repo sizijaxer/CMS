@@ -17,6 +17,15 @@ Setup details and one-time context. Code rules are in the `CLAUDE.md` files; fea
 
 ## Running locally
 
+From the repository root:
+
+```powershell
+dotnet run --project src\CMS.API ; dotnet test src\CMS.sln
+npm start --prefix src\CMS.NG ; npm run build --prefix src\CMS.NG
+cd src\CMS.NG ; npx ng test --watch=false --browsers=ChromeHeadless
+Import-Module Pester -RequiredVersion 3.4.0 ; Invoke-Pester tools\token-report   # Windows PowerShell 5.1
+```
+
 - API: http://localhost:5000, Swagger UI at `/swagger`. Frontend: http://localhost:4200.
 - `npm test --prefix src\CMS.NG` runs Karma in watch mode.
 - There is no API proxy. The base URL is `apiUrl` in `src/environments/`, imported as `@env/environment`.

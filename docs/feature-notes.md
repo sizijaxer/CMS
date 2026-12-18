@@ -207,6 +207,8 @@ Spec: `spec/menu/menu.spec.md`.
 - `database/menu.sql` creates the tables and the starting menu, and gives the Course and Home items to every role that exists
   then, except `Admin`. Running it again changes nothing. Do not run it on `CMS` until the whole feature is done
   (issue #10): it adds starting items only to an empty menu.
+- The sidebar's look (`app.html`, `app.scss`) follows PrimeNG Ultima (https://ultima.primeng.org), not
+  `spec/ui-sample-*.png`: white panel, always-open section headings, round edge button that hides the menu.
 
 ## RowAudit (every repository write)
 
