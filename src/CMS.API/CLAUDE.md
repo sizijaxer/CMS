@@ -1,5 +1,13 @@
 # CMS.API rules
 
+## Always
+
+- No password hash in any API request or response, and no password in any response.
+- Every API endpoint needs a JWT, except the token usage report, which takes a report key (`docs/adr/0002`). Never
+  answer 401 for a business error: the UI signs out on any 401.
+
+## Conventions
+
 - Repositories use `IDbConnectionFactory` and are registered in `Program.cs`. Dapper only, no EF.
 - Build LIKE patterns with `SqlHelper.ToLikePattern`.
 - Controllers turn SQL errors into ProblemDetails with a Chinese `detail`: duplicate key 409, foreign key violation
